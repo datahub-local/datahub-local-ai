@@ -203,7 +203,10 @@ is reachable.
 ## Fields Pi receives
 
 `MODEL_NAME`, `MODEL_BASE_URL`, `OPENAI_API_KEY`, `SYMPOZIUM_HARNESS_CONTRACT_VERSION`
-(`v1alpha2`), `PI_WRITER_SESSION_ID` / `PI_WRITER_SESSION_DIR` / `PI_WRITER_SESSION_FILE` (what the turn's
+(`v1alpha2`), `MODEL_MAIN_NAME` / `MODEL_REVIEWER_NAME` (the two role seats: authoring turns —
+draft, outline, improve — ride the main name and judging turns — `review`, `audit`, `aspects` —
+ride the reviewer name; both default to `MODEL_NAME`, the only model env the harness injects
+today, and models.json registers both), `PI_WRITER_SESSION_ID` / `PI_WRITER_SESSION_DIR` / `PI_WRITER_SESSION_FILE` (what the turn's
 `check-article` and the auditor resolve their transcript from), `PI_WRITER_MAX_WORDS` (the turn's
 budget, which `check-article` turns into the body's count and the gate's limit, set per turn because
 a session outlives the row), `PI_WRITER_THINKING` (default `minimal`, which the model needs),

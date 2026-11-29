@@ -161,6 +161,12 @@ for (const name of ["MODEL_NAME", "MODEL_BASE_URL", "OPENAI_API_KEY"]) {
 if (process.env.SYMPOZIUM_HARNESS_CONTRACT_VERSION !== "v1alpha2") {
   fail("unsupported harness contract");
 }
+// One name per role, both defaulting to MODEL_NAME — the only model env the harness
+// injects today. Setting the two splits the authoring seat from the judging seat.
+const mainModel = process.env.MODEL_MAIN_NAME || process.env.MODEL_NAME;
+const reviewerModel = process.env.MODEL_REVIEWER_NAME || process.env.MODEL_NAME;
+// The turns that judge an artifact rather than author one.
+const REVIEWER_TASKS = new Set(["review", "audit", "aspects"]);
 
 await mkdir(`${process.env.HOME}/.pi/agent`, { recursive: true });
 await mkdir(sessionDir, { recursive: true });
@@ -178,9 +184,10 @@ await writeFile(
         api: "openai-completions",
         apiKey: "$OPENAI_API_KEY",
         compat: { supportsDeveloperRole: false, supportsReasoningEffort: true },
-        models: [
-          {
-            id: process.env.MODEL_NAME,
+        models: [mainModel, reviewerModel]
+          .filter((name, i, names) => names.indexOf(name) === i)
+          .map((id) => ({
+            id,
             reasoning: true,
             input: ["text"],
             contextWindow: contextWindow,
@@ -195,8 +202,7 @@ await writeFile(
             // it deliberately rather than Pi sending no effort at all.
             thinkingLevelMap: { minimal: "none", low: "low", medium: "medium", high: "high" },
             maxTokens,
-          },
-        ],
+          })),
       },
     },
   })
@@ -763,7 +769,7 @@ function runPi(prompt, sessionID, onOutput, signal, cwd = workDir, options = {})
       "--provider",
       "sympozium",
       "--model",
-      process.env.MODEL_NAME,
+      options.model,
       // The level is only a key into the model's thinkingLevelMap, which turns it
       // into `reasoning_effort: none`; without a non-off level Pi sends no effort
       // and the model reasons until it hits the token cap and returns nothing.
@@ -1202,6 +1208,7 @@ http
       // one is isolated so sequential turns never overwrite each other's artifacts.
       const dir = resolveRunDir(workDir, sessionID);
       await mkdir(dir, { recursive: true });
+      const model = REVIEWER_TASKS.has(task) ? reviewerModel : mainModel;
       const draftPrompt =
         lane === "article" && task === "draft"
           ? brief
@@ -1229,6 +1236,7 @@ http
               const prompt = await postDraftPrompt({ brief: direct, directives: chosen.directives, assignedHook });
               const response = await runPi(prompt, sessionID, undefined, cancellation.signal, dir, {
                 noTools: true,
+                model,
               });
               const parsed = parsePostHook(response, { hooks: direct.hooks, assigned: assignedHook });
               if (parsed.error) throw new Error(parsed.error);
@@ -1275,6 +1283,7 @@ http
             });
             const response = await runPi(prompt, sessionID, undefined, cancellation.signal, dir, {
               noTools: true,
+              model,
             });
             // The unconditional checks are code's verdict: a post the server counted out of
             // range, with a missing tail or a banned frame never passes, whatever the gate
@@ -1298,6 +1307,7 @@ http
             const prompt = await outlineRequestPrompt(brief || {});
             const response = await runPi(prompt, sessionID, undefined, cancellation.signal, dir, {
               noTools: true,
+              model,
             });
             return { response, outline: parseOutline(response) };
           }
@@ -1324,13 +1334,13 @@ http
                         id,
                         object: "chat.completion.chunk",
                         created: Math.floor(Date.now() / 1000),
-                        model: process.env.MODEL_NAME,
+                        model,
                         choices: [{ index: 0, delta: { content: chunk }, finish_reason: null }],
                       })
                   : undefined,
                 cancellation.signal,
                 dir,
-                { budget: brief?.max_words }
+                { budget: brief?.max_words, model }
               );
               await adoptDraft(dir, response, before);
               return { response, ledger: await writeDerivedLedger(dir, sessionID) };
@@ -1369,6 +1379,7 @@ http
               });
               response = await runPi(prompt, auditSession, undefined, cancellation.signal, dir, {
                 sessionFile: await transcriptFile(sessionID),
+                model,
               });
             } finally {
               release();
@@ -1388,7 +1399,7 @@ http
           }
           if (task === "review") {
             const prompt = await reviewPrompt({ brief: brief || {}, article });
-            const response = await runPi(prompt, sessionID, undefined, cancellation.signal, dir, { noTools: true });
+            const response = await runPi(prompt, sessionID, undefined, cancellation.signal, dir, { noTools: true, model });
             return { response, review: parseReview(response) };
           }
           if (task === "aspects") {
@@ -1399,7 +1410,7 @@ http
               let error = "";
               try {
                 const prompt = await aspectPrompt(aspect, { brief: brief || {}, article });
-                text = await runPi(prompt, sessionID, undefined, cancellation.signal, dir, { noTools: true });
+                text = await runPi(prompt, sessionID, undefined, cancellation.signal, dir, { noTools: true, model });
               } catch (err) {
                 // One reviewer that cannot answer records no findings and the rest run,
                 // because its findings are advice to the edit, not a gate.
@@ -1425,6 +1436,7 @@ http
           try {
             response = await runPi(prompt, sessionID, undefined, cancellation.signal, dir, {
               budget: brief?.max_words,
+              model,
             });
           } finally {
             release();
@@ -1447,7 +1459,7 @@ http
           id,
           object: "chat.completion.chunk",
           created: Math.floor(Date.now() / 1000),
-          model: process.env.MODEL_NAME,
+          model,
           choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
         });
         if (!res.writableEnded) res.end("data: [DONE]\n\n");
@@ -1468,7 +1480,7 @@ http
         id,
         object: "chat.completion",
         created: Math.floor(Date.now() / 1000),
-        model: process.env.MODEL_NAME,
+        model,
         task,
         choices: [{ index: 0, message: { role: "assistant", content: result.response }, finish_reason: "stop" }],
       };

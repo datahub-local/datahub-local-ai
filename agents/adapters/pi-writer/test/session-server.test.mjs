@@ -1179,3 +1179,77 @@ test("a turn that outlives its deadline fails by name, before the caller's timeo
     child2.kill("SIGTERM");
   }
 });
+
+test("the role models split authoring from judging, and default to MODEL_NAME", async () => {
+  // The main server carries only MODEL_NAME, so every turn rides it.
+  await seedReviewSession("model-default");
+  await turn({
+    lane: "post",
+    task: "review",
+    session_id: "model-default",
+    brief: reviewBrief,
+    post: { text: COMPLIANT_PROBE_POST },
+  });
+  const defaultArgs = await readFile(join(workspace, "runs", "model-default", "args.txt"), "utf8");
+  assert.match(defaultArgs, /--model stub --thinking/);
+
+  // A second server with the two role names set apart: the draft rides the main name,
+  // the gate rides the reviewer name, and models.json registers both.
+  const port2 = port + 600;
+  const base2 = `http://127.0.0.1:${port2}`;
+  const home2 = join(dir, "home-models");
+  const workspace2 = join(dir, "workspace-models");
+  const child2 = spawn(process.execPath, [serverPath], {
+    env: {
+      ...process.env,
+      HOME: home2,
+      PATH: `${join(dir, "bin")}:${process.env.PATH}`,
+      SYMPOZIUM_WORKSPACE: workspace2,
+      SYMPOZIUM_SESSION_PORT: String(port2),
+      PI_WRITER_PROMPT_DIR: promptsDir,
+      PI_WRITER_PROXY_PORT: "8182",
+      SYMPOZIUM_HARNESS_CONTRACT_VERSION: "v1alpha2",
+      MODEL_NAME: "stub",
+      MODEL_MAIN_NAME: "stub-main",
+      MODEL_REVIEWER_NAME: "stub-review",
+      MODEL_BASE_URL: "http://127.0.0.1:9/v1",
+      OPENAI_API_KEY: "test-key",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  try {
+    const until = Date.now() + 10000;
+    while (Date.now() < until) {
+      try { if ((await fetch(`${base2}/healthz`)).ok) break; } catch { /* not listening yet */ }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    const models = JSON.parse(await readFile(join(home2, ".pi/agent/models.json"), "utf8"));
+    assert.deepEqual(
+      models.providers.sympozium.models.map((m) => m.id),
+      ["stub-main", "stub-review"]
+    );
+    const turn2 = (body) =>
+      fetch(`${base2}/v1/chat/completions`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const draft = await turn2({ lane: "post", task: "draft", session_id: "model-draft", brief: postBrief });
+    assert.equal(draft.status, 200);
+    const reviewDir = join(workspace2, "runs", "model-review");
+    await mkdir(reviewDir, { recursive: true });
+    await writeFile(join(reviewDir, "directives.json"), JSON.stringify(REVIEW_DIRECTIVES, null, 2));
+    const review = await turn2({
+      lane: "post",
+      task: "review",
+      session_id: "model-review",
+      brief: reviewBrief,
+      post: { text: COMPLIANT_PROBE_POST },
+    });
+    assert.equal(review.status, 200);
+    assert.match(await readFile(join(workspace2, "runs", "model-draft", "args.txt"), "utf8"), /--model stub-main --thinking/);
+    assert.match(await readFile(join(workspace2, "runs", "model-review", "args.txt"), "utf8"), /--model stub-review --thinking/);
+  } finally {
+    child2.kill("SIGTERM");
+  }
+});

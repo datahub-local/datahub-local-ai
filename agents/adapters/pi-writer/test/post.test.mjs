@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { chooseDirectives, parsePostHook, applyChosenHook, renderHookList, parsePostForm, renderFormList, postWordCount } from "../session-lib.mjs";
+import { chooseDirectives, parsePostHook, applyChosenHook, renderHookList, parsePostForm, renderFormList, postWordCount, postSentences, postStructure, postDirectiveKeys, postCodeChecks, renderPostCodeChecks, attributionHostFact } from "../session-lib.mjs";
 
 const variety = await readFile(fileURLToPath(new URL("../prompts/linkedin_variety.md", import.meta.url)), "utf8");
 
@@ -135,4 +135,121 @@ test("the post body count is the server's, with tags, the source line and hashta
   assert.equal(postWordCount(answer), 4);
   assert.equal(postWordCount("One two.\n\nSource here: SOME_URL\n\n#a #b #c"), 2);
   assert.equal(postWordCount(""), 0);
+});
+
+test("the sentence count survives abbreviations, initials and decimals", () => {
+  assert.equal(postSentences("One two. Three four! Five?"), 3);
+  assert.equal(postSentences("Use e.g. Trino for this. Then DuckDB i.e. the file engine."), 2);
+  assert.equal(postSentences("S. Veera shipped it. It ran."), 2);
+  assert.equal(postSentences("Latency fell to 1.5 ms per query."), 1);
+  assert.equal(postSentences("no punctuation at all"), 1);
+  assert.equal(postSentences(""), 0);
+});
+
+const LIST_BODY_POST = [
+  "A two-sentence lead. Second lead sentence.",
+  "",
+  "- item one",
+  "- item two",
+  "- item three",
+  "",
+  "A two-sentence close. Second close sentence.",
+  "",
+  "Source here: SOME_URL",
+  "",
+  "#TagOne #TagTwo #TagThree",
+].join("\n");
+
+test("the structure reads paragraphs, lists and the fixed tail", () => {
+  const s = postStructure(`<output>\n${LIST_BODY_POST}\n</output>`);
+  assert.equal(s.lists.length, 1);
+  assert.equal(s.lists[0].items, 3);
+  assert.deepEqual(s.lists[0].markers, ["-"]);
+  assert.equal(s.lead.length, 1);
+  assert.equal(s.lead[0].sentences, 2);
+  assert.equal(s.close.length, 1);
+  assert.equal(s.close[0].sentences, 2);
+  assert.equal(s.sourcePlaceholder, true);
+  assert.equal(s.hashtags.length, 3);
+  assert.equal(s.asterisks, 0);
+  assert.equal(s.lastSentence, "Second close sentence.");
+});
+
+test("the directive keys come from the drawn object or from a re-seeded directives block", () => {
+  const drawn = draw(() => 0);
+  assert.deepEqual(postDirectiveKeys(drawn), { format: "LIST BODY", closing: "DIRECT QUESTION", hook: "", length: "MEDIUM", lengthTarget: 225 });
+  // A seeded session carries only the directives text; the keys are read off its lines.
+  const seeded = { hook_id: "NEWS_REACTION", directives: drawn.directives };
+  assert.deepEqual(postDirectiveKeys(seeded), { format: "LIST BODY", closing: "DIRECT QUESTION", hook: "NEWS_REACTION", length: "MEDIUM", lengthTarget: 225 });
+});
+
+test("a compliant LIST BODY post passes every unconditional check", () => {
+  const checks = postCodeChecks({
+    text: LIST_BODY_POST, wordCount: postWordCount(LIST_BODY_POST), minWords: 5, maxWords: 60,
+    format: "LIST BODY", closing: "SHARED EXPERIENCE", length: "MEDIUM", lengthTarget: 30, url: "https://openrouter.ai/blog/x",
+  });
+  assert.deepEqual(checks.violations, []);
+  const block = renderPostCodeChecks(checks);
+  assert.match(block, /Format: LIST BODY assigned\. Measured — one list of 3 items marked "-"/);
+  assert.match(block, /the hard range is 5 to 60\. PASS\. The length directive is MEDIUM, whose target of about 30 words is an aim inside that range, not a second bound\./);
+  assert.match(block, /No unconditional check fails\./);
+  assert.match(block, /openrouter\.ai is not under alvsanand\.com/);
+});
+
+test("the unconditional violations are the count, the tail and the banned frames", () => {
+  const few = LIST_BODY_POST.replace("#TagOne #TagTwo #TagThree", "#TagOne #TagTwo");
+  const checks = postCodeChecks({
+    text: few, wordCount: postWordCount(few), minWords: 5, maxWords: 60,
+    format: "LIST BODY", closing: "SHARED EXPERIENCE", url: "",
+  });
+  assert.equal(checks.violations.length, 1);
+  assert.match(checks.violations[0], /hashtags: 2 found, the rules require 3 to 5/);
+
+  const noSource = LIST_BODY_POST.replace("Source here: SOME_URL", "Read the write-up.");
+  const missing = postCodeChecks({ text: noSource, wordCount: 20, minWords: 5, maxWords: 60, format: "LIST BODY" });
+  assert.match(missing.violations.join(" "), /source line/);
+
+  const over = postCodeChecks({ text: LIST_BODY_POST, wordCount: 62, minWords: 5, maxWords: 60, format: "LIST BODY" });
+  assert.match(over.violations.join(" "), /word count: 62 body words, above the 60 maximum — cut at least 2 words/);
+
+  const banned = postCodeChecks({
+    text: `Most people think the queue is the problem.\n\n${LIST_BODY_POST}`,
+    wordCount: 20, minWords: 5, maxWords: 60, format: "LIST BODY",
+  });
+  assert.match(banned.violations.join(" "), /banned frame: "most people think"/);
+
+  // A curly apostrophe is the same banned string.
+  const curly = postCodeChecks({
+    text: `It’s a common misconception that X.\n\n${LIST_BODY_POST}`,
+    wordCount: 20, minWords: 5, maxWords: 60, format: "LIST BODY",
+  });
+  assert.match(curly.violations.join(" "), /it's a common misconception/);
+});
+
+test("a shape or closing defect is a stated FAIL, not an unconditional violation", () => {
+  const twoLists = LIST_BODY_POST.replace("- item three", "- item three\n\nA bridge.\n\n- stray item");
+  const shape = postCodeChecks({ text: twoLists, wordCount: 20, minWords: 5, maxWords: 60, format: "LIST BODY", closing: "SHARED EXPERIENCE" });
+  assert.deepEqual(shape.violations, []);
+  assert.match(renderPostCodeChecks(shape), /Format: LIST BODY assigned.*FAIL: 2 lists/);
+
+  const prose = postCodeChecks({ text: LIST_BODY_POST, wordCount: 20, minWords: 5, maxWords: 60, format: "PURE PROSE", closing: "SHARED EXPERIENCE" });
+  assert.match(renderPostCodeChecks(prose), /FAIL: 1 list\(s\); PURE PROSE carries no list at all/);
+
+  const stack = "One line.\n\nAnother line.\n\nA real paragraph with two sentences. Second one.\n\nSource here: SOME_URL\n\n#a #b #c";
+  const stacked = postCodeChecks({ text: stack, wordCount: 20, minWords: 5, maxWords: 60, format: "PURE PROSE" });
+  assert.match(renderPostCodeChecks(stacked), /two single-sentence paragraphs in a row/);
+
+  const question = postCodeChecks({ text: LIST_BODY_POST, wordCount: 20, minWords: 5, maxWords: 60, format: "LIST BODY", closing: "DIRECT QUESTION" });
+  assert.deepEqual(question.violations, []);
+  assert.match(renderPostCodeChecks(question), /Closing: DIRECT QUESTION assigned.*FAIL/);
+
+  const asked = LIST_BODY_POST.replace("A two-sentence close. Second close sentence.", "A closing line here. Does it end on the question?");
+  const hot = postCodeChecks({ text: asked, wordCount: 20, minWords: 5, maxWords: 60, format: "LIST BODY", closing: "HOT TAKE" });
+  assert.match(renderPostCodeChecks(hot), /Closing: HOT TAKE assigned.*FAIL/);
+});
+
+test("the attribution host fact folds the subdomain into the subject's own site", () => {
+  assert.equal(attributionHostFact("https://datahub-local.alvsanand.com/blog/x").own, true);
+  assert.equal(attributionHostFact("https://www.databricks.com/blog/x").own, false);
+  assert.match(attributionHostFact("").fact, /carries no URL/);
 });

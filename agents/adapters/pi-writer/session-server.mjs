@@ -66,6 +66,9 @@ import {
   articleWordCount,
   articleWordLimit,
   postWordCount,
+  postCodeChecks,
+  postDirectiveKeys,
+  renderPostCodeChecks,
   chooseDirectives,
   applyChosenHook,
   parsePostHook,
@@ -570,20 +573,18 @@ async function postDraftPrompt({ brief, directives, assignedHook = "" }) {
   return `${system}\n\n---\n\n${text}`;
 }
 
-async function postReviewPrompt({ brief, text, directives }) {
+async function postReviewPrompt({ brief, text, directives, codeChecks }) {
   const { review, rules } = await postPrompts(brief);
-  const { min, max } = postWordRange(brief);
   return fillTemplate(review, {
     RULES: rules,
     EXTRA_PROMPT: brief.extra_prompt ?? "",
     VARIETY_DIRECTIVES: directives,
     FEEDBACK: brief.feedback ?? "",
     URL: brief.url ?? "",
-    // Counted here, not by the model: the gate read a 196-word body as ~150 and a 214-word
-    // body as ~310, and failed both. It is given the number the server holds.
-    WORD_COUNT: postWordCount(text),
-    MIN_WORDS: min,
-    MAX_WORDS: max,
+    // Every mechanical verdict is measured here, not by the model: the gate read a 196-word
+    // body as ~150 and a 214-word body as ~310, and failed both. It is given the numbers
+    // and the verdicts the server holds, and told not to recount or re-derive them.
+    CODE_CHECKS: renderPostCodeChecks(codeChecks),
     TEXT: text,
   });
 }
@@ -627,11 +628,6 @@ function postDraftAnswer(response) {
     .trim();
   if (!text) throw new Error("the post turn returned no text");
   return `<output>${text}</output>`;
-}
-
-function postReviewAnswer(response) {
-  const verdict = parseReview(response);
-  return `<output>${verdict.pass}</output><explanation>${verdict.explanation}</explanation>`;
 }
 
 function parseReview(text) {
@@ -1257,15 +1253,42 @@ http
                 },
               };
             }
+            const text = String(request.post?.text ?? "").trim();
+            const { min, max } = postWordRange(direct);
+            const keys = postDirectiveKeys(chosen);
+            const codeChecks = postCodeChecks({
+              text,
+              wordCount: postWordCount(text),
+              minWords: min,
+              maxWords: max,
+              format: keys.format,
+              closing: keys.closing,
+              length: keys.length,
+              lengthTarget: keys.lengthTarget,
+              url: direct.url,
+            });
             const prompt = await postReviewPrompt({
               brief: direct,
-              text: String(request.post?.text ?? "").trim(),
+              text,
               directives: chosen.directives,
+              codeChecks,
             });
             const response = await runPi(prompt, sessionID, undefined, cancellation.signal, dir, {
               noTools: true,
             });
-            return { response, post: { text: postReviewAnswer(response) } };
+            // The unconditional checks are code's verdict: a post the server counted out of
+            // range, with a missing tail or a banned frame never passes, whatever the gate
+            // concluded — the same boundary the audit draws for an unquoted block. The retry
+            // carries the violations as its feedback, so the drafter fixes them by name.
+            const verdict = parseReview(response);
+            const pass = verdict.pass && codeChecks.violations.length === 0;
+            const explanation = codeChecks.violations.length
+              ? [codeChecks.violations.join("; "), verdict.explanation].filter(Boolean).join(" ")
+              : verdict.explanation;
+            return {
+              response,
+              post: { text: `<output>${pass}</output><explanation>${explanation}</explanation>` },
+            };
           }
 
           if (task === "outline") {

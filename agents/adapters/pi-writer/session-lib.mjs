@@ -728,6 +728,357 @@ export function postWordCount(text) {
     .filter(Boolean).length;
 }
 
+// ---------------------------------------------------------------------------
+// The post gate's deterministic checks.
+//
+// The gate used to re-derive every one of these inside the model and got them wrong: it
+// read a 196-word body as ~150 and failed a compliant draft on its own arithmetic. Each
+// check below is a count or a string the server already holds, so the verdict is computed
+// here, stated in the prompt as a fact the gate may not recount, and enforced on the answer
+// the same way the article lane's `merge_article_verdict` beats its reviewer. The rules
+// they check are the drafter's own (`linkedin_post_rules.md` and `ai_speak.md`), so a
+// violation is always something the drafter was told and can fix.
+
+// A sentence ends on `.`, `!` or `?` followed by whitespace or the end, except after a
+// short abbreviation or a single-letter initial. Deliberately conservative: a miscount
+// here is a false fail, so an ambiguous period stays inside the sentence.
+const SENTENCE_ABBREV = new Set(["e.g", "i.e", "etc", "vs", "dr", "mr", "mrs", "ms", "inc", "ltd", "jr", "sr", "approx"]);
+
+export function postSentences(text) {
+  const cleaned = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (!cleaned) return 0;
+  const sentences = [];
+  for (const fragment of cleaned.split(/(?<=[.!?])\s+/).filter(Boolean)) {
+    const previous = sentences[sentences.length - 1];
+    // A standalone initial ("S.") or a known short abbreviation ("e.g.") owns its period;
+    // the boundary keeps a normal sentence end ("…two.") from reading as one.
+    const abbrev = previous ? /(?:^|\s)([A-Za-z](?:\.[A-Za-z])*\.)\s*$/.exec(previous) : null;
+    const isAbbrev =
+      abbrev && (/^[A-Za-z]\.$/.test(abbrev[1]) || SENTENCE_ABBREV.has(abbrev[1].replace(/\.$/, "").toLowerCase()));
+    if (isAbbrev) {
+      sentences[sentences.length - 1] = `${previous} ${fragment}`;
+      continue;
+    }
+    sentences.push(fragment);
+  }
+  return sentences.length;
+}
+
+// The post's structural facts: paragraphs with their sentence counts, list blocks with
+// their marker and item counts, the tail (source line and hashtags) and the two ends the
+// directives constrain. Pure reading — no verdicts here.
+export function postStructure(raw) {
+  const text = String(raw ?? "");
+  const block = /<output>([\s\S]*?)<\/output>/i.exec(text);
+  const body = (block ? block[1] : text)
+    .replace(/<hook>[\s\S]*?<\/hook>/gi, " ")
+    .replace(/<form>[\s\S]*?<\/form>/gi, " ");
+  const hashtags = (body.match(/#[A-Za-z0-9_]+/g) || []);
+  const lines = body.split("\n");
+  const sourceIndex = lines.findIndex((line) => /^.*source here:\s*\S.*$/i.test(line));
+  const sourceLine = sourceIndex >= 0 ? lines[sourceIndex].trim() : "";
+  const isHashtagLine = (line) => /^\s*(?:#[A-Za-z0-9_]+[ \t]*)+$/.test(line);
+  const isMarker = (line) => /^\s*(?:[-*•]|\d+[.)])\s+\S/.test(line);
+
+  // The prose the directives shape: everything before the source line, minus hashtag lines.
+  const bodyLines = lines.slice(0, sourceIndex >= 0 ? sourceIndex : lines.length).filter((line) => !isHashtagLine(line));
+  const blocks = [];
+  let current = null;
+  for (const line of bodyLines) {
+    if (!line.trim()) {
+      current = null;
+      continue;
+    }
+    if (isMarker(line)) {
+      if (!current || current.kind !== "list") {
+        current = { kind: "list", items: [], markers: new Set(), nested: 0, lines: [] };
+        blocks.push(current);
+      }
+      const marker = /^\s*(?:([-*•])|(\d+)[.)])/.exec(line);
+      current.markers.add(marker[1] ? "-" : `${marker[2]}.`);
+      if (/^\s{2,}/.test(line)) current.nested += 1;
+      current.items.push(line.trim());
+      current.lines.push(line);
+      continue;
+    }
+    if (!current || current.kind !== "paragraph") {
+      current = { kind: "paragraph", lines: [] };
+      blocks.push(current);
+    }
+    current.lines.push(line);
+  }
+  const paragraphs = [];
+  const lists = [];
+  for (const b of blocks) {
+    if (b.kind === "paragraph") {
+      const textOf = b.lines.join(" ").trim();
+      paragraphs.push({ text: textOf, sentences: postSentences(textOf), lines: b.lines.length, blockIndex: blocks.indexOf(b) });
+    } else {
+      lists.push({
+        markers: [...b.markers],
+        items: b.items.length,
+        nested: b.nested,
+        numbered: b.items.map((item) => Number(/^(\d+)[.)]/.exec(item)?.[1] ?? 0)),
+        blockIndex: blocks.indexOf(b),
+      });
+    }
+  }
+  const firstListAt = lists.length ? lists[0].blockIndex : -1;
+  const lastListAt = lists.length ? lists[lists.length - 1].blockIndex : -1;
+  const nonEmpty = bodyLines.filter((line) => line.trim());
+  return {
+    paragraphs,
+    lists,
+    bodyText: bodyLines.join(" "),
+    lead: firstListAt >= 0 ? paragraphs.filter((p) => p.blockIndex < firstListAt) : (lists.length ? [] : paragraphs),
+    close: lastListAt >= 0 ? paragraphs.filter((p) => p.blockIndex > lastListAt) : (lists.length ? [] : paragraphs),
+    asterisks: (body.match(/\*/g) || []).length,
+    bold: (body.match(/\*\*[^*\n]+\*\*/g) || []).length,
+    hashtags,
+    sourceLine,
+    sourcePlaceholder: /^source here:\s*some_url\s*$/i.test(sourceLine),
+    firstLine: nonEmpty[0]?.trim() ?? "",
+    lastLine: nonEmpty[nonEmpty.length - 1]?.trim() ?? "",
+    lastSentence: (() => {
+      const last = nonEmpty[nonEmpty.length - 1] ?? "";
+      const sentences = last.split(/(?<=[.!?])\s+/).filter(Boolean);
+      return (sentences[sentences.length - 1] ?? last).trim();
+    })(),
+  };
+}
+
+// The banned frames, scaffolds and stock closers, from `ai_speak.md` and the rules file.
+// Exact strings, matched on a normalised copy: the drafter reads the same lists, so a hit
+// is a rule it was given, never an inference. "In today's" only bans the opening frame —
+// the review bullet names it as an opener, and a mid-post "in today's release notes" is
+// the subject, not scaffolding.
+const POST_BANNED_ANYWHERE = [
+  "a common misconception is that",
+  "it's a common misconception",
+  "most people think",
+  "it's no secret that",
+  "picture this",
+  "main takeaways",
+  "key points",
+  "in summary",
+  "in conclusion",
+  "to sum up",
+  "let's explore",
+  "here's what you need to know",
+  "curious how other teams",
+  "in today's fast-paced world",
+  "in today's world",
+  "it's worth noting that",
+  "let's dive in",
+  "at the end of the day",
+  "when it comes to",
+  "a testament to",
+  "the world of",
+  "at its core",
+  "navigate the landscape",
+];
+
+function normaliseForMatch(value) {
+  return String(value ?? "")
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u201B]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\s+/g, " ");
+}
+
+// The directive's key: "LIST BODY: a two-sentence lead…" → "LIST BODY". The stored object
+// carries the drawn text; a directives block that arrived without it is read off its lines,
+// so a re-seeded session checks against the same keys production drew.
+export function postDirectiveKeys(chosen) {
+  const base = chosen && typeof chosen === "object" ? chosen : {};
+  const fromText = (field) => String(base[field] ?? "").split(":")[0].trim().toUpperCase();
+  const directives = String(base.directives ?? "");
+  const fromLine = (label) => {
+    const match = new RegExp(`^- ${label} — ([^:.]+)[:.]`, "m").exec(directives);
+    return match ? match[1].trim().toUpperCase() : "";
+  };
+  const length = /^- Length — ([A-Z ]+): aim for about (\d+) words/m.exec(directives);
+  return {
+    format: fromText("format") || fromLine("Format"),
+    closing: fromText("closing") || fromLine("Closing"),
+    hook: String(base.hook_id ?? "").trim().toUpperCase(),
+    length: String(base.length ?? "").trim().toUpperCase() || (length ? length[1].trim() : ""),
+    lengthTarget: length ? Number(length[2]) : 0,
+  };
+}
+
+// The URL's host class, stated so the gate applies the right attribution rule instead of
+// re-deriving the host from a string: the subdomain misread ("datahub-local.alvsanand.com
+// is not alvsanand.com") failed five compliant drafts.
+export function attributionHostFact(url) {
+  const raw = String(url ?? "").trim();
+  if (!raw) return { host: "", own: false, fact: "The brief carries no URL; judge attribution from the content alone." };
+  let host = raw.toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  const own = host === "alvsanand.com" || host.endsWith(".alvsanand.com");
+  return {
+    host,
+    own,
+    fact: own
+      ? `Attribution host: ${host} is under alvsanand.com — the work is the subject's own and first person may claim it.`
+      : `Attribution host: ${host} is not under alvsanand.com — the source's work belongs to the organisation that runs it; the subject may claim only judgment.`,
+  };
+}
+
+// Every deterministic verdict the post gate needs, as stated facts plus the violations
+// that fail the post whatever the model concludes. `format` and `closing` are directive
+// keys (postDirectiveKeys); the word range is the brief's.
+export function postCodeChecks({ text, wordCount, minWords, maxWords, format = "", closing = "", length = "", lengthTarget = 0, url = "" } = {}) {
+  const facts = [];
+  const violations = [];
+  const structure = postStructure(text);
+  const min = Number(minWords) || 0;
+  const max = Number(maxWords) || 0;
+  const count = Number(wordCount);
+
+  // Word count: the server's number against the brief's range (postWordCount strips the
+  // tail, so the count and the range speak about the same body). The length band's target
+  // is stated beside it as the aim it is: a gate that reads "FULL: about 285" as a second
+  // bound failed a 214-word post a human had just asked to make shorter.
+  if (Number.isFinite(count) && min > 0 && max > 0) {
+    const inside = count >= min && count <= max;
+    const band = length
+      ? ` The length directive is ${length}${Number(lengthTarget) > 0 ? `, whose target of about ${lengthTarget} words is an aim inside that range, not a second bound` : ""}.`
+      : "";
+    facts.push(`- Word count: ${count} body words; the hard range is ${min} to ${max}. ${inside ? "PASS" : "FAIL"}.${band}`);
+    if (!inside) {
+      violations.push(
+        count < min
+          ? `word count: ${count} body words, below the ${min} minimum — extend the body`
+          : `word count: ${count} body words, above the ${max} maximum — cut at least ${count - max} words`
+      );
+    }
+  }
+
+  // Source line and hashtags: the fixed tail the rules state.
+  if (structure.sourceLine) {
+    facts.push(`- Source line: present — "${structure.sourceLine}". ${structure.sourcePlaceholder ? "PASS" : "The caller may have rendered the URL; the line is present."}`);
+  } else {
+    facts.push("- Source line: MISSING. FAIL.");
+    violations.push("source line: the post does not end with the `Source here: SOME_URL` line before the hashtags");
+  }
+  const tagCount = structure.hashtags.length;
+  const tagsInside = tagCount >= 3 && tagCount <= 5;
+  facts.push(`- Hashtags: ${tagCount} (${structure.hashtags.join(" ") || "none"}); the rules require 3 to 5. ${tagsInside ? "PASS" : "FAIL"}.`);
+  if (!tagsInside) {
+    violations.push(`hashtags: ${tagCount} found, the rules require 3 to 5 technical hashtags after the source line`);
+  }
+
+  // Banned frames: exact strings from the lists the drafter reads.
+  const haystack = normaliseForMatch(structure.bodyText);
+  const firstLine = normaliseForMatch(structure.firstLine);
+  const hits = POST_BANNED_ANYWHERE.filter((phrase) => haystack.includes(phrase));
+  if (/^in today's/.test(firstLine)) hits.push("in today's… (opening frame)");
+  if (hits.length) {
+    facts.push(`- Banned frames: FOUND — ${hits.map((h) => `"${h}"`).join(", ")}. FAIL.`);
+    for (const hit of hits) violations.push(`banned frame: "${hit}" appears; the rules ban it by name — state the point flatly instead`);
+  } else {
+    facts.push("- Banned frames: none of the banned openers, scaffolds or stock closers appears. PASS.");
+  }
+
+  // Format against the assigned directive. The counts are stated so the gate compares two
+  // given numbers instead of counting prose (its miscounts are what failed compliant
+  // drafts). A FAIL here is not merged into the verdict: the documented human override —
+  // a PURE PROSE draw whose reviewer asked for the list instead (execution 17350) — means
+  // the shape follows the Reviewer Feedback, which only the gate can weigh.
+  const paragraphFacts = (label, list) =>
+    list.length
+      ? `${label}: ${list.length} paragraph${list.length > 1 ? "s" : ""} (${list.map((p) => `${p.sentences} sentence${p.sentences === 1 ? "" : "s"}`).join(", ")})`
+      : `${label}: none`;
+  const listFacts = structure.lists.length
+    ? structure.lists
+        .map((l) => `one list of ${l.items} items marked "${l.markers.join("/")}"${l.nested ? ` with ${l.nested} nested` : ""}`)
+        .join("; ")
+    : "no list";
+  const shapeFacts = `${listFacts}; ${paragraphFacts("lead", structure.lead)}; ${paragraphFacts("close", structure.close)}; ${structure.asterisks} asterisk(s)`;
+
+  if (format === "LIST BODY" || format === "NUMBERED LIST") {
+    const wantMarker = format === "LIST BODY" ? "-" : "N.";
+    const problems = [];
+    if (structure.lists.length !== 1) problems.push(`${structure.lists.length} lists; ${format} allows exactly one`);
+    else {
+      const list = structure.lists[0];
+      if (list.items < 3 || list.items > 4) problems.push(`the list carries ${list.items} items; the directive requires 3 to 4 one-line items`);
+      const wrongMarker =
+        format === "LIST BODY"
+          ? list.markers.some((m) => m !== "-")
+          : list.markers.some((m) => !/^\d+\.$/.test(m));
+      if (wrongMarker) problems.push(`the items are marked "${list.markers.join("/")}", not "${wantMarker}" as assigned`);
+      if (format === "NUMBERED LIST") {
+        const expected = list.numbered.map((_, i) => i + 1);
+        if (JSON.stringify(list.numbered) !== JSON.stringify(expected)) {
+          problems.push(`the item numbers are ${list.numbered.join(",")}, not the sequence 1 to ${list.items}`);
+        }
+      }
+      if (list.nested) problems.push(`${list.nested} nested item(s); the directive allows no nesting`);
+    }
+    if (structure.asterisks) problems.push(`${structure.asterisks} asterisk(s); the rules allow no bold and no asterisks`);
+    facts.push(`- Format: ${format} assigned. Measured — ${shapeFacts}. ${problems.length ? `FAIL: ${problems.join("; ")}.` : "PASS"}`);
+  } else if (format === "PURE PROSE") {
+    const problems = [];
+    if (structure.lists.length) problems.push(`${structure.lists.length} list(s); PURE PROSE carries no list at all`);
+    if (structure.asterisks) problems.push(`${structure.asterisks} asterisk(s); the rules allow no bold and no asterisks`);
+    // The two named failures of the prose shape are mechanical: the one-line stack a human
+    // rejected twice (execution 16563) and the five-sentence block. Paragraph and sentence
+    // counts ride along as stated facts either way.
+    const counts = structure.paragraphs.map((p) => p.sentences);
+    if (structure.paragraphs.length < 3 || structure.paragraphs.length > 4) {
+      problems.push(`${structure.paragraphs.length} paragraphs; the directive asks for 3 to 4`);
+    }
+    if (counts.some((n) => n >= 5)) problems.push("a paragraph of five or more sentences; the rules allow no five-sentence block");
+    if (counts.some((n, i) => i > 0 && n === 1 && counts[i - 1] === 1)) {
+      problems.push("two single-sentence paragraphs in a row; the rules ban the one-line stack");
+    }
+    facts.push(`- Format: PURE PROSE assigned. Measured — ${paragraphFacts("body", structure.paragraphs)}; ${structure.asterisks} asterisk(s). ${problems.length ? `FAIL: ${problems.join("; ")}.` : "PASS"}`);
+  } else {
+    facts.push(`- Format: no recognised format directive (${format || "none"}). Measured — ${shapeFacts}. Judge the shape yourself.`);
+  }
+
+  // Closing against the assigned directive: the question mark is mechanical, the taste
+  // half (blunt, specific, an invitation) stays the gate's. Stated, not merged, for the
+  // same feedback-outranks reason as the format.
+  const endsQuestion = /[?]\s*["')\]]*$/.test(structure.lastSentence);
+  const closingProblem =
+    closing === "DIRECT QUESTION" && !endsQuestion
+      ? "FAIL: DIRECT QUESTION assigned but the body's last sentence is not a question."
+      : closing && closing !== "DIRECT QUESTION" && endsQuestion
+        ? `FAIL: ${closing} assigned, which takes no closing question, but the body ends on one.`
+        : "";
+  facts.push(`- Closing: ${closing || "no directive"} assigned; the body's last sentence is "${structure.lastSentence.slice(0, 140)}" and ${endsQuestion ? "ends with a question mark" : "does not end with a question mark"}. ${closingProblem || (closing ? "PASS" : "")}`.trimEnd());
+
+  const attribution = attributionHostFact(url);
+  facts.push(`- ${attribution.fact}`);
+
+  return { facts, violations, structure, attribution };
+}
+
+// The block the review prompt carries: stated verdicts the gate reads instead of
+// re-deriving, in the shape WORD_COUNT already proved (a count asked of a model is a
+// count that gets invented). The violations list is the unconditional half the server
+// also enforces on the answer; a format or closing FAIL is stated for the gate to weigh
+// against the Reviewer Feedback, which outranks it.
+export function renderPostCodeChecks(checks) {
+  const lines = [
+    "Measured by code from the text under review. Never recount words, sentences, paragraphs, lists, items or hashtags, and never re-derive the host or the banned frames. A stated PASS may not be failed; a stated FAIL is a failure unless the Reviewer Feedback explicitly asks for that shape.",
+    "",
+    ...checks.facts,
+  ];
+  if (checks.violations.length) {
+    lines.push(
+      "",
+      `The post fails ${checks.violations.length} unconditional check(s), which the server enforces whatever the verdict below says:`,
+      ...checks.violations.map((v) => `- ${v}`)
+    );
+  } else {
+    lines.push("", "No unconditional check fails.");
+  }
+  return lines.join("\n");
+}
+
 // A model cannot count words, so a draft a little over the budget is the budget met.
 // Integer arithmetic, because 1200 * 1.1 is 1320.0000000000002 in a double. The graph's
 // `parse_article` and `check_improved_draft` hold the same rule in code; a margin change

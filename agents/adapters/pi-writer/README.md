@@ -133,6 +133,19 @@ The draw is a function, not a model turn: the weights duplicate an option in the
 band is a point inside `[min_words, max_words]`, and the hook opening is the row's. `directives.json`
 is the one piece of state the two turns share, and a session swept between attempts draws a new set.
 
+The gate's mechanical checks are the server's, not the model's: `postCodeChecks` counts the body's
+words, paragraphs, sentences, lists, items and hashtags, matches the banned frames and phrases by
+string, classifies the URL's host, and reads the assigned format and closing keys off the stored
+directives; the rendered prompt states each verdict as a fact the gate may not recount, because a
+count asked of a model is a count that gets invented (measured: a 196-word body read as ~150, a
+214-word body as ~310, and the same compliant text passing and failing on paragraph arithmetic the
+gate re-derived each time). The unconditional failures — the word range, the source line, the
+hashtag count and the banned frames — fail the answer whatever the model concluded, the same
+boundary the audit draws for an unquoted block. A format or closing FAIL is stated for the gate to
+weigh against the Reviewer Feedback instead, which outranks it: a human once asked for a list where
+the draw said PURE PROSE (execution 17350), and an accepted post carries a two-paragraph lead the
+directive's letter would fail.
+
 ## What it costs
 
 `node:22-bookworm-slim`, `curl`, `jq`, the pinned Pi package and a pinned `helm` (about

@@ -8,6 +8,7 @@ import { mkdtemp, mkdir, readFile, readdir, copyFile, writeFile, chmod, rm } fro
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { postWordCount } from "../session-lib.mjs";
 
 const serverPath = fileURLToPath(new URL("../session-server.mjs", import.meta.url));
 const promptsDir = fileURLToPath(new URL("../prompts", import.meta.url));
@@ -911,40 +912,104 @@ test("an answer with no <form> when forms were offered fails by name", async () 
   );
 });
 
+// The review tests seed the session's directives the way production stores them, so the
+// gate's shape checks read a fixed format rather than the earlier draft test's random draw.
+const REVIEW_DIRECTIVES = {
+  hook: "TRADE_OFF: open by framing the trade-off most people ignore",
+  hook_id: "TRADE_OFF",
+  format: 'LIST BODY: a two-sentence lead, then exactly one list of 3-4 one-line items marked with "-", then a two-to-three-sentence close',
+  length: "MEDIUM",
+  closing: "SHARED EXPERIENCE: end by inviting others to share how they handle it, phrased as a statement, no question mark",
+  directives: [
+    "- Hook — TRADE_OFF: open by framing the trade-off most people ignore.",
+    '- Format — LIST BODY: a two-sentence lead, then exactly one list of 3-4 one-line items marked with "-", then a two-to-three-sentence close.',
+    "- Length — MEDIUM: aim for about 30 words, never fewer than 5 and never more than 60.",
+    "- Closing — SHARED EXPERIENCE: end by inviting others to share how they handle it, phrased as a statement, no question mark.",
+  ].join("\n"),
+};
+
+const COMPLIANT_PROBE_POST = [
+  "A probe lead sentence. A second lead sentence.",
+  "",
+  "- probe item one",
+  "- probe item two",
+  "- probe item three",
+  "",
+  "A probe close sentence. Tell me how your team handles it.",
+  "",
+  "Source here: SOME_URL",
+  "",
+  "#ProbeOne #ProbeTwo #ProbeThree",
+].join("\n");
+
+const reviewBrief = { ...postBrief, min_words: 5, max_words: 60 };
+
+async function seedReviewSession(sessionId) {
+  const dir = join(workspace, "runs", sessionId);
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, "directives.json"), JSON.stringify(REVIEW_DIRECTIVES, null, 2));
+}
+
 test("the gate reviews the caller's post against the directives the draft was given", async () => {
+  await seedReviewSession("post-review-pass");
   const res = await turn({
     lane: "post",
     task: "review",
-    session_id: "post-1",
-    brief: postBrief,
-    post: { text: "PROBE_POST_BODY" },
+    session_id: "post-review-pass",
+    brief: reviewBrief,
+    post: { text: COMPLIANT_PROBE_POST },
   });
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.article, undefined);
   assert.equal(body.post.text, "<output>true</output><explanation>the post passed</explanation>");
-  const prompt = await readFile(join(workspace, "runs", "post-1", "prompt.txt"), "utf8");
-  assert.match(prompt, /PROBE_POST_BODY/);
-  // The count is the server's, in the prompt, and the model is not asked to recount it.
-  assert.match(prompt, /the body is 1 words and the range is \d+ to \d+/);
+  const prompt = await readFile(join(workspace, "runs", "post-review-pass", "prompt.txt"), "utf8");
+  assert.match(prompt, /A probe lead sentence\./);
+  // The counts and the mechanical verdicts are the server's, in the prompt, and the model
+  // is not asked to recount or re-derive any of them.
+  const count = postWordCount(COMPLIANT_PROBE_POST);
+  assert.ok(prompt.includes(`- Word count: ${count} body words; the hard range is 5 to 60.`), prompt.slice(0, 400));
+  assert.match(prompt, /one list of 3 items marked "-"/);
+  assert.match(prompt, /Hashtags: 3 /);
   assert.ok(!/Count the words/.test(prompt), "the gate must not be asked to count");
+  assert.match(prompt, /Never recount words/);
   assert.match(prompt, /TRADE_OFF: open by framing the trade-off most people ignore/);
   assert.match(prompt, /https:\/\/example\.com\/probe-post/);
-  const args = await readFile(join(workspace, "runs", "post-1", "args.txt"), "utf8");
+  const args = await readFile(join(workspace, "runs", "post-review-pass", "args.txt"), "utf8");
   assert.match(args, /--no-tools/);
 });
 
 test("a rejected post carries the gate's reason in the verdict the retry reads", async () => {
+  await seedReviewSession("post-review-reject");
   const res = await turn({
     lane: "post",
     task: "review",
-    session_id: "post-1",
-    brief: postBrief,
-    post: { text: "PROBE_REJECT_POST" },
+    session_id: "post-review-reject",
+    brief: reviewBrief,
+    post: { text: `PROBE_REJECT_POST ${COMPLIANT_PROBE_POST}` },
   });
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.post.text, "<output>false</output><explanation>PROBE_POST_REASON: the hook is missing</explanation>");
+});
+
+test("an unconditional code violation fails the post whatever the gate concluded", async () => {
+  await seedReviewSession("post-review-merge");
+  // The stub gate answers true; the post carries two hashtags where the rules require 3-5.
+  const twoTags = COMPLIANT_PROBE_POST.replace("#ProbeOne #ProbeTwo #ProbeThree", "#ProbeOne #ProbeTwo");
+  const res = await turn({
+    lane: "post",
+    task: "review",
+    session_id: "post-review-merge",
+    brief: reviewBrief,
+    post: { text: twoTags },
+  });
+  assert.equal(res.status, 200);
+  const text = (await res.json()).post.text;
+  assert.match(text, /^<output>false<\/output>/);
+  assert.match(text, /hashtags: 2 found, the rules require 3 to 5/);
+  // The gate's own explanation still rides along for the retry.
+  assert.match(text, /the post passed/);
 });
 
 test("a post review without the draft fails by name", async () => {

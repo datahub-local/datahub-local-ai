@@ -763,7 +763,7 @@
           "model": {
             "__rl": true,
             "mode": "id",
-            "value": "=opencode-go/deepseek-v4.1-flash"
+            "value": "=deepseek-v4.1-flash"
           },
           "options": {
             "timeout": 120000
@@ -789,7 +789,7 @@
           "model": {
             "__rl": true,
             "mode": "id",
-            "value": "=opencode-go/glm-5.3-flash"
+            "value": "=glm-5.3-flash"
           },
           "options": {
             "timeout": 120000
@@ -2280,7 +2280,7 @@
         "model": {
           "__rl": true,
           "mode": "id",
-          "value": "=opencode-go/deepseek-v4.1-flash"
+          "value": "=deepseek-v4.1-flash"
         },
         "options": {
           "timeout": 120000
@@ -2306,7 +2306,7 @@
         "model": {
           "__rl": true,
           "mode": "id",
-          "value": "=opencode-go/glm-5.3-flash"
+          "value": "=glm-5.3-flash"
         },
         "options": {
           "timeout": 120000

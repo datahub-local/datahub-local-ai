@@ -68,13 +68,13 @@
               {
                 "id": "8a1c0f70-0001-4a10-9a11-000000000001",
                 "name": "MODEL",
-                "value": "opencode-go/glm-5.3-flash",
+                "value": "glm-5.3-flash",
                 "type": "string"
               },
               {
                 "id": "8a1c0f70-0001-4a10-9a11-000000000002",
                 "name": "MODEL_FALLBACK",
-                "value": "opencode-go/glm-5.3-flash",
+                "value": "glm-5.3-flash",
                 "type": "string"
               },
               {
@@ -2649,13 +2649,13 @@
             {
               "id": "8a1c0f70-0001-4a10-9a11-000000000001",
               "name": "MODEL",
-              "value": "opencode-go/glm-5.3-flash",
+              "value": "glm-5.3-flash",
               "type": "string"
             },
             {
               "id": "8a1c0f70-0001-4a10-9a11-000000000002",
               "name": "MODEL_FALLBACK",
-              "value": "opencode-go/glm-5.3-flash",
+              "value": "glm-5.3-flash",
               "type": "string"
             },
             {

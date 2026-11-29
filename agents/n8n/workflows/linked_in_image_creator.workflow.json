@@ -55,13 +55,13 @@
               {
                 "id": "c5c01700-e75b-4be5-afd4-bba2e2324bea",
                 "name": "TEXT_MODEL",
-                "value": "opencode-go/deepseek-v4.1-flash",
+                "value": "deepseek-v4.1-flash",
                 "type": "string"
               },
               {
                 "id": "2f650b34-52f6-4aec-9375-8aa7abcb7d8b",
                 "name": "TEXT_MODEL_FALLBACK",
-                "value": "opencode-go/glm-5.3-flash",
+                "value": "glm-5.3-flash",
                 "type": "string"
               },
               {
@@ -762,13 +762,13 @@
             {
               "id": "c5c01700-e75b-4be5-afd4-bba2e2324bea",
               "name": "TEXT_MODEL",
-              "value": "opencode-go/deepseek-v4.1-flash",
+              "value": "deepseek-v4.1-flash",
               "type": "string"
             },
             {
               "id": "2f650b34-52f6-4aec-9375-8aa7abcb7d8b",
               "name": "TEXT_MODEL_FALLBACK",
-              "value": "opencode-go/glm-5.3-flash",
+              "value": "glm-5.3-flash",
               "type": "string"
             },
             {

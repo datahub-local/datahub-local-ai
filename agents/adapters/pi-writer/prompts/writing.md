@@ -12,7 +12,9 @@ the work; this file is the map of the sandbox you draft in.
   pages, `mcp__firecrawl__firecrawl_scrape` reads one, and `mcp__firecrawl__firecrawl_map` lists
   a site's URLs. `curl` has no route here and no other server is offered, so a page you did not
   scrape is a page you did not read. A search result is a pointer, not a page: scrape it before
-  you quote it.
+  you quote it. It reaches these hosts only: {{ ARTICLE_SOURCE_HOSTS }}. A brief that names
+  another host asks for a page this run cannot read: say so and write from the pages you have,
+  and do not retry it.
 - Read raw files, not rendered pages, when the example is code: scrape the raw host's file
   (`https://raw.githubusercontent.com/<owner>/<repo>/<ref>/<path>`) so the block you quote is the
   file's own text.

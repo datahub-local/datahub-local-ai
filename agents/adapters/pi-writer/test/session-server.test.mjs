@@ -39,6 +39,12 @@ fs.writeFileSync("env.log", process.env.HTTPS_PROXY || "none");
 if (prompt.includes("SLEEP_PROBE")) {
   require("node:child_process").execSync("sleep 0.4");
 }
+// A turn that never ends: the server's deadline must kill it and answer before the caller's
+// own timeout does, naming the deadline rather than "the connection was aborted".
+if (prompt.includes("DEADLINE_PROBE")) {
+  require("node:child_process").execSync("sleep 5");
+  process.exit(0);
+}
 // The scrape the turn made, as Pi records it: the call carries the URL, the result the text
 // the model received. The server derives sources.json from this pair, not from the model.
 if (!prompt.includes("NO_SCRAPE")) {
@@ -919,6 +925,9 @@ test("the gate reviews the caller's post against the directives the draft was gi
   assert.equal(body.post.text, "<output>true</output><explanation>the post passed</explanation>");
   const prompt = await readFile(join(workspace, "runs", "post-1", "prompt.txt"), "utf8");
   assert.match(prompt, /PROBE_POST_BODY/);
+  // The count is the server's, in the prompt, and the model is not asked to recount it.
+  assert.match(prompt, /the body is 1 words and the range is \d+ to \d+/);
+  assert.ok(!/Count the words/.test(prompt), "the gate must not be asked to count");
   assert.match(prompt, /TRADE_OFF: open by framing the trade-off most people ignore/);
   assert.match(prompt, /https:\/\/example\.com\/probe-post/);
   const args = await readFile(join(workspace, "runs", "post-1", "args.txt"), "utf8");
@@ -1060,3 +1069,48 @@ test("a retry whose directives carry a hook does not re-choose", async () => {
   assert.equal(stored.hook_id, "TRADE_OFF");
 });
 
+test("a turn that outlives its deadline fails by name, before the caller's timeout", async () => {
+  // A second server with a half-second budget: the stub sleeps five. Without the deadline the
+  // caller's 30-minute node answers "the connection was aborted"; with it the row names why.
+  const port2 = port + 500;
+  const base2 = `http://127.0.0.1:${port2}`;
+  const workspace2 = join(dir, "workspace-deadline");
+  const child2 = spawn(process.execPath, [serverPath], {
+    env: {
+      ...process.env,
+      HOME: join(dir, "home"),
+      PATH: `${join(dir, "bin")}:${process.env.PATH}`,
+      SYMPOZIUM_WORKSPACE: workspace2,
+      SYMPOZIUM_SESSION_PORT: String(port2),
+      PI_WRITER_PROMPT_DIR: promptsDir,
+      PI_WRITER_PROXY_PORT: "8181",
+      PI_WRITER_TURN_DEADLINE_MS: "500",
+      SYMPOZIUM_HARNESS_CONTRACT_VERSION: "v1alpha2",
+      MODEL_NAME: "stub",
+      MODEL_BASE_URL: "http://127.0.0.1:9/v1",
+      OPENAI_API_KEY: "test-key",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  try {
+    const until = Date.now() + 10000;
+    while (Date.now() < until) {
+      try { if ((await fetch(`${base2}/healthz`)).ok) break; } catch { /* not listening yet */ }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    const res = await fetch(`${base2}/v1/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        lane: "post",
+        task: "draft",
+        session_id: "post-deadline",
+        brief: { content: "Probe content for the deadline.", min_words: 10, max_words: 20, extra_prompt: "DEADLINE_PROBE" },
+      }),
+    });
+    assert.equal(res.status, 400);
+    assert.match((await res.json()).error.message, /exceeded its \d+-(second|minute) deadline/);
+  } finally {
+    child2.kill("SIGTERM");
+  }
+});

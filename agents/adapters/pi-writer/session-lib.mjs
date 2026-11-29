@@ -107,6 +107,12 @@ export const DEFAULT_RETRY = {
   maxAgentDelayMs: 60_000,
 };
 
+// The wall clock for one turn. The caller's own HTTP node waits 30 minutes; a turn still
+// going at 20 is looping, not thinking, and a turn killed by the caller's timeout leaves
+// only "the connection was aborted" in the row. Failing here names the deadline instead and
+// leaves the caller's timeout for the retry.
+export const DEFAULT_TURN_DEADLINE_MS = 20 * 60 * 1000;
+
 // The gateway's per-model `max_input_tokens`. LiteLLM serves 500000 for every
 // model routed to OpenCode Go, so Pi's own window and the compaction trigger both scale from this
 // one number: a deployment on a smaller model overrides it with PI_WRITER_CONTEXT_WINDOW.
@@ -702,6 +708,22 @@ export function splitArticle(markdown) {
 export function articleWordCount(text) {
   return String(text || "")
     .replace(/<!--[\s\S]*?-->/g, " ")
+    .split(/\s+/)
+    .filter(Boolean).length;
+}
+
+// The post's body without its tail: the source line and the hashtag block are structure the
+// rules fix, not words the author counted. The gate is handed this number because a model
+// asked to count is off by up to 45% in both directions (196 read as ~150, 214 as ~310) and
+// fails compliant drafts on its own arithmetic.
+export function postWordCount(text) {
+  const raw = String(text || "");
+  const block = /<output>([\s\S]*?)<\/output>/i.exec(raw);
+  return (block ? block[1] : raw)
+    .replace(/<hook>[\s\S]*?<\/hook>/gi, " ")
+    .replace(/<form>[\s\S]*?<\/form>/gi, " ")
+    .replace(/^.*source here:\s*\S.*$/gim, " ")
+    .replace(/^\s*(?:#[A-Za-z0-9_]+[ \t]*)+$/gm, " ")
     .split(/\s+/)
     .filter(Boolean).length;
 }

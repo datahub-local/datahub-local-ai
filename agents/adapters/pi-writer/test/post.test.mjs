@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { chooseDirectives, parsePostHook, applyChosenHook, renderHookList, parsePostForm, renderFormList } from "../session-lib.mjs";
+import { chooseDirectives, parsePostHook, applyChosenHook, renderHookList, parsePostForm, renderFormList, postWordCount } from "../session-lib.mjs";
 
 const variety = await readFile(fileURLToPath(new URL("../prompts/linkedin_variety.md", import.meta.url)), "utf8");
 
@@ -127,4 +127,12 @@ test("the chosen hook rewrites the stored directive and its id, so the gate judg
   // The other three directives are the drawn ones, untouched.
   assert.match(chosen.directives, /- Format — LIST BODY: a two-sentence lead/);
   assert.match(chosen.directives, /- Closing — DIRECT QUESTION/);
+});
+
+test("the post body count is the server's, with tags, the source line and hashtags removed", () => {
+  const answer = "<output>\nOne two three four.\n\nSource here: SOME_URL\n\n#DataEngineering #dbt\n</output>\n<hook>TRADE_OFF</hook>\n<form>diagram</form>";
+  // The gate is given this number; it must be the prose, never the tags or the source line.
+  assert.equal(postWordCount(answer), 4);
+  assert.equal(postWordCount("One two.\n\nSource here: SOME_URL\n\n#a #b #c"), 2);
+  assert.equal(postWordCount(""), 0);
 });

@@ -42,6 +42,7 @@ import {
   exists,
   DEFAULT_SESSION_WORKSPACE,
   DEFAULT_RETRY,
+  DEFAULT_TURN_DEADLINE_MS,
   DEFAULT_COMPACTION,
   DEFAULT_CONTEXT_WINDOW,
   DEFAULT_MODEL_MAX_TOKENS,
@@ -64,6 +65,7 @@ import {
   splitArticle,
   articleWordCount,
   articleWordLimit,
+  postWordCount,
   chooseDirectives,
   applyChosenHook,
   parsePostHook,
@@ -91,6 +93,7 @@ const workDir = process.env.SYMPOZIUM_WORKSPACE || DEFAULT_SESSION_WORKSPACE;
 // writer's model; the compaction trigger is a share of it, so only this moves with the model.
 const contextWindow = Number(process.env.PI_WRITER_CONTEXT_WINDOW || DEFAULT_CONTEXT_WINDOW);
 const maxTokens = Number(process.env.PI_WRITER_MAX_TOKENS || DEFAULT_MODEL_MAX_TOKENS);
+const turnDeadlineMs = Number(process.env.PI_WRITER_TURN_DEADLINE_MS || DEFAULT_TURN_DEADLINE_MS);
 
 // Session state is durable, so it has to expire: an abandoned row would otherwise
 // keep its run directory and Pi transcript forever, and the PVC would fill. The
@@ -569,12 +572,18 @@ async function postDraftPrompt({ brief, directives, assignedHook = "" }) {
 
 async function postReviewPrompt({ brief, text, directives }) {
   const { review, rules } = await postPrompts(brief);
+  const { min, max } = postWordRange(brief);
   return fillTemplate(review, {
     RULES: rules,
     EXTRA_PROMPT: brief.extra_prompt ?? "",
     VARIETY_DIRECTIVES: directives,
     FEEDBACK: brief.feedback ?? "",
     URL: brief.url ?? "",
+    // Counted here, not by the model: the gate read a 196-word body as ~150 and a 214-word
+    // body as ~310, and failed both. It is given the number the server holds.
+    WORD_COUNT: postWordCount(text),
+    MIN_WORDS: min,
+    MAX_WORDS: max,
     TEXT: text,
   });
 }
@@ -790,12 +799,21 @@ function runPi(prompt, sessionID, onOutput, signal, cwd = workDir, options = {})
     let stderr = "";
     let exceeded = false;
     let cancelled = false;
+    let timedOut = false;
     const cancel = () => {
       cancelled = true;
       child.kill("SIGTERM");
     };
     if (signal?.aborted) cancel();
     else signal?.addEventListener("abort", cancel, { once: true });
+    // A turn that outlives its budget is looping, not thinking. Killing it here names the
+    // cause in the row; without it the caller's 30-minute node timeout answers with
+    // "the connection was aborted, perhaps the server is offline".
+    const deadline = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGTERM");
+      setTimeout(() => child.kill("SIGKILL"), 10_000).unref?.();
+    }, turnDeadlineMs);
     const collect = (chunk, outputStream) => {
       if (output.length + stderr.length + chunk.length > maxOutput) {
         exceeded = true;
@@ -815,7 +833,13 @@ function runPi(prompt, sessionID, onOutput, signal, cwd = workDir, options = {})
     child.stderr.on("data", (chunk) => collect(chunk, false));
     child.on("error", reject);
     child.on("close", (code) => {
+      clearTimeout(deadline);
       signal?.removeEventListener("abort", cancel);
+      if (timedOut) {
+        const minutes = turnDeadlineMs / 60000;
+        const label = minutes >= 1 ? `${Math.round(minutes)}-minute` : `${Math.round(turnDeadlineMs / 1000)}-second`;
+        return reject(new Error(`the turn exceeded its ${label} deadline`));
+      }
       if (cancelled) return reject(new Error("request cancelled"));
       if (exceeded) return reject(new Error("adapter output exceeded 2 MB"));
       if (code !== 0) return reject(piFailure(code, stderr));

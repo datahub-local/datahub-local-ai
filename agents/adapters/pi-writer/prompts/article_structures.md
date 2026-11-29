@@ -11,6 +11,7 @@ A shape is a sequence of jobs, not a template to fill. These hold for every shap
 - **One path.** When the shape walks the reader through work, the steps are the only path. An alternative install, a second tool or a "you could also" is one sentence in the prerequisites at most, never a step inside the walk-through and never a numbered sub-step.
 - **Names carry.** Every name a later step uses — cluster, namespace, Secret, ensemble, persona, run, URL — is one an earlier step created, spelled the same. A second page's example that names its own objects is reference, not a step: adapt it to the names this article created, or cut it.
 - **One job per section.** Two sections that explain the same thing, two examples of the same point, or two closes are one section. The section the title promises gets the most room; every other section carries one concrete example and stops.
+- **One comparison, not one section per option.** When the entry compares releases, distributions or tools, the differences sit in one table or one prose pass over the same dimensions, and the sections argue what the choice earns, what it costs and who picks which. A section per option tours the sources and leaves the comparison to the reader.
 - **Numbers are one sequence.** If the step headings are numbered, every step is numbered 1..n with no gap and no duplicate, no sub-step joins the sequence, and the close is not a numbered step. If the headings are not numbered, number none.
 - **A step ends on what the reader sees.** After a command, say what success looks like when the source material carries it, otherwise the one thing to check. Then the sentence that says why that step is there. Never a note about how the article was written.
 
@@ -31,6 +32,17 @@ For a project, tool or release the reader has never seen.
 - The one that was picked, and the reason
 - What it cost
 - What it bought, with numbers
+
+## A comparison
+
+For a choice between releases, distributions or tools.
+
+- What forces the choice, and the one fact that makes the options differ in kind
+- One table over the dimensions that decide: runtime, licence, install default, support window, cost
+- Where the recommended one earns its keep, with the specifics the pages carry
+- Where it costs you — licence, migration effort, features the other distribution keeps
+- Who should pick which, one bold-led situation per paragraph
+- The page that continues the work
 
 ## An incident and the rule it produced
 

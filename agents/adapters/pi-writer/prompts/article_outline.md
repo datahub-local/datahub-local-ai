@@ -35,7 +35,7 @@ Phrase every outcome and every section job at the audience level above: an optio
 
 Every section carries one form: `prose`, `list`, `table` or `code`. The form names what the section carries — a comparison's dimensions are `table` or `prose`, an enumeration is `list`.
 
-A comparison's sections are the shape's jobs — what each thing is, the dimensions that decide, where it wins, what it costs, who picks — never one section per option. The options are the table's columns; an index that walks them one at a time is a tour of the sources and leaves the comparison to the reader.
+A section is a job of the shape, never one per item the entry studies. Options a reader weighs — releases, distributions, tools, paths — are the columns of one table or the items of one list, and the sections argue the choice: what each thing is, the dimensions that decide, where it wins, what it costs, who picks. An index that walks the options one section at a time is a tour of the sources and leaves the comparison to the reader. Items that are worked examples with substance of their own — the demos an entry promises — are what a section shows; they are not options to weigh.
 
 The outcome decides the forms, not the subject of a section. A choice-shaped outcome — the reader can pick, decide or compare — has no `code` section at all, even the one naming the recommended option: installing, configuring and running something is what the chosen option's own documentation is for. `code` belongs to an outcome of "the reader has done this", where a section's whole job is a step they run.
 

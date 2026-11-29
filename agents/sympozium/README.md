@@ -22,8 +22,8 @@ that does not say `enabled: true` deploys but never runs.
 
 ## Prompt and context budget
 
-All three ensembles run on the LiteLLM gateway (`opencode-go/deepseek-v4.1-flash`,
-router fallback `opencode-go/glm-5.3-flash`), not on the cluster-local 4B model.
+All three ensembles run on the LiteLLM gateway (`deepseek-v4.1-flash`,
+router fallback `glm-5.3-flash`), not on the cluster-local 4B model.
 The effective context is set by that gateway and is currently `[UNVERIFIED]` —
 the old 90K figure described the Ollama path and the old 65536 window described
 the local model; neither is a constraint here any more. Measure it from a run
@@ -350,7 +350,7 @@ real thing — a different prompt, a narrower tool policy, no delivery:
       useContext: false
       model:
         provider: openrouter
-        model: opencode-go/deepseek-v4.1-flash
+        model: deepseek-v4.1-flash
         baseURL: http://datahub-local-core-data-litellm.data.svc.cluster.local:4000/v1
         authSecretRef: litellm-auth-credentials-homelab-ops
       systemPrompt: |

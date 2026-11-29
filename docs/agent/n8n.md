@@ -542,7 +542,7 @@ deterministic error that persists after a correction is not retried until the bu
 is 17510's shape: two runs, three corrections each, six findings still open at the end of the
 first, the same connector defect at the end of the second, and both assets reported `COMPLETE`.
 
-**The critic is one vision call, and it must be able to see.** `opencode-go/minimax-m3` receives the
+**The critic is one vision call, and it must be able to see.** `minimax-m3` receives the
 stills and the brief; `if_critique_failed` retries `glm-5.3-flash` once when the call errors or
 answers empty, before `parse_verdict` reads anything. The model swap is measured: `glm-5.3`
 answered `400 model features vision not support`, and `hy4-preview` dropped the image and answered

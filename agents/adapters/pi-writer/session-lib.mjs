@@ -108,7 +108,7 @@ export const DEFAULT_RETRY = {
 };
 
 // The gateway's per-model `max_input_tokens`. LiteLLM serves 500000 for every
-// `opencode-go/*` model, so Pi's own window and the compaction trigger both scale from this
+// model routed to OpenCode Go, so Pi's own window and the compaction trigger both scale from this
 // one number: a deployment on a smaller model overrides it with PI_WRITER_CONTEXT_WINDOW.
 export const DEFAULT_CONTEXT_WINDOW = 500_000;
 

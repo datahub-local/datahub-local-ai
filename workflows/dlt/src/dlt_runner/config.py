@@ -134,7 +134,7 @@ def litellm_api_key() -> str:
 
 
 def litellm_model() -> str:
-    return env("LITELLM_MODEL", "opencode-go/deepseek-v4.1-flash")
+    return env("LITELLM_MODEL", "deepseek-v4.1-flash")
 
 
 def ollama_base_url() -> str:

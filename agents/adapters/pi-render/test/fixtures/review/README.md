@@ -5,7 +5,7 @@ verdict accuracy and finding recall (TPR/TNR), the unparsed rate, and the spread
 It is a hand-run tool, not CI: it needs the gateway.
 
 ```
-REVIEW_BASE_URL=https://gateway/v1 REVIEW_API_KEY=... REVIEW_MODEL=opencode-go/minimax-m3 \
+REVIEW_BASE_URL=https://gateway/v1 REVIEW_API_KEY=... REVIEW_MODEL=minimax-m3 \
   node scripts/score_review.mjs --cases test/fixtures/review --samples 2
 ```
 

@@ -65,7 +65,7 @@ class TestCategorizeBatch:
                 "choices": [{"message": {"content": json.dumps([{"category": "OTHER", "subcategory": ""}])}}]
             }
             from finance.enrich import _categorize_batch
-            _categorize_batch(["X"], base_url="http://datahub-local-core-data-litellm:4000/v1", api_key="sk-litellm-test", model_id="opencode-go/deepseek-v4.1-flash")
+            _categorize_batch(["X"], base_url="http://datahub-local-core-data-litellm:4000/v1", api_key="sk-litellm-test", model_id="deepseek-v4.1-flash")
         headers = mock_post.call_args.kwargs["headers"]
         assert headers["Authorization"] == "Bearer sk-litellm-test"
 

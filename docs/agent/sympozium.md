@@ -444,7 +444,7 @@ rather than copying the outcomes, since the constraints will change.
   prose wins.
 - **The model constrains the design.** The fleet runs on the LiteLLM gateway in
   `data` (`http://datahub-local-core-data-litellm.data.svc.cluster.local:4000/v1`),
-  model `opencode-go/deepseek-v4.1-flash`, with `opencode-go/glm-5.3-flash` as
+  model `deepseek-v4.1-flash`, with `glm-5.3-flash` as
   the gateway's router fallback. The cluster-local Ollama GPU queue is no longer
   on the path; the 90K window and `OLLAMA_NUM_PARALLEL` reasoning that used to
   live here are history, not constraints. **Every agent prompt must still stay

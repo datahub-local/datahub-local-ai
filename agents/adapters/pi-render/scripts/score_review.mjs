@@ -2,7 +2,7 @@
 // Hand-run evaluation of the studio's critic prompt. Not CI: it needs the gateway and a
 // labelled corpus, and the point is to measure a prompt edit before it reaches a live run.
 //
-//   REVIEW_BASE_URL=https://gateway/v1 REVIEW_API_KEY=... REVIEW_MODEL=opencode-go/minimax-m3 \
+//   REVIEW_BASE_URL=https://gateway/v1 REVIEW_API_KEY=... REVIEW_MODEL=minimax-m3 \
 //     node scripts/score_review.mjs --cases test/fixtures/review \
 //     --prompt ../../n8n/prompts/visual_review_composition.md
 //
@@ -29,7 +29,7 @@ const casesDir = casesArg ? resolve(casesArg) : join(adapterRoot, "test/fixtures
 const promptPath = promptArg ? resolve(promptArg) : resolve(adapterRoot, "../../n8n/prompts/visual_review_composition.md");
 const base = String(process.env.REVIEW_BASE_URL || "").replace(/\/+$/, "");
 const key = String(process.env.REVIEW_API_KEY || "");
-const model = String(process.env.REVIEW_MODEL || "opencode-go/minimax-m3");
+const model = String(process.env.REVIEW_MODEL || "minimax-m3");
 
 const MIME = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" };
 

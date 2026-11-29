@@ -17,7 +17,7 @@ spec:
 
 defaults:
   provider: openrouter
-  model: opencode-go/deepseek-v4.1-flash
+  model: deepseek-v4.1-flash
   runTimeout: 30m
   env:
     MAX_TOOL_ITERATIONS: "100"

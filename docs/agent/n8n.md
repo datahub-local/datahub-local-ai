@@ -551,12 +551,19 @@ deterministic error that persists after a correction is not retried until the bu
 is 17510's shape: two runs, three corrections each, six findings still open at the end of the
 first, the same connector defect at the end of the second, and both assets reported `COMPLETE`.
 
-**The critic is one vision call, and it must be able to see.** `minimax-m3` receives the
-stills and the brief; `if_critique_failed` retries `glm-5.3-flash` once when the call errors or
-answers empty, before `parse_verdict` reads anything. The model swap is measured: `glm-5.3`
+**The critic is one vision call, and it must be able to see.** `glm-5.3-flash` receives the
+stills and the brief — the reviewer seat since 2026-11-29, when the roles were set stack-wide
+(deepseek-v4.1-flash authors, it has 3× the quota; glm-5.3-flash reviews; the gateway does
+provider fallback, so workflows carry no cross-seat retry). Before that the critic was
+`minimax-m3` with `glm-5.3-flash` as the retry. `if_critique_failed` still retries once, now
+the same model, when the call errors or answers empty, before `parse_verdict` reads anything.
+Vision support is pinned to the exact name and is measured: `glm-5.3`
 answered `400 model features vision not support`, and `hy4-preview` dropped the image and answered
 `""`; a 200 with no content is the shape every non-vision model takes on a still, which is why an
-unread answer is now `needs_review` rather than a pass. The node allows 600 s because four stills
+unread answer is now `needs_review` rather than a pass. `glm-5.3-flash` is the vision-capable
+variant — the gateway's `model_info` says `supports_vision: true` — but until 2026-11-29 it had
+only ever been measured in the retry slot [UNVERIFIED as primary critic until the next asset
+runs]. The node allows 600 s because four stills
 took 102 s on the first live call (2026-10-17), and it carries `onError: continueRegularOutput` so
 a critic that cannot answer does not fail the asset. An animated SVG's still is captured after its
 entrances with `--virtual-time-budget` (3,886 bytes at t=0 against 8,011 once a 3 s entrance ran),

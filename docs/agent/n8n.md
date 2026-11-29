@@ -535,7 +535,16 @@ written their positions as quoted GSAP strings, and nine never drew.
 with severity and a `seen` count. The critic is shown the open ids and answers `resolved` plus the
 findings it still sees; an id it neither resolves nor re-reports stays open, because silence is not
 a fix. A finding `seen` twice survived a correction, so it is `stalled` and does not spend another
-turn. An unreadable answer — no object, `verdict: unread`, or no usable verdict and no findings — is
+turn. Since 2026-11-29 a finding also carries the critic's `quote` — the on-screen copy verbatim,
+or the geometry's elements in one line — and the quote is the ledger's stronger identity: the critic
+rewords `what` and renumbers stills between rounds, so a fresh finding whose quote matches an open
+one is that finding repeated (`seen` rises, no new id, no new round) instead of the fresh defect a
+reword used to invent. Measured on the 20 executions before it (2026-11-21 → 26): 44 correction
+rounds, a mean of 2.2 an execution over the 18 that reached a review, one stray stroke split into
+three ids across three stills (17702), and a loop arrow
+reworded three times while staying one defect (17958). The quote rides to the composer inside
+`FINDINGS_TEXT`, so the correction fixes the line the critic saw rather than guessing at it.
+An unreadable answer — no object, `verdict: unread`, or no usable verdict and no findings — is
 `VERDICT: unread` with `NEEDS_REVIEW: true`, never a pass; the spec already said this and the code
 defaulted to `ok`. `RETRY` is `seen === 1` within the cycle bound, for check findings too: a
 deterministic error that persists after a correction is not retried until the budget is gone. This

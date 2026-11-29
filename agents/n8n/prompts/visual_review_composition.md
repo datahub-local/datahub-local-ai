@@ -75,9 +75,9 @@ A colour or a typeface the brief's brand block does not define.
 
 ## Open findings
 
-The review may give you the open findings from the previous round, one per line with its id. Answer every id it gives you:
+The review may give you the open findings from the previous round, one per line with its id and its quoted evidence. Answer every id it gives you:
 
-- Reuse the id when you still see the same defect, and state the defect as it is now.
+- Reuse the id when you still see the same defect, and state the defect as it is now. The quote is the identity: when the copy or the geometry you would object to is the one an open finding quotes, reuse that id even where you would describe the defect differently — a repeated defect must raise its count, not get a fresh id.
 - List the id in `resolved` when you can no longer see it.
 - An id you neither reuse nor resolve stays open; silence is not a fix.
 
@@ -91,7 +91,7 @@ One JSON object and nothing else. No prose before or after it.
 
 ```
 {"verdict":"ok","requirements":[],"scene_takeaways":[],"resolved":[],"findings":[]}
-{"verdict":"fix","requirements":[{"text":"the person asked for the conclusion and the Source on the last frame","met":false}],"scene_takeaways":[{"still":7,"takeaway":"the serving copy is a moment behind"}],"resolved":["F2"],"findings":[{"id":"F1","severity":1,"where":"still 7 (settled), the close","what":"the conclusion fades before the Source settles","fix":"hold both to the end; do not fade the conclusion"}]}
+{"verdict":"fix","requirements":[{"text":"the person asked for the conclusion and the Source on the last frame","met":false}],"scene_takeaways":[{"still":7,"takeaway":"the serving copy is a moment behind"}],"resolved":["F2"],"findings":[{"id":"F1","severity":1,"where":"still 7 (settled), the close","what":"the conclusion fades before the Source settles","quote":"Source: databricks.com","fix":"hold both to the end; do not fade the conclusion"}]}
 ```
 
-`verdict` is `fix` when a finding is open and `ok` when none is; answer `{"verdict":"unread","requirements":[],"scene_takeaways":[],"resolved":[],"findings":[]}` when you cannot see the stills at all. `severity` is 1 when the defect blocks reading or changes the meaning, 2 for a visible defect, 3 for polish. `where` names the still by index and the element in it, so the fix is checked against the same frame. `what` states the defect and `fix` the change to make: a finding without a `fix` is not a finding.
+`verdict` is `fix` when a finding is open and `ok` when none is; answer `{"verdict":"unread","requirements":[],"scene_takeaways":[],"resolved":[],"findings":[]}` when you cannot see the stills at all. `severity` is 1 when the defect blocks reading or changes the meaning, 2 for a visible defect, 3 for polish. `where` names the still by index and the element in it, so the fix is checked against the same frame. `what` states the defect and `fix` the change to make: a finding without a `fix` is not a finding. `quote` is the evidence: for a copy finding, the on-screen text objected to, copied character for character; for a geometry finding, the elements and their relation in one line ("the arrowhead floats below the PROMISE box, touching nothing"). A finding that can quote no copy and name no geometry is not a finding — drop it.

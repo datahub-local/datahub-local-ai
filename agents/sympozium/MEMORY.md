@@ -276,6 +276,23 @@ it is what states the destination. The writer's loopback source proxy does not
 sit in this path — `NO_PROXY` carries `.svc` and `.cluster.local`, and Node's
 `fetch` ignores the proxy variables.
 
+Since 2026-11-29 the writer also carries `MODEL_MAIN_NAME` and
+`MODEL_REVIEWER_NAME`: drafting turns ride the main seat and the post gate,
+article audit and aspects ride the reviewer seat, and both were one `MODEL_NAME`
+before. They have no CRD home for the same reason the MCP addresses do not, but
+this one ships from this chart rather than core, because the model they name is
+this chart's own: `templates/pi-writer-model-roles.yaml` is a namespace-bound
+MutatingAdmissionPolicy scoped to the writer's `sympozium.ai/agent` label, a
+no-op when either variable already exists, reading the names from
+`sympozium_pi_writer.model.mainName` / `reviewerName` so the values file stays
+the one place a reviewer looks. The split keeps the gate on the model its 8/9
+first-pass measurement was taken on while drafting takes the larger quota.
+Probe after any change — `failurePolicy: Fail` turns a bad CEL patch into a
+rejected session pod, so a render is not evidence:
+`kubectl -n automation delete pod -l sympozium.ai/agent=datahub-local-ai-pi-writer`
+and read the replacement's env. Remove this policy and core's fix (8) together
+if the operator ever grows an extra-env surface.
+
 ## The fleet runs on the LiteLLM gateway now (2026-09-12)
 
 All three ensembles moved off cluster-local Ollama to the LiteLLM gateway in

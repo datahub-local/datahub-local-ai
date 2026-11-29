@@ -1,0 +1,87 @@
+{{- $s := .Values.sympozium_pi_writer | default dict }}
+{{- if $s.enabled }}
+{{- $name := printf "%s-pi-writer" $.Values.release_name }}
+{{- $main := required "sympozium_pi_writer.model.mainName is required" $s.model.mainName }}
+{{- $reviewer := required "sympozium_pi_writer.model.reviewerName is required" $s.model.reviewerName }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: {{ $name }}-model-roles
+  labels:
+    app.kubernetes.io/managed-by: Helm
+spec:
+  failurePolicy: Fail
+  reinvocationPolicy: Never
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+        scope: Namespaced
+  matchConditions:
+    - name: pi-writer-harness
+      expression: >-
+        has(object.metadata.labels) &&
+        ('sympozium.ai/agent' in object.metadata.labels) &&
+        object.metadata.labels['sympozium.ai/agent'] == '{{ $name }}'
+    - name: lacks-the-role-models
+      expression: >-
+        !(has(object.spec.containers[0].env) &&
+          object.spec.containers[0].env.exists(e, e.name == 'MODEL_MAIN_NAME')) &&
+        !(has(object.spec.containers[0].env) &&
+          object.spec.containers[0].env.exists(e, e.name == 'MODEL_REVIEWER_NAME'))
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          has(object.spec.containers[0].env)
+            ? [
+                JSONPatch{
+                  op: "add",
+                  path: "/spec/containers/0/env/-",
+                  value: {
+                    "name": "MODEL_MAIN_NAME",
+                    "value": "{{ $main }}"
+                  }
+                },
+                JSONPatch{
+                  op: "add",
+                  path: "/spec/containers/0/env/-",
+                  value: {
+                    "name": "MODEL_REVIEWER_NAME",
+                    "value": "{{ $reviewer }}"
+                  }
+                }
+              ]
+            : [
+                JSONPatch{
+                  op: "add",
+                  path: "/spec/containers/0/env",
+                  value: [
+                    {
+                      "name": "MODEL_MAIN_NAME",
+                      "value": "{{ $main }}"
+                    },
+                    {
+                      "name": "MODEL_REVIEWER_NAME",
+                      "value": "{{ $reviewer }}"
+                    }
+                  ]
+                }
+              ]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: {{ $name }}-model-roles
+  labels:
+    app.kubernetes.io/managed-by: Helm
+spec:
+  policyName: {{ $name }}-model-roles
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: {{ $.Release.Namespace | quote }}
+{{- end }}

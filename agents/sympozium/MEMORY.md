@@ -290,8 +290,9 @@ first-pass measurement was taken on while drafting takes the larger quota.
 Probe after any change — `failurePolicy: Fail` turns a bad CEL patch into a
 rejected session pod, so a render is not evidence:
 `kubectl -n automation delete pod -l sympozium.ai/agent=datahub-local-ai-pi-writer`
-and read the replacement's env. Remove this policy and core's fix (8) together
-if the operator ever grows an extra-env surface.
+and read the replacement's env. Verified 2026-11-29: a replaced pod carries both
+variables and its `models.json` lists both ids. Remove this policy and core's
+fix (8) together if the operator ever grows an extra-env surface.
 
 ## The fleet runs on the LiteLLM gateway now (2026-09-12)
 

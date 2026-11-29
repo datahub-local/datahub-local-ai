@@ -25,7 +25,7 @@ spec:
     # A full digest, not the org prefix: this list is matched by string prefix, so
     # `ghcr.io/datahub-local` would admit every repository under that org.
     allowedRegistries:
-      - ghcr.io/datahub-local/datahub-local-ai-pi-render-adapter@sha256:2ed98baef8b458379618c07e70c06104df8a2800595743686074d3e31ca91d20
+      - ghcr.io/datahub-local/datahub-local-ai-pi-render-adapter@sha256:b6b00ee0f318650208cde42d8b05d4504ed0e5e773eff0edb05e4fbd5a431d00
 ---
 apiVersion: sympozium.ai/v1alpha1
 kind: AgentRuntime
@@ -35,7 +35,7 @@ metadata:
   labels:
     sympozium.ai/spike: "true"
 spec:
-  image: ghcr.io/datahub-local/datahub-local-ai-pi-render-adapter@sha256:2ed98baef8b458379618c07e70c06104df8a2800595743686074d3e31ca91d20
+  image: ghcr.io/datahub-local/datahub-local-ai-pi-render-adapter@sha256:b6b00ee0f318650208cde42d8b05d4504ed0e5e773eff0edb05e4fbd5a431d00
   # v1alpha2 is the session contract, and it is what selects the Deployment path
   # rather than the Job path.
   contractVersion: v1alpha2

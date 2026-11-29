@@ -33,17 +33,6 @@ For a project, tool or release the reader has never seen.
 - What it cost
 - What it bought, with numbers
 
-## A comparison
-
-For a choice between releases, distributions or tools.
-
-- What forces the choice, and the one fact that makes the options differ in kind
-- One table over the dimensions that decide: runtime, licence, install default, support window, cost
-- Where the recommended one earns its keep, with the specifics the pages carry
-- Where it costs you — licence, migration effort, features the other distribution keeps
-- Who should pick which, one bold-led situation per paragraph
-- The page that continues the work
-
 ## An incident and the rule it produced
 
 - What broke, and how it showed up
@@ -54,11 +43,12 @@ For a choice between releases, distributions or tools.
 
 ## A comparison
 
-- What each thing actually is
-- One table on the dimension that decides the choice, its figures quoted from the sources
-- Where each one wins, with the numbers
-- Where each one fails
-- Who should pick which
+- What each thing actually is, in shared terms
+- One table over the dimensions that decide — runtime, licence, install default, support window, cost — its figures quoted from the sources
+- Where the recommended one earns its keep, with the specifics the pages carry
+- Where it costs you: the licence, the migration effort, what the other option keeps
+- Who should pick which, one bold-led situation per paragraph
+- The page that continues the work
 
 ## A myth corrected
 

@@ -651,10 +651,28 @@ type declares no `form`, and `FORCE` is `auto`. `build_forms_brief` asks the sam
 for the form stage (`task: "forms"`, no tools): two or three options, each `{id, form, why,
 sketch}`, where `form` is an id from `prompts/visual_forms.md` and `why`/`sketch` are one
 line each. `review_forms` is a text critic on `prompts/visual_review_forms.md` — the plan
-rubric plus "does this shape carry what the post announces?" — on `minimax-m3` through the
-same gateway as the plan critic, with a 300 s timeout and `neverError`; it answers
-`{"choice":"<id>","why":"..."}`. `parse_form_choice` records the options as `FORM_OPTIONS`,
-the chosen id as `FORM_CHOICE` and the form as `FORM`.
+rubric plus "does this shape carry what the post announces?" — on `glm-5.3-flash`, the
+reviewer seat every other critic uses, through the same gateway as the plan critic, with a
+300 s timeout and `neverError`; it answers `{"choice":"<id>","why":"..."}`.
+`parse_form_choice` records the options as `FORM_OPTIONS`, the chosen id as
+`FORM_CHOICE` and the form as `FORM`.
+
+**The critic recommends; the person picks.** `if_form_options` branches on a non-empty
+`FORM_OPTIONS`: `notify_form_options` builds the card's text, listing each candidate with
+its reason and marking the critic's pick `(recommended)`, and `FORM_CHOICES` — the
+candidates in recommendation-first order, padded to three from the vocabulary when the
+composer returned fewer. `pick_form` is the same `sendAndWait` card the retry lanes use
+(`responseType: customForm`, one *Pick the form* button, six-hour `limitWaitTime`): its
+radio options are expressions over `FORM_CHOICES` and its `defaultValue` is the
+recommendation, so the form opens with the recommended shape selected and offers only
+the three candidates. `parse_form_submission` reads the submitted option as a form id and
+records `HUMAN_FORM`; a timeout passes the input item through with no `data`, so `FORM`
+stays the recommendation and the run records `FORM_TIMEOUT=true`. Both continue at
+`if_plan_options_start`, so an unattended lane never blocks on the card.
+
+A wait-node form link was tried first and dropped: its URL is only usable as
+`$execution.resumeFormUrl` (a hand-built `/form-waiting/<id>` renders "invalid token"), and
+the owner asked for the button the retry lanes already provide.
 
 The chosen form then buys storyboards: `build_plans_brief` asks for `task: "plans"` with
 that `form`, and the composer returns two or three options, each `{id, plan}` using the

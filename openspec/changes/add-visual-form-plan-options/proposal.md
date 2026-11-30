@@ -22,7 +22,9 @@ storyboard is the first thing the composer thought of.
 - **A form-options stage inside Visual Studio.** When the requested type declares no form
   and the caller does not pin one, the studio asks the composer for 2–3 candidate forms
   from `visual_forms.md`, each with a one-line rationale and a one-line composition sketch.
-  A text critic ranks them and picks one. The choice is recorded on the asset.
+  A text critic ranks them and names one as the recommendation; a Slack message links a
+  form where the owner picks (six-hour deadline), and the pick — or the recommendation when
+  nobody picks — is the form the plan is written for. The choice is recorded on the asset.
 - **A plan-options stage inside Visual Studio.** For the chosen form, the composer returns
   2–3 structured storyboards (the existing plan schema, one option per entry). A text critic
   ranks them and picks one; the chosen plan is the one the authoring turn renders. The

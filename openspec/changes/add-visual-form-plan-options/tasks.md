@@ -89,3 +89,21 @@
 - [ ] 5.4 Run the article `svg_wide` visual through the plan options: the form stage is
       skipped and the chosen diagram plan is used. Repeat with a pinned `FORCE` on an
       agent type: the form stage is skipped and the plan-options stage runs with the pin.
+
+## 4. The human form step (2026-11-30)
+
+- [x] 4.1 `notify_form_options` builds the card's text and `FORM_CHOICES` (candidates,
+      recommendation first, padded to three from the vocabulary).
+- [x] 4.2 `pick_form` is the retry lanes' `sendAndWait` card — `responseType: customForm`,
+      one *Pick the form* button, radio options as expressions over `FORM_CHOICES`, the
+      recommendation as `defaultValue`, six-hour `limitWaitTime`.
+- [x] 4.3 `parse_form_submission` takes the submitted option, or falls back to the
+      recommendation on timeout (a timeout passes the input item through with no `data`),
+      recording `HUMAN_FORM` / `FORM_TIMEOUT`.
+- [x] 4.4 A wait-node form link was built first and replaced: only
+      `$execution.resumeFormUrl` carries the wait's signature (a hand-built
+      `/form-waiting/<id>` renders "invalid token"), and the owner asked for a button.
+- [x] 4.5 The form critic and the plan critic both run on `glm-5.3-flash`, the reviewer
+      seat, after the form critic recommended `data` for a post whose numbers are evidence.
+- [x] 4.6 Applied live 2026-11-30 (VS `17459945…`, sharing `5a4c3c9f…`); `18310` resumed
+      from a submitted form and rendered.

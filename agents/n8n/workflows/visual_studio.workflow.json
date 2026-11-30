@@ -119,7 +119,7 @@
           192
         ],
         "parameters": {
-          "jsCode": "const raw = $input.first().json || {};\nconst src = Object.assign({}, raw.body || {}, raw.query || {}, raw);\nconst v = (k) => { const x = src[k]; return x == null ? '' : String(x).trim(); };\nconst content = v('CONTENT');\nif (!content) throw new Error('CONTENT is required');\n// FORCE pins the form; STYLE names a brand scheme and is resolved (and defaulted)\n// in brand_tokens, where the scheme names live, so an unknown value fails there.\nconst FORCES = ['auto', 'diagram', 'story', 'data', 'poster', 'code', 'chart', 'timeline', 'quote', 'ui', 'manga', 'retro', 'launch', 'tiles', 'sketch'];\nconst force = v('FORCE') || 'auto';\nif (!FORCES.includes(force)) throw new Error('unknown FORCE: ' + force + ' (expected one of ' + FORCES.join(', ') + ')');\n// An optional scene plan: a list-shaped article asks for one item per scene. A blank\n// or non-positive value leaves the scene count to the composer's own storyboard.\nconst scenesRaw = parseInt(v('SCENES'), 10);\nconst scenes = (isFinite(scenesRaw) && scenesRaw > 0) ? Math.min(scenesRaw, 12) : '';\n// How many review turns one asset may spend before it ships with its findings recorded.\nconst REVIEW_CYCLES = 3;\nreturn [{ json: {\n  REVIEW_ROUND: 0,\n    REVIEW_CYCLES,\n    RUN_ID: String($execution.id),\n  CONTENT: content,\n  ASSET_TYPES: v('ASSET_TYPES'),\n  FEEDBACK: v('FEEDBACK'),\n  // The person's feedback, kept apart from the critic's corrections so a review\n  // turn cannot lose it.\n  HUMAN_FEEDBACK: v('FEEDBACK'),\n  // Free text the caller owns, appended to the brief after the content and the\n  // rules. Never parsed.\n  EXTRA_PROMPT: v('EXTRA_PROMPT'),\n  // A session to continue, when the caller names one. Blank means this run is a\n  // first authoring, with an identifier scoped to the run so it stays isolated.\n  SESSION_ID: v('SESSION_ID'),\n  FORCE: force,\n  SCENES: scenes,\n  STYLE: v('STYLE'),\n} }];\n"
+          "jsCode": "const raw = $input.first().json || {};\nconst src = Object.assign({}, raw.body || {}, raw.query || {}, raw);\nconst v = (k) => { const x = src[k]; return x == null ? '' : String(x).trim(); };\nconst content = v('CONTENT');\nif (!content) throw new Error('CONTENT is required');\n// FORCE pins the form; STYLE names a brand scheme and is resolved (and defaulted)\n// in brand_tokens, where the scheme names live, so an unknown value fails there.\nconst FORCES = ['auto', 'diagram', 'story', 'data', 'poster', 'code', 'chart', 'timeline', 'quote', 'ui', 'manga', 'retro', 'launch', 'tiles', 'sketch'];\nconst force = v('FORCE') || 'auto';\nif (!FORCES.includes(force)) throw new Error('unknown FORCE: ' + force + ' (expected one of ' + FORCES.join(', ') + ')');\n// An optional scene plan: a list-shaped article asks for one item per scene. A blank\n// or non-positive value leaves the scene count to the composer's own storyboard.\nconst scenesRaw = parseInt(v('SCENES'), 10);\nconst scenes = (isFinite(scenesRaw) && scenesRaw > 0) ? Math.min(scenesRaw, 12) : '';\n// How many review turns one asset may spend before it ships with its findings recorded.\nconst REVIEW_CYCLES = 3;\nreturn [{ json: {\n  REVIEW_ROUND: 0,\n    REVIEW_CYCLES,\n    RUN_ID: String($execution.id),\n  CONTENT: content,\n  ASSET_TYPES: v('ASSET_TYPES'),\n  FEEDBACK: v('FEEDBACK'),\n  // The person's feedback, kept apart from the critic's corrections so a review\n  // turn cannot lose it.\n  HUMAN_FEEDBACK: v('FEEDBACK'),\n  // Free text the caller owns, appended to the brief after the content and the\n  // rules. Never parsed.\n  EXTRA_PROMPT: v('EXTRA_PROMPT'),\n  // A session to continue, when the caller names one. Blank means this run is a\n  // first authoring, with an identifier scoped to the run so it stays isolated.\n  SESSION_ID: v('SESSION_ID'),\n  FORCE: force,\n  SCENES: scenes,\n  // The post writer's form and scene count are hints for the form stage, never a\n  // force: a row pin arrives as FORCE and wins.\n  SUGGESTED_FORM: v('SUGGESTED_FORM'),\n  SUGGESTED_SCENES: v('SUGGESTED_SCENES'),\n  STYLE: v('STYLE'),\n} }];\n"
         }
       },
       {
@@ -461,7 +461,7 @@
           384
         ],
         "parameters": {
-          "jsCode": "// Turn the request into the composer's brief and the session request. The brief is\n// the caller's CONTENT, the requested form and style, the type's declared frame, the\n// shared motion rules and any correction or extra direction the caller supplied.\n// Whether a turn authors or edits is the adapter's call, taken from the session\n// directory itself; the brief never claims one, so a named session with no directory\n// is not told to keep a composition that does not exist.\n// A caller that names a session is used as given; a caller that names none gets an\n// id scoped to this run, so a later run cannot overwrite its artifact before it is\n// fetched. Everything here is data-driven, so a type is retuned from the registry\n// without touching the adapter.\nconst a = $input.first().json;\nconst req = $('normalize_input').first().json;\nconst brand = $('brand_tokens').first().json;\nconst rules = String($('visual_rules').first().json.RULES || '').trim();\nconst sceneText = String($('scene_rules').first().json.SCENE || '').trim();\nconst safe = (s) => String(s || '').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 40);\n// A named session is used as given; a blank one is scoped to this run.\nconst sessionId = safe(req.SESSION_ID) || (safe(a.ASSET_TYPE) + '-' + safe(req.RUN_ID)) || 'default';\nconst base = ($env.PI_RENDER_URL || '').replace(/\\/+$/, '');\nconst utils = ($env.MCP_UTILS_URL || '').replace(/\\/+$/, '');\n// A deck is authored as one self-contained HTML file; the same turn renders it to\n// the paired video, so no transcode happens after the turn.\nconst isDeck = String(a.RENDER_MODE || '') === 'deck';\nconst FORMATS = ['mp4', 'gif', 'webp', 'png', 'svg'];\nconst format = isDeck ? 'html' : (FORMATS.includes(a.FORMAT) ? a.FORMAT : 'mp4');\n// The container is the request's, never this node's invention. A review turn's item is\n// asset-shaped and carries the request's declaration (agent_result copies it onto the\n// asset), so a correction turn keeps the container of the turn it corrects. Before this\n// the four silent defaults below fired at once and a tiles_wide request (16:9 / 1280 /\n// 12s / 360) was corrected at 1080x1350 / 3s / 24 frames (measured 2026-10-17, run\n// 13785). A missing declaration is an error naming the field: a plausible default is\n// indistinguishable from the caller's request once the run has produced an artifact.\nconst declared = (field, value) => {\n  const n = Number(value);\n  if (!Number.isFinite(n) || n <= 0) throw new Error('the request declared no ' + field + '; the authoring brief cannot re-declare a container');\n  return n;\n};\nconst aspectMatch = /^([0-9.]+):([0-9.]+)$/.exec(String(a.ASPECT || '').trim());\nif (!aspectMatch || !(Number(aspectMatch[1]) > 0) || !(Number(aspectMatch[2]) > 0)) {\n  throw new Error('the request declared no ASPECT; the authoring brief cannot re-declare a container');\n}\nconst aw = Number(aspectMatch[1]);\nconst ah = Number(aspectMatch[2]);\nconst width = declared('VIEWPORT', a.VIEWPORT);\nconst height = Math.round(width * ah / aw);\n// A type may declare the shape it means -- a diagram type is a diagram -- and that is\n// stronger than the caller's FORCE, because choosing the type is choosing its shape.\n// A type that declares none takes the caller's FORCE; with neither, the composer chooses.\nconst force = String(a.FORM || req.FORCE || 'auto');\n// The form vocabulary is one committed file, fetched like the motion rules and\n// appended to the brief so a forced form arrives with its meaning; the workflow does\n// not restate the definitions.\nconst forms = String($('visual_forms').first().json.FORMS || '').trim();\nconst vocab = forms ? ['Form vocabulary:', forms] : [];\nconst form = force === 'auto'\n  ? 'Choose the form that fits the content best.'\n  : 'Use the ' + force + ' form; do not substitute another.';\nconst scenes = Math.max(0, Math.round(Number(req.SCENES) || 0));\n// One declared scene is the whole clip. A longer sequence opens on a title scene\n// that names the subject, so it is introduced rather than starting cold; the\n// caller's scenes follow it, and the clip carries one more scene than was asked.\nconst sceneLine = scenes > 0\n  ? 'Render exactly ' + scenes + ' scenes, one item per scene, in the order the storyboard sets'\n    + (scenes > 1 ? ', opening on a title scene that names the subject before them (' + (scenes + 1) + ' scenes in all).' : '.')\n  : '';\n// A counted sequence is introduced above. A clip whose content scenes are the composer's\n// own still needs its subject named first: run 14335 opened on a detail, and only a human\n// retry asked for the title. The type declares that it sequences content; a loop does not.\nconst introLine = scenes === 0 && a.INTRO_SCENE === true\n  ? 'Open on a title scene that names the subject - the company, product or technology the post is about - before the content scenes the storyboard sets.'\n  : '';\n// The scene contract is a prompt file, not a count: what a scene is, and where the title\n// sits, is read there. It applies to every branch that carries scenes.\nconst sceneBlock = sceneText ? ['How scenes work:', sceneText] : [];\n// The declared duration is the floor. A caller that names a scene count gives each\n// scene at least the type's declared scene length, so a multi-scene clip is never\n// compressed into the single-scene time.\nconst declaredFrames = Math.max(1, declared('FRAMES', a.FRAMES));\nconst declaredSeconds = Math.max(1, declared('DURATION_SECONDS', a.DURATION_SECONDS));\nconst sceneSeconds = Math.max(0, Number(a.SCENE_SECONDS) || 0);\nconst seconds = Math.max(declaredSeconds, scenes * sceneSeconds);\n// Extending the clip keeps the declared sampling rate instead of speeding it up.\nconst frames = seconds > declaredSeconds ? Math.max(1, Math.round(declaredFrames * seconds / declaredSeconds)) : declaredFrames;\nconst rate = Math.max(0.1, frames / seconds);\nconst planLine = 'Plan first: state a short storyboard with the form, the scenes and the order they play in, then author the composition.';\nconst deckPlanLine = 'Plan first: state a short plan with the arc and the per-slide content, then author the deck to it.';\nconst stillPlanLine = 'Plan first: state the card in one line - the brand lockup, the headline, the supporting line, the feature chips, the interface window and the call to action - then author the composition.';\nconst stillSceneLine = scenes > 0 ? 'The card carries the declared ' + scenes + ' items as that many parts of the same card, in the order given; they are not sequenced over time.' : '';\nconst sampling = ['gif', 'webp'].includes(format)\n  ? 'Animate slowly and deliberately: reveal a few elements in sequence, each held long enough to read, rather than many quick changes. The clip is sampled into a low-frame-rate file, so fast or busy motion is lost.'\n  : 'Animate deliberately: a few clear beats, each held long enough to read, rather than many quick changes.';\nconst styleLine = 'Style: use the brand\\'s ' + brand.STYLE + ' scheme; do not introduce a colour or typeface the brand block below does not define.';\n// Appended last, in this order: the shared motion rules (the framework's craft, one\n// committed copy), a reviewer's correction when one is present, and the caller's\n// extra direction when one is present. Nothing here is parsed; all three are prose\n// the composer reads.\nconst tail = [];\nif (rules) tail.push('Motion rules (apply to every scene):', rules);\nconst human = String(a.HUMAN_FEEDBACK || req.HUMAN_FEEDBACK || '').trim();\nconst feedback = String(a.FEEDBACK || '').trim();\nif (feedback && feedback !== human) tail.push('Correction from a reviewer - fix this in this attempt:', feedback);\nif (req.EXTRA_PROMPT) tail.push('Extra direction from the caller:', req.EXTRA_PROMPT);\n// The person's requirements and the approved plan come first. Buried after the content and the\n// rules they are the block a later turn loses, and the 17587 render lost exactly that.\nconst planText = String(a.PLAN || '').trim();\nconst planPretty = (() => { try { return JSON.stringify(JSON.parse(planText), null, 2); } catch (e) { return planText; } })();\nconst preamble = [\n  ...(human ? ['Feedback from the person - a requirement for this attempt:', human, ''] : []),\n  ...(planPretty ? ['Approved plan (the storyboard the review accepted; write to it):', planPretty, ''] : []),\n  ...(a.PLAN_ERROR ? ['The plan review did not approve this plan:', String(a.PLAN_ERROR), ''] : []),\n];\nconst brandBlock = ['', 'Brand block:', brand.BRAND];\nconst brief = isDeck\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      deckPlanLine,\n      sceneLine,\n      ...sceneBlock,\n      'Author ONE self-contained HTML presentation and write it to `out.html` in this directory: a single file with no external stylesheet, script, font or network request, whose navigation works with no server. Preserve the text\\'s own structure, one idea per slide.',\n      'Then author a HyperFrames composition of that same plan to `index.html` and render it to `out.mp4` in this same directory, at ' + width + 'x' + height + ' (' + a.ASPECT + ') over about ' + seconds + ' seconds, so the slides and their order match the deck.',\n      styleLine,\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : format === 'svg'\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      'Author ONE self-contained animated SVG and write it to `out.svg`. Do not render and do not write index.html.',\n      form,\n      ...vocab,\n      sceneLine,\n      ...sceneBlock,\n      styleLine,\n      'Use a ' + width + 'x' + height + ' (' + a.ASPECT + ') viewBox.',\n      'Animate with CSS @keyframes inside a <style> element, or with SMIL; no external stylesheet, no script, no network. Reveal a few elements in sequence, each held long enough to read.',\n      'Reference the brand typefaces by name with a system fallback, and keep the file well-formed XML with every animated element ending visible.',\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : format === 'png'\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      stillPlanLine,\n      form,\n      ...vocab,\n      stillSceneLine,\n      styleLine,\n      'Compose ONE still card at ' + width + 'x' + height + ' (' + a.ASPECT + '), with the whole card complete and legible in the final frame of the composition.',\n      'Entrances may run, but nothing may leave, dim or hide before the end: the artifact is that final frame, so everything the card carries must still be there in it.',\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : [\n      ...preamble,\n      req.CONTENT,\n      '',\n      planLine,\n      form,\n      ...vocab,\n      sceneLine,\n      introLine,\n      ...sceneBlock,\n      styleLine,\n      'Render a ' + width + 'x' + height + ' (' + a.ASPECT + ') composition that runs about ' + seconds + ' seconds.',\n      sampling,\n      ...tail,\n      ...brandBlock,\n    ].join('\\n');\nconst pairedFormat = isDeck ? (a.PAIRED_FORMAT || 'mp4') : '';\nreturn [{ json: Object.assign({}, a, {\n  FORCE: force, SCENES: scenes, STYLE: brand.STYLE,\n  REVIEW_ROUND: Math.max(0, Number(a.REVIEW_ROUND || 0)),\n  FORMAT: format, FPS: rate, WIDTH: width, HEIGHT: height, FRAMES: frames, DURATION_SECONDS: seconds, RATE: rate,\n  SESSION_ID: sessionId,\n  AUTHOR_URL: base ? base + '/v1/chat/completions' : '',\n  ARTIFACT_URL: base ? base + '/artifacts/' + sessionId + '/out.' + format : '',\n  ARTIFACT_KEY: 'visual-studio/' + safe(req.RUN_ID) + '-' + safe(a.ASSET_TYPE) + '.' + format,\n  STORE_URL: utils ? utils + '/mcp' : '',\n  PAIRED_FORMAT: pairedFormat,\n  PAIRED_ARTIFACT_URL: (isDeck && base) ? base + '/artifacts/' + sessionId + '/out.' + pairedFormat : '',\n  PAIRED_ARTIFACT_KEY: isDeck ? 'visual-studio/' + safe(req.RUN_ID) + '-' + safe(a.ASSET_TYPE) + '.' + pairedFormat : '',\n  AUTHOR_BODY: JSON.stringify({ messages: [{ role: 'user', content: brief }], session_id: sessionId, format: format, fps: rate, width: width, height: height, frames: frames, durationSeconds: seconds }),\n}) }];\n"
+          "jsCode": "// Turn the request into the composer's brief and the session request. The brief is\n// the caller's CONTENT, the requested form and style, the type's declared frame, the\n// shared motion rules and any correction or extra direction the caller supplied.\n// Whether a turn authors or edits is the adapter's call, taken from the session\n// directory itself; the brief never claims one, so a named session with no directory\n// is not told to keep a composition that does not exist.\n// A caller that names a session is used as given; a caller that names none gets an\n// id scoped to this run, so a later run cannot overwrite its artifact before it is\n// fetched. Everything here is data-driven, so a type is retuned from the registry\n// without touching the adapter.\nconst a = $input.first().json;\nconst req = $('normalize_input').first().json;\nconst brand = $('brand_tokens').first().json;\nconst rules = String($('visual_rules').first().json.RULES || '').trim();\nconst sceneText = String($('scene_rules').first().json.SCENE || '').trim();\nconst safe = (s) => String(s || '').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 40);\n// A named session is used as given; a blank one is scoped to this run.\nconst sessionId = safe(req.SESSION_ID) || (safe(a.ASSET_TYPE) + '-' + safe(req.RUN_ID)) || 'default';\nconst base = ($env.PI_RENDER_URL || '').replace(/\\/+$/, '');\nconst utils = ($env.MCP_UTILS_URL || '').replace(/\\/+$/, '');\n// A deck is authored as one self-contained HTML file; the same turn renders it to\n// the paired video, so no transcode happens after the turn.\nconst isDeck = String(a.RENDER_MODE || '') === 'deck';\nconst FORMATS = ['mp4', 'gif', 'webp', 'png', 'svg'];\nconst format = isDeck ? 'html' : (FORMATS.includes(a.FORMAT) ? a.FORMAT : 'mp4');\n// The container is the request's, never this node's invention. A review turn's item is\n// asset-shaped and carries the request's declaration (agent_result copies it onto the\n// asset), so a correction turn keeps the container of the turn it corrects. Before this\n// the four silent defaults below fired at once and a tiles_wide request (16:9 / 1280 /\n// 12s / 360) was corrected at 1080x1350 / 3s / 24 frames (measured 2026-10-17, run\n// 13785). A missing declaration is an error naming the field: a plausible default is\n// indistinguishable from the caller's request once the run has produced an artifact.\nconst declared = (field, value) => {\n  const n = Number(value);\n  if (!Number.isFinite(n) || n <= 0) throw new Error('the request declared no ' + field + '; the authoring brief cannot re-declare a container');\n  return n;\n};\nconst aspectMatch = /^([0-9.]+):([0-9.]+)$/.exec(String(a.ASPECT || '').trim());\nif (!aspectMatch || !(Number(aspectMatch[1]) > 0) || !(Number(aspectMatch[2]) > 0)) {\n  throw new Error('the request declared no ASPECT; the authoring brief cannot re-declare a container');\n}\nconst aw = Number(aspectMatch[1]);\nconst ah = Number(aspectMatch[2]);\nconst width = declared('VIEWPORT', a.VIEWPORT);\nconst height = Math.round(width * ah / aw);\n// A type may declare the shape it means -- a diagram type is a diagram -- and that is\n// stronger than the caller's FORCE, because choosing the type is choosing its shape.\n// A type that declares none takes the caller's FORCE; with neither, the composer chooses.\nconst force = String(a.FORM || req.FORCE || 'auto');\n// The form vocabulary is one committed file, fetched like the motion rules and\n// appended to the brief so a forced form arrives with its meaning; the workflow does\n// not restate the definitions.\nconst forms = String($('visual_forms').first().json.FORMS || '').trim();\nconst vocab = forms ? ['Form vocabulary:', forms] : [];\nconst form = force === 'auto'\n  ? 'Choose the form that fits the content best.'\n  : 'Use the ' + force + ' form; do not substitute another.';\nconst scenes = Math.max(0, Math.round(Number(req.SCENES) || 0));\n// One declared scene is the whole clip. A longer sequence opens on a title scene\n// that names the subject, so it is introduced rather than starting cold; the\n// caller's scenes follow it, and the clip carries one more scene than was asked.\nconst sceneLine = scenes > 0\n  ? 'Render exactly ' + scenes + ' scenes, one item per scene, in the order the storyboard sets'\n    + (scenes > 1 ? ', opening on a title scene that names the subject before them (' + (scenes + 1) + ' scenes in all).' : '.')\n  : '';\n// A counted sequence is introduced above. A clip whose content scenes are the composer's\n// own still needs its subject named first: run 14335 opened on a detail, and only a human\n// retry asked for the title. The type declares that it sequences content; a loop does not.\nconst introLine = scenes === 0 && a.INTRO_SCENE === true\n  ? 'Open on a title scene that names the subject - the company, product or technology the post is about - before the content scenes the storyboard sets.'\n  : '';\n// The scene contract is a prompt file, not a count: what a scene is, and where the title\n// sits, is read there. It applies to every branch that carries scenes.\nconst sceneBlock = sceneText ? ['How scenes work:', sceneText] : [];\n// The declared duration is the floor. A caller that names a scene count gives each\n// scene at least the type's declared scene length, so a multi-scene clip is never\n// compressed into the single-scene time.\nconst declaredFrames = Math.max(1, declared('FRAMES', a.FRAMES));\nconst declaredSeconds = Math.max(1, declared('DURATION_SECONDS', a.DURATION_SECONDS));\nconst sceneSeconds = Math.max(0, Number(a.SCENE_SECONDS) || 0);\nconst seconds = Math.max(declaredSeconds, scenes * sceneSeconds);\n// Extending the clip keeps the declared sampling rate instead of speeding it up.\nconst frames = seconds > declaredSeconds ? Math.max(1, Math.round(declaredFrames * seconds / declaredSeconds)) : declaredFrames;\nconst rate = Math.max(0.1, frames / seconds);\nconst planLine = 'Plan first: state a short storyboard with the form, the scenes and the order they play in, then author the composition.';\nconst deckPlanLine = 'Plan first: state a short plan with the arc and the per-slide content, then author the deck to it.';\nconst stillPlanLine = 'Plan first: state the card in one line - the brand lockup, the headline, the supporting line, the feature chips, the interface window and the call to action - then author the composition.';\nconst stillSceneLine = scenes > 0 ? 'The card carries the declared ' + scenes + ' items as that many parts of the same card, in the order given; they are not sequenced over time.' : '';\nconst sampling = ['gif', 'webp'].includes(format)\n  ? 'Animate slowly and deliberately: reveal a few elements in sequence, each held long enough to read, rather than many quick changes. The clip is sampled into a low-frame-rate file, so fast or busy motion is lost.'\n  : 'Animate deliberately: a few clear beats, each held long enough to read, rather than many quick changes.';\nconst styleLine = 'Style: use the brand\\'s ' + brand.STYLE + ' scheme; do not introduce a colour or typeface the brand block below does not define.';\n// Appended last, in this order: the shared motion rules (the framework's craft, one\n// committed copy), a reviewer's correction when one is present, and the caller's\n// extra direction when one is present. Nothing here is parsed; all three are prose\n// the composer reads.\nconst tail = [];\nif (rules) tail.push('Motion rules (apply to every scene):', rules);\nconst human = String(a.HUMAN_FEEDBACK || req.HUMAN_FEEDBACK || '').trim();\nconst feedback = String(a.FEEDBACK || '').trim();\nif (feedback && feedback !== human) tail.push('Correction from a reviewer - fix this in this attempt:', feedback);\nif (req.EXTRA_PROMPT) tail.push('Extra direction from the caller:', req.EXTRA_PROMPT);\n// The person's requirements and the approved plan come first. Buried after the content and the\n// rules they are the block a later turn loses, and the 17587 render lost exactly that.\nconst planText = String(a.PLAN || '').trim();\nconst planPretty = (() => { try { return JSON.stringify(JSON.parse(planText), null, 2); } catch (e) { return planText; } })();\nconst preamble = [\n  ...(human ? ['Feedback from the person - a requirement for this attempt:', human, ''] : []),\n  ...(planPretty ? ['Approved plan (the storyboard the review accepted; write to it):', planPretty, ''] : []),\n  ...(a.PLAN_ERROR ? ['The plan review did not approve this plan:', String(a.PLAN_ERROR), ''] : []),\n];\nconst brandBlock = ['', 'Brand block:', brand.BRAND];\nconst brief = isDeck\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      deckPlanLine,\n      sceneLine,\n      ...sceneBlock,\n      'Author ONE self-contained HTML presentation and write it to `out.html` in this directory: a single file with no external stylesheet, script, font or network request, whose navigation works with no server. Preserve the text\\'s own structure, one idea per slide.',\n      'Then author a HyperFrames composition of that same plan to `index.html` and render it to `out.mp4` in this same directory, at ' + width + 'x' + height + ' (' + a.ASPECT + ') over about ' + seconds + ' seconds, so the slides and their order match the deck.',\n      styleLine,\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : format === 'svg'\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      'Author ONE self-contained animated SVG and write it to `out.svg`. Do not render and do not write index.html.',\n      form,\n      ...vocab,\n      sceneLine,\n      ...sceneBlock,\n      styleLine,\n      'Use a ' + width + 'x' + height + ' (' + a.ASPECT + ') viewBox.',\n      'Animate with CSS @keyframes inside a <style> element, or with SMIL; no external stylesheet, no script, no network. Reveal a few elements in sequence, each held long enough to read.',\n      'Reference the brand typefaces by name with a system fallback, and keep the file well-formed XML with every animated element ending visible.',\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : format === 'png'\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      stillPlanLine,\n      form,\n      ...vocab,\n      stillSceneLine,\n      styleLine,\n      'Compose ONE still card at ' + width + 'x' + height + ' (' + a.ASPECT + '), with the whole card complete and legible in the final frame of the composition.',\n      'Entrances may run, but nothing may leave, dim or hide before the end: the artifact is that final frame, so everything the card carries must still be there in it.',\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : [\n      ...preamble,\n      req.CONTENT,\n      '',\n      planLine,\n      form,\n      ...vocab,\n      sceneLine,\n      introLine,\n      ...sceneBlock,\n      styleLine,\n      'Render a ' + width + 'x' + height + ' (' + a.ASPECT + ') composition that runs about ' + seconds + ' seconds.',\n      sampling,\n      ...tail,\n      ...brandBlock,\n    ].join('\\n');\nconst pairedFormat = isDeck ? (a.PAIRED_FORMAT || 'mp4') : '';\nreturn [{ json: Object.assign({}, a, {\n  FORCE: force, SCENES: scenes, STYLE: brand.STYLE,\n  REVIEW_ROUND: Math.max(0, Number(a.REVIEW_ROUND || 0)),\n  FORMAT: format, FPS: rate, WIDTH: width, HEIGHT: height, FRAMES: frames, DURATION_SECONDS: seconds, RATE: rate,\n  SESSION_ID: sessionId,\n  FORM_OPTIONS: String(a.FORM_OPTIONS || '[]'),\n  FORM_CHOICE: String(a.FORM_CHOICE || ''),\n  PLAN_OPTIONS: String(a.PLAN_OPTIONS || '[]'),\n  PLAN_CHOICE: String(a.PLAN_CHOICE || ''),\n  OPTIONS_FALLBACK: a.OPTIONS_FALLBACK === true,\n  AUTHOR_URL: base ? base + '/v1/chat/completions' : '',\n  ARTIFACT_URL: base ? base + '/artifacts/' + sessionId + '/out.' + format : '',\n  ARTIFACT_KEY: 'visual-studio/' + safe(req.RUN_ID) + '-' + safe(a.ASSET_TYPE) + '.' + format,\n  STORE_URL: utils ? utils + '/mcp' : '',\n  PAIRED_FORMAT: pairedFormat,\n  PAIRED_ARTIFACT_URL: (isDeck && base) ? base + '/artifacts/' + sessionId + '/out.' + pairedFormat : '',\n  PAIRED_ARTIFACT_KEY: isDeck ? 'visual-studio/' + safe(req.RUN_ID) + '-' + safe(a.ASSET_TYPE) + '.' + pairedFormat : '',\n  AUTHOR_BODY: JSON.stringify({ messages: [{ role: 'user', content: brief }], session_id: sessionId, format: format, fps: rate, width: width, height: height, frames: frames, durationSeconds: seconds }),\n}) }];\n"
         }
       },
       {
@@ -1435,7 +1435,7 @@
           192
         ],
         "parameters": {
-          "jsCode": "// The plan turn asks the same session for the storyboard before it authors. The brief is the\n// authoring brief, with the person's feedback already at the top and a previous plan round's\n// findings appended. The container fields ride along because the session validates them; the\n// plan turn ignores them and writes and renders nothing.\nconst a = $input.first().json || {};\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst first = ((body.messages || [])[0] || {}).content;\nif (!first) throw new Error('the plan turn has no authoring brief to plan from');\nconst feedback = String(a.PLAN_FEEDBACK || '').trim();\nconst content = feedback\n  ? first + '\\n\\n---\\n\\nThis plan is a revision. The plan review named these problems; fix them and return the whole plan again:\\n' + feedback\n  : first;\nreturn [{ json: {\n  ...a,\n  PLAN_ROUND: Math.max(0, Number(a.PLAN_ROUND || 0)),\n  PLAN_FEEDBACK: feedback,\n  PLAN_BODY: JSON.stringify({ ...body, task: 'plan', messages: [{ role: 'user', content }] }),\n} }];\n"
+          "jsCode": "// The plan turn asks the same session for the storyboard before it authors. The brief is the\n// authoring brief, with the person's feedback already at the top and a previous plan round's\n// findings appended. The container fields ride along because the session validates them; the\n// plan turn ignores them and writes and renders nothing.\nconst a = $input.first().json || {};\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst first = ((body.messages || [])[0] || {}).content;\nif (!first) throw new Error('the plan turn has no authoring brief to plan from');\nconst feedback = String(a.PLAN_FEEDBACK || '').trim();\n// A fallback from the form stage still carries its chosen form, so the single plan is\n// planned for that form instead of choosing one the authoring turn will then overrule.\nconst chosen = String(a.FORM || '').trim().toLowerCase();\nconst formLine = a.FORM_OPTIONS && chosen\n  ? '\\n\\n---\\n\\nThe form chosen for this visual is `' + chosen + '`. Plan that form; do not substitute another.'\n  : '';\nconst content = (feedback\n  ? first + '\\n\\n---\\n\\nThis plan is a revision. The plan review named these problems; fix them and return the whole plan again:\\n' + feedback\n  : first) + formLine;\nreturn [{ json: {\n  ...a,\n  PLAN_ROUND: Math.max(0, Number(a.PLAN_ROUND || 0)),\n  PLAN_FEEDBACK: feedback,\n  PLAN_BODY: JSON.stringify({ ...body, task: 'plan', messages: [{ role: 'user', content }] }),\n} }];\n"
         }
       },
       {
@@ -1605,6 +1605,537 @@
         ],
         "parameters": {
           "jsCode": "// The next plan turn, in the same session, with the plan critic's findings. The round is\n// incremented so the bound reads the attempt count, not the answer count.\nconst a = $input.first().json || {};\nreturn [{ json: {\n  ...a,\n  PLAN_ROUND: Math.max(0, Number(a.PLAN_ROUND || 0)) + 1,\n  PLAN_FEEDBACK: String(a.PLAN_FEEDBACK || '').trim(),\n} }];\n"
+        }
+      },
+      {
+        "id": "0f863904-b6a2-4153-950c-4f9f56feb6bb",
+        "name": "if_needs_form",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          4256,
+          192
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "needs-form",
+                "leftValue": "={{ Number($json.REVIEW_ROUND || 0) === 0 && $json.PLAN_APPROVED !== true && $json.PLAN_EXHAUSTED !== true && !String($json.FORM || '').trim() && String($json.FORCE || 'auto') === 'auto' }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "looseTypeValidation": true,
+          "options": {}
+        }
+      },
+      {
+        "id": "ef0a664f-ebdb-4b89-a004-1cbcabd5c26b",
+        "name": "build_forms_brief",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          4480,
+          0
+        ],
+        "parameters": {
+          "jsCode": "// The form stage asks the same session what kind of visual the content needs, before a\n// plan is written. The brief is the authoring brief plus the vocabulary (a deck brief\n// carries none) and the writer's hint; the writer's answer is not a pin.\nconst a = $input.first().json || {};\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst first = (((body.messages || [])[0] || {}).content);\nif (!first) throw new Error('the form stage has no authoring brief to choose a form from');\nconst forms = String($('visual_forms').first().json.FORMS || '').trim();\nconst suggested = String(a.SUGGESTED_FORM || '').trim().toLowerCase();\nconst scenes = String(a.SUGGESTED_SCENES || '').trim();\nconst hint = [\n  suggested ? 'The post writer suggested the ' + suggested + ' form as a hint, not a decision.' : '',\n  scenes ? 'The post writer suggested ' + scenes + ' scenes as a hint, not a decision.' : '',\n].filter(Boolean);\nconst content = first\n  + (forms && !first.includes(forms) ? '\\n\\nForm vocabulary:\\n' + forms : '')\n  + (hint.length ? '\\n\\n---\\n\\n' + hint.join(' ') : '');\nreturn [{ json: {\n  ...a,\n  FORM_BODY: JSON.stringify({ ...body, task: 'forms', options: 3, messages: [{ role: 'user', content }] }),\n} }];\n"
+        }
+      },
+      {
+        "id": "10f1afc1-386f-4daa-a282-7114bbf9a982",
+        "name": "execute_forms",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "retryOnFail": true,
+        "maxTries": 2,
+        "waitBetweenTries": 20000,
+        "onError": "continueRegularOutput",
+        "notes": "The form-options turn: the same session, no tools. A failed call is data, because a stage that cannot decide falls back to the single-plan path; see parse_form_choice.",
+        "position": [
+          4704,
+          192
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "={{ $json.AUTHOR_URL }}",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ $json.FORM_BODY }}",
+          "options": {
+            "timeout": 600000,
+            "response": {
+              "response": {
+                "neverError": true
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "2fb0ab9d-ba9d-4eb9-a019-85a955533bd8",
+        "name": "parse_forms",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          4928,
+          384
+        ],
+        "parameters": {
+          "jsCode": "// The form options the composer returned, and the critic's request. A rejected option is\n// named in FORM_ERROR; the valid ones still travel, because a stage that fell back is\n// recorded, not turned into a failed run.\nconst a = $('build_forms_brief').last().json || {};\nconst r = $input.first().json || {};\nconst forms = Array.isArray(r.forms) ? r.forms : [];\nconst failure = r.error && (r.error.message || r.error);\nconst error = forms.length ? String(r.error || '') : String(failure || 'the forms turn returned no options');\nconst prompt = String($('download_form_review_prompt').first().json.output || '').trim();\nif (!prompt) throw new Error('the form review prompt is empty; refusing to review the form options');\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst brief = String((((body.messages || [])[0] || {}).content) || '');\nconst human = String(a.HUMAN_FEEDBACK || a.FEEDBACK || '').trim();\nconst suggested = String(a.SUGGESTED_FORM || '').trim().toLowerCase();\nconst optionsText = forms.length ? JSON.stringify(forms, null, 2) : '';\nconst review = [\n  prompt,\n  '',\n  '---',\n  '',\n  'The post text, the source and the rules the visual is for:',\n  brief,\n  ...(human ? ['', '---', '', 'Feedback from the person - a requirement:', human] : []),\n  ...(suggested ? ['', '---', '', 'The post writer suggested this form, as a hint:', suggested] : []),\n  ...(optionsText ? ['', '---', '', \"The composer's form options:\", optionsText] : ['', '---', '', 'The composer returned no parsable form options.']),\n].join('\\n');\nreturn [{ json: {\n  ...a,\n  FORM_OPTIONS: JSON.stringify(forms),\n  FORM_ERROR: error,\n  FORM_REVIEW_BODY: JSON.stringify({ model: 'glm-5.3-flash', messages: [{ role: 'user', content: review }] }),\n} }];\n"
+        }
+      },
+      {
+        "id": "ba543190-1f22-4fbb-91b4-c7a03bb28339",
+        "name": "review_forms",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "onError": "continueRegularOutput",
+        "notes": "The form critic is text only, on the plan critic's gateway and model. A call that errors or answers nothing leaves the first valid option to parse_form_choice.",
+        "position": [
+          5152,
+          384
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://datahub-local-core-data-litellm.data.svc.cluster.local:4000/v1/chat/completions",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpBearerAuth",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ $json.FORM_REVIEW_BODY }}",
+          "options": {
+            "timeout": 300000,
+            "response": {
+              "response": {
+                "neverError": true
+              }
+            }
+          }
+        },
+        "credentials": {
+          "httpBearerAuth": {
+            "id": "LitellmN8nBera01",
+            "name": "LiteLLM account (bearer)"
+          }
+        }
+      },
+      {
+        "id": "2fc65cd3-ffff-40d8-b10d-804ee63c6673",
+        "name": "parse_form_choice",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          5376,
+          384
+        ],
+        "parameters": {
+          "jsCode": "// The form critic's choice. The option it names wins; an unreadable answer, or an id that\n// names no option, takes the first valid option and marks the stage as a fallback. With no\n// valid option the stage cannot decide, and FORM stays empty so the single-plan path runs.\nconst a = $('parse_forms').last().json || {};\nconst resp = $input.first().json || {};\nconst raw = String((((resp.choices || [])[0] || {}).message || {}).content || '').trim();\nlet answer = null;\nconst start = raw.indexOf('{');\nconst end = raw.lastIndexOf('}');\nif (start !== -1 && end > start) {\n  try { const parsed = JSON.parse(raw.slice(start, end + 1)); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) answer = parsed; } catch (e) { answer = null; }\n}\nconst forms = (() => {\n  try { const parsed = JSON.parse(String(a.FORM_OPTIONS || '[]')); return Array.isArray(parsed) ? parsed : []; } catch (e) { return []; }\n})();\nconst choice = answer ? String(answer.choice || '').trim() : '';\nconst named = forms.find((option) => option && option.id === choice) || null;\nconst chosen = named || forms[0] || null;\n// No option at all is also a fallback: the single-plan path runs and the asset records it.\nconst fallback = !named;\nreturn [{ json: {\n  ...a,\n  FORM_OPTIONS: JSON.stringify(forms),\n  FORM_CHOICE: chosen ? String(chosen.id) : '',\n  FORM: chosen ? String(chosen.form) : '',\n  OPTIONS_FALLBACK: a.OPTIONS_FALLBACK === true || fallback,\n  NEEDS_REVIEW: a.NEEDS_REVIEW === true || fallback,\n  FORM_ERROR: forms.length\n    ? String(a.FORM_ERROR || '')\n    : (String(a.FORM_ERROR || '') || 'the form stage returned no valid option'),\n} }];\n"
+        }
+      },
+      {
+        "id": "a01ee9d6-bdba-40fc-8b3e-70464b4e42bd",
+        "name": "if_form_options",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          5600,
+          192
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "form-options-found",
+                "leftValue": "={{ String($json.FORM || '') !== '' }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "looseTypeValidation": true,
+          "options": {}
+        }
+      },
+      {
+        "id": "35420138-c573-441a-a214-ffabfc3389ff",
+        "name": "download_form_review_prompt",
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.2,
+        "position": [
+          2912,
+          192
+        ],
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "qUfjfWLGEjV96ljf",
+            "mode": "list",
+            "cachedResultName": "DownloadTemplate"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "template_name": "prompts/visual_review_forms.md",
+              "template_vars": "={{ {} }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "template_name",
+                "displayName": "template_name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "template_vars",
+                "displayName": "template_vars",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "65c386b5-bfde-4ce2-87bf-36525d8b264b",
+        "name": "notify_form_options",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          7936,
+          576
+        ],
+        "parameters": {
+          "jsCode": "// The human step: the forms the composer proposed, the critic's recommendation, and the\n// card's text. The pick arrives from the Slack form (one Respond button); unanswered, the\n// recommendation runs.\nconst VOCAB = ['diagram', 'story', 'data', 'poster', 'code', 'chart', 'timeline', 'quote', 'ui', 'manga', 'retro', 'launch', 'tiles', 'sketch'];\nconst a = $input.first().json || {};\nconst options = (() => {\n  try { const p = JSON.parse(String(a.FORM_OPTIONS || '[]')); return Array.isArray(p) ? p : []; } catch (e) { return []; }\n})();\nconst pick = String(a.FORM_CHOICE || '');\nconst ordered = [options.find((o) => String(o.id || '') === pick), ...options.filter((o) => String(o.id || '') !== pick)]\n  .filter(Boolean);\nconst labels = [];\nfor (const o of ordered) {\n  const form = String(o.form || '').toLowerCase();\n  if (VOCAB.includes(form) && !labels.some((l) => l.split(' ')[0] === form)) {\n    labels.push(form + (String(o.id || '') === pick ? ' (recommended)' : ''));\n  }\n}\nfor (const form of VOCAB) {\n  if (labels.length >= 3) break;\n  if (!labels.some((l) => l.split(' ')[0] === form)) labels.push(form);\n}\nconst shown = ordered.map((o, i) => (i + 1) + '. ' + String(o.form || '?')\n  + (String(o.id || '') === pick ? ' (recommended)' : '')\n  + ' - ' + String(o.why || '').trim());\nreturn [{ json: {\n  ...a,\n  FORM_CHOICES: labels.slice(0, 3),\n  FORM_MESSAGE: [\n    'Visual form check - the shape before the storyboard.',\n    '',\n    ...shown,\n    '',\n    'Pick one in the form. No pick within 6 hours: ' + (String(a.FORM || '') || 'the recommendation') + ' runs.',\n  ].join('\\n'),\n} }];\n"
+        }
+      },
+      {
+        "id": "61b3da3d-4e96-40f7-855f-505319433d07",
+        "name": "parse_form_submission",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          8512,
+          576
+        ],
+        "parameters": {
+          "jsCode": "// The picked form, or the recommendation when the card timed out. A submission arrives as\n// { data: { \"<field label>\": \"<option>\" } }; a timeout passes the input item through with\n// no data, so the options' own text cannot be mistaken for a pick.\nconst VOCAB = ['diagram', 'story', 'data', 'poster', 'code', 'chart', 'timeline', 'quote', 'ui', 'manga', 'retro', 'launch', 'tiles', 'sketch'];\nconst prev = $('parse_form_choice').last().json || {};\nconst f = $('pick_form').last().json || {};\nconst submitted = f.data && typeof f.data === 'object' && !Array.isArray(f.data) ? f.data : null;\nconst words = submitted ? JSON.stringify(submitted).toLowerCase().split(/[^a-z]+/) : [];\nconst picked = words.length ? (VOCAB.find((form) => words.includes(form)) || '') : '';\nconst chosen = picked || String(prev.FORM || '').toLowerCase();\nreturn [{ json: {\n  ...prev,\n  FORM: VOCAB.includes(chosen) ? chosen : '',\n  HUMAN_FORM: picked,\n  FORM_TIMEOUT: !picked,\n} }];\n"
+        }
+      },
+      {
+        "id": "446b84f8-b0ce-4378-858b-9692bc6ffda1",
+        "name": "build_plans_brief",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          5824,
+          0
+        ],
+        "parameters": {
+          "jsCode": "// The plan-options turn: the chosen form, the same authoring brief, and the person's\n// requirements. The options are storyboards the critic ranks; none is rendered yet.\nconst a = $input.first().json || {};\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst first = (((body.messages || [])[0] || {}).content);\nif (!first) throw new Error('the plan-options stage has no authoring brief to plan from');\n// A type-declared form and a pinned FORCE are both fixed, so both buy storyboards;\n// the form stage has already put its choice on FORM when it ran.\nconst force = String(a.FORCE || 'auto').trim();\nconst form = String(a.FORM || (force !== 'auto' ? force : '')).trim().toLowerCase();\nconst content = first\n  + (form ? '\\n\\n---\\n\\nThe form chosen for this visual is `' + form + '`. Every option plans that form; do not substitute another.' : '');\nreturn [{ json: {\n  ...a,\n  PLANS_BODY: JSON.stringify({ ...body, task: 'plans', form, options: 3, messages: [{ role: 'user', content }] }),\n} }];\n"
+        }
+      },
+      {
+        "id": "af513189-be0d-4b1e-82e3-465467b7bfb0",
+        "name": "execute_plans",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "retryOnFail": true,
+        "maxTries": 2,
+        "waitBetweenTries": 20000,
+        "onError": "continueRegularOutput",
+        "notes": "The plan-options turn: the same session, no tools. A failed call is data, because a stage that cannot decide falls back to the single-plan path; see parse_plan_choice.",
+        "position": [
+          6048,
+          0
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "={{ $json.AUTHOR_URL }}",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ $json.PLANS_BODY }}",
+          "options": {
+            "timeout": 600000,
+            "response": {
+              "response": {
+                "neverError": true
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "68ba717f-e8bd-4bc5-9062-fa372e74f280",
+        "name": "parse_plans",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          6272,
+          0
+        ],
+        "parameters": {
+          "jsCode": "// The storyboard options the composer returned, and the critic's request. Each option was\n// already validated by the adapter; a rejected one is named in PLANS_ERROR and the valid\n// ones still travel.\nconst a = $('build_plans_brief').last().json || {};\nconst r = $input.first().json || {};\nconst plans = Array.isArray(r.plans) ? r.plans : [];\nconst failure = r.error && (r.error.message || r.error);\nconst error = plans.length ? String(r.error || '') : String(failure || 'the plans turn returned no options');\nconst prompt = String($('download_plan_options_review_prompt').first().json.output || '').trim();\nif (!prompt) throw new Error('the plan-options review prompt is empty; refusing to review the plans');\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst brief = String((((body.messages || [])[0] || {}).content) || '');\nconst human = String(a.HUMAN_FEEDBACK || a.FEEDBACK || '').trim();\nconst form = String(a.FORM || '').trim().toLowerCase();\nconst optionsText = plans.length ? JSON.stringify(plans, null, 2) : '';\nconst review = [\n  prompt,\n  '',\n  '---',\n  '',\n  'The post text, the source and the rules the visual is for:',\n  brief,\n  ...(human ? ['', '---', '', 'Feedback from the person - a requirement:', human] : []),\n  ...(form ? ['', '---', '', 'The form chosen for this visual:', form] : []),\n  ...(optionsText ? ['', '---', '', \"The composer's storyboard options:\", optionsText] : ['', '---', '', 'The composer returned no parsable storyboard options.']),\n].join('\\n');\nreturn [{ json: {\n  ...a,\n  PLAN_OPTIONS: JSON.stringify(plans),\n  PLANS_ERROR: error,\n  PLANS_REVIEW_BODY: JSON.stringify({ model: 'glm-5.3-flash', messages: [{ role: 'user', content: review }] }),\n} }];\n"
+        }
+      },
+      {
+        "id": "9541bd30-ea50-485a-b9c9-adbcde4b5782",
+        "name": "review_plans",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "onError": "continueRegularOutput",
+        "notes": "The plan-options critic is text only, on the plan critic's gateway and model. A call that errors or answers nothing leaves the first valid option to parse_plan_choice.",
+        "position": [
+          6496,
+          0
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "http://datahub-local-core-data-litellm.data.svc.cluster.local:4000/v1/chat/completions",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpBearerAuth",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ $json.PLANS_REVIEW_BODY }}",
+          "options": {
+            "timeout": 300000,
+            "response": {
+              "response": {
+                "neverError": true
+              }
+            }
+          }
+        },
+        "credentials": {
+          "httpBearerAuth": {
+            "id": "LitellmN8nBera01",
+            "name": "LiteLLM account (bearer)"
+          }
+        }
+      },
+      {
+        "id": "cc8fc8a7-dabd-4c9b-927a-aae792c7b3ee",
+        "name": "parse_plan_choice",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          6720,
+          0
+        ],
+        "parameters": {
+          "jsCode": "// The plan critic's choice. A valid id is approved for authoring without the single-plan\n// retry; an unreadable answer takes the first valid option and marks the fallback. With no\n// valid option, PLAN_APPROVED stays false and the single-plan gate runs instead.\nconst a = $('parse_plans').last().json || {};\nconst resp = $input.first().json || {};\nconst raw = String((((resp.choices || [])[0] || {}).message || {}).content || '').trim();\nlet answer = null;\nconst start = raw.indexOf('{');\nconst end = raw.lastIndexOf('}');\nif (start !== -1 && end > start) {\n  try { const parsed = JSON.parse(raw.slice(start, end + 1)); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) answer = parsed; } catch (e) { answer = null; }\n}\nconst plans = (() => {\n  try { const parsed = JSON.parse(String(a.PLAN_OPTIONS || '[]')); return Array.isArray(parsed) ? parsed : []; } catch (e) { return []; }\n})();\nconst choice = answer ? String(answer.choice || '').trim() : '';\nconst named = plans.find((option) => option && option.id === choice) || null;\nconst chosen = named || plans[0] || null;\nconst plan = chosen && chosen.plan && typeof chosen.plan === 'object' ? chosen.plan : null;\n// No option at all is also a fallback: the single-plan path runs and the asset records it.\nconst fallback = !named;\nreturn [{ json: {\n  ...a,\n  PLAN_OPTIONS: JSON.stringify(plans),\n  PLAN_CHOICE: chosen ? String(chosen.id) : '',\n  PLAN: plan ? JSON.stringify(plan) : '',\n  PLAN_APPROVED: Boolean(plan),\n  PLAN_VERDICT: plan ? 'options' : 'unread',\n  PLAN_ERROR: plan ? '' : (String(a.PLANS_ERROR || '') || 'the plan-options stage returned no valid plan'),\n  FORM: plan ? String(plan.form || a.FORM || '') : String(a.FORM || ''),\n  OPTIONS_FALLBACK: a.OPTIONS_FALLBACK === true || fallback,\n  NEEDS_REVIEW: a.NEEDS_REVIEW === true || fallback,\n  PLAN_RETRY: false,\n  PLAN_EXHAUSTED: false,\n} }];\n"
+        }
+      },
+      {
+        "id": "3c51cf59-fbec-43b7-9144-3aaafbcf5065",
+        "name": "if_plan_options",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          6944,
+          0
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "plan-options-found",
+                "leftValue": "={{ $json.PLAN_APPROVED === true }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "looseTypeValidation": true,
+          "options": {}
+        }
+      },
+      {
+        "id": "dc6dfc0e-6e6d-4d90-b712-cc4c3bd26e3b",
+        "name": "if_plan_options_start",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          4480,
+          192
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "plan-options-start",
+                "leftValue": "={{ Number($json.REVIEW_ROUND || 0) === 0 && $json.PLAN_APPROVED !== true && $json.PLAN_EXHAUSTED !== true && (String($json.FORM || '').trim() !== '' || String($json.FORCE || 'auto') !== 'auto') }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "looseTypeValidation": true,
+          "options": {}
+        }
+      },
+      {
+        "id": "6c33bfac-ada0-4e96-bfef-a826bb3dc346",
+        "name": "download_plan_options_review_prompt",
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.2,
+        "position": [
+          3136,
+          192
+        ],
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "qUfjfWLGEjV96ljf",
+            "mode": "list",
+            "cachedResultName": "DownloadTemplate"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "template_name": "prompts/visual_review_plans.md",
+              "template_vars": "={{ {} }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "template_name",
+                "displayName": "template_name",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "template_vars",
+                "displayName": "template_vars",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "916c68b0-7e3d-4915-be92-08dc266ded45",
+        "name": "pick_form",
+        "type": "n8n-nodes-base.slack",
+        "typeVersion": 2.3,
+        "position": [
+          8128,
+          576
+        ],
+        "parameters": {
+          "operation": "sendAndWait",
+          "select": "channel",
+          "channelId": {
+            "__rl": true,
+            "value": "C08RQNXQV3P",
+            "mode": "list",
+            "cachedResultName": "workflows"
+          },
+          "message": "={{ $json.FORM_MESSAGE }}",
+          "responseType": "customForm",
+          "formFields": {
+            "values": [
+              {
+                "fieldLabel": "Form",
+                "fieldType": "radio",
+                "requiredField": true,
+                "defaultValue": "={{ $('notify_form_options').first().json.FORM_CHOICES[0] }}",
+                "fieldOptions": {
+                  "values": [
+                    {
+                      "option": "={{ $('notify_form_options').first().json.FORM_CHOICES[0] }}"
+                    },
+                    {
+                      "option": "={{ $('notify_form_options').first().json.FORM_CHOICES[1] }}"
+                    },
+                    {
+                      "option": "={{ $('notify_form_options').first().json.FORM_CHOICES[2] }}"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": {
+            "messageButtonLabel": "Pick the form",
+            "responseFormTitle": "Visual form - pick the shape",
+            "appendAttribution": true,
+            "limitWaitTime": {
+              "values": {
+                "limitType": "afterTimeInterval",
+                "resumeAmount": 6,
+                "resumeUnit": "hours"
+              }
+            }
+          }
+        },
+        "credentials": {
+          "slackApi": {
+            "id": "DszMmPE7WwOjHQjz",
+            "name": "Slack account"
+          }
         }
       }
     ],
@@ -1805,7 +2336,7 @@
         "main": [
           [
             {
-              "node": "if_needs_plan",
+              "node": "if_needs_form",
               "type": "main",
               "index": 0
             }
@@ -2206,7 +2737,7 @@
         "main": [
           [
             {
-              "node": "download_registry",
+              "node": "download_form_review_prompt",
               "type": "main",
               "index": 0
             }
@@ -2327,6 +2858,243 @@
           [
             {
               "node": "build_plan_brief",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "if_needs_form": {
+        "main": [
+          [
+            {
+              "node": "build_forms_brief",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "if_plan_options_start",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "build_forms_brief": {
+        "main": [
+          [
+            {
+              "node": "execute_forms",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "execute_forms": {
+        "main": [
+          [
+            {
+              "node": "parse_forms",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "parse_forms": {
+        "main": [
+          [
+            {
+              "node": "review_forms",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "review_forms": {
+        "main": [
+          [
+            {
+              "node": "parse_form_choice",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "parse_form_choice": {
+        "main": [
+          [
+            {
+              "node": "if_form_options",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "if_form_options": {
+        "main": [
+          [
+            {
+              "node": "notify_form_options",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "if_plan_options_start",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "notify_form_options": {
+        "main": [
+          [
+            {
+              "node": "pick_form",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "parse_form_submission": {
+        "main": [
+          [
+            {
+              "node": "if_plan_options_start",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "download_form_review_prompt": {
+        "main": [
+          [
+            {
+              "node": "download_plan_options_review_prompt",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "if_plan_options_start": {
+        "main": [
+          [
+            {
+              "node": "build_plans_brief",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "if_needs_plan",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "build_plans_brief": {
+        "main": [
+          [
+            {
+              "node": "execute_plans",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "execute_plans": {
+        "main": [
+          [
+            {
+              "node": "parse_plans",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "parse_plans": {
+        "main": [
+          [
+            {
+              "node": "review_plans",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "review_plans": {
+        "main": [
+          [
+            {
+              "node": "parse_plan_choice",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "parse_plan_choice": {
+        "main": [
+          [
+            {
+              "node": "if_plan_options",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "if_plan_options": {
+        "main": [
+          [
+            {
+              "node": "build_author_brief",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "if_needs_plan",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "download_plan_options_review_prompt": {
+        "main": [
+          [
+            {
+              "node": "download_registry",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "pick_form": {
+        "main": [
+          [
+            {
+              "node": "parse_form_submission",
               "type": "main",
               "index": 0
             }
@@ -2540,7 +3308,7 @@
       "main": [
         [
           {
-            "node": "if_needs_plan",
+            "node": "if_needs_form",
             "type": "main",
             "index": 0
           }
@@ -2941,7 +3709,7 @@
       "main": [
         [
           {
-            "node": "download_registry",
+            "node": "download_form_review_prompt",
             "type": "main",
             "index": 0
           }
@@ -3062,6 +3830,243 @@
         [
           {
             "node": "build_plan_brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if_needs_form": {
+      "main": [
+        [
+          {
+            "node": "build_forms_brief",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "if_plan_options_start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build_forms_brief": {
+      "main": [
+        [
+          {
+            "node": "execute_forms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "execute_forms": {
+      "main": [
+        [
+          {
+            "node": "parse_forms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parse_forms": {
+      "main": [
+        [
+          {
+            "node": "review_forms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "review_forms": {
+      "main": [
+        [
+          {
+            "node": "parse_form_choice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parse_form_choice": {
+      "main": [
+        [
+          {
+            "node": "if_form_options",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if_form_options": {
+      "main": [
+        [
+          {
+            "node": "notify_form_options",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "if_plan_options_start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "notify_form_options": {
+      "main": [
+        [
+          {
+            "node": "pick_form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parse_form_submission": {
+      "main": [
+        [
+          {
+            "node": "if_plan_options_start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "download_form_review_prompt": {
+      "main": [
+        [
+          {
+            "node": "download_plan_options_review_prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if_plan_options_start": {
+      "main": [
+        [
+          {
+            "node": "build_plans_brief",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "if_needs_plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build_plans_brief": {
+      "main": [
+        [
+          {
+            "node": "execute_plans",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "execute_plans": {
+      "main": [
+        [
+          {
+            "node": "parse_plans",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parse_plans": {
+      "main": [
+        [
+          {
+            "node": "review_plans",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "review_plans": {
+      "main": [
+        [
+          {
+            "node": "parse_plan_choice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parse_plan_choice": {
+      "main": [
+        [
+          {
+            "node": "if_plan_options",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if_plan_options": {
+      "main": [
+        [
+          {
+            "node": "build_author_brief",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "if_needs_plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "download_plan_options_review_prompt": {
+      "main": [
+        [
+          {
+            "node": "download_registry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pick_form": {
+      "main": [
+        [
+          {
+            "node": "parse_form_submission",
             "type": "main",
             "index": 0
           }
@@ -3191,7 +4196,7 @@
         192
       ],
       "parameters": {
-        "jsCode": "const raw = $input.first().json || {};\nconst src = Object.assign({}, raw.body || {}, raw.query || {}, raw);\nconst v = (k) => { const x = src[k]; return x == null ? '' : String(x).trim(); };\nconst content = v('CONTENT');\nif (!content) throw new Error('CONTENT is required');\n// FORCE pins the form; STYLE names a brand scheme and is resolved (and defaulted)\n// in brand_tokens, where the scheme names live, so an unknown value fails there.\nconst FORCES = ['auto', 'diagram', 'story', 'data', 'poster', 'code', 'chart', 'timeline', 'quote', 'ui', 'manga', 'retro', 'launch', 'tiles', 'sketch'];\nconst force = v('FORCE') || 'auto';\nif (!FORCES.includes(force)) throw new Error('unknown FORCE: ' + force + ' (expected one of ' + FORCES.join(', ') + ')');\n// An optional scene plan: a list-shaped article asks for one item per scene. A blank\n// or non-positive value leaves the scene count to the composer's own storyboard.\nconst scenesRaw = parseInt(v('SCENES'), 10);\nconst scenes = (isFinite(scenesRaw) && scenesRaw > 0) ? Math.min(scenesRaw, 12) : '';\n// How many review turns one asset may spend before it ships with its findings recorded.\nconst REVIEW_CYCLES = 3;\nreturn [{ json: {\n  REVIEW_ROUND: 0,\n    REVIEW_CYCLES,\n    RUN_ID: String($execution.id),\n  CONTENT: content,\n  ASSET_TYPES: v('ASSET_TYPES'),\n  FEEDBACK: v('FEEDBACK'),\n  // The person's feedback, kept apart from the critic's corrections so a review\n  // turn cannot lose it.\n  HUMAN_FEEDBACK: v('FEEDBACK'),\n  // Free text the caller owns, appended to the brief after the content and the\n  // rules. Never parsed.\n  EXTRA_PROMPT: v('EXTRA_PROMPT'),\n  // A session to continue, when the caller names one. Blank means this run is a\n  // first authoring, with an identifier scoped to the run so it stays isolated.\n  SESSION_ID: v('SESSION_ID'),\n  FORCE: force,\n  SCENES: scenes,\n  STYLE: v('STYLE'),\n} }];\n"
+        "jsCode": "const raw = $input.first().json || {};\nconst src = Object.assign({}, raw.body || {}, raw.query || {}, raw);\nconst v = (k) => { const x = src[k]; return x == null ? '' : String(x).trim(); };\nconst content = v('CONTENT');\nif (!content) throw new Error('CONTENT is required');\n// FORCE pins the form; STYLE names a brand scheme and is resolved (and defaulted)\n// in brand_tokens, where the scheme names live, so an unknown value fails there.\nconst FORCES = ['auto', 'diagram', 'story', 'data', 'poster', 'code', 'chart', 'timeline', 'quote', 'ui', 'manga', 'retro', 'launch', 'tiles', 'sketch'];\nconst force = v('FORCE') || 'auto';\nif (!FORCES.includes(force)) throw new Error('unknown FORCE: ' + force + ' (expected one of ' + FORCES.join(', ') + ')');\n// An optional scene plan: a list-shaped article asks for one item per scene. A blank\n// or non-positive value leaves the scene count to the composer's own storyboard.\nconst scenesRaw = parseInt(v('SCENES'), 10);\nconst scenes = (isFinite(scenesRaw) && scenesRaw > 0) ? Math.min(scenesRaw, 12) : '';\n// How many review turns one asset may spend before it ships with its findings recorded.\nconst REVIEW_CYCLES = 3;\nreturn [{ json: {\n  REVIEW_ROUND: 0,\n    REVIEW_CYCLES,\n    RUN_ID: String($execution.id),\n  CONTENT: content,\n  ASSET_TYPES: v('ASSET_TYPES'),\n  FEEDBACK: v('FEEDBACK'),\n  // The person's feedback, kept apart from the critic's corrections so a review\n  // turn cannot lose it.\n  HUMAN_FEEDBACK: v('FEEDBACK'),\n  // Free text the caller owns, appended to the brief after the content and the\n  // rules. Never parsed.\n  EXTRA_PROMPT: v('EXTRA_PROMPT'),\n  // A session to continue, when the caller names one. Blank means this run is a\n  // first authoring, with an identifier scoped to the run so it stays isolated.\n  SESSION_ID: v('SESSION_ID'),\n  FORCE: force,\n  SCENES: scenes,\n  // The post writer's form and scene count are hints for the form stage, never a\n  // force: a row pin arrives as FORCE and wins.\n  SUGGESTED_FORM: v('SUGGESTED_FORM'),\n  SUGGESTED_SCENES: v('SUGGESTED_SCENES'),\n  STYLE: v('STYLE'),\n} }];\n"
       }
     },
     {
@@ -3533,7 +4538,7 @@
         384
       ],
       "parameters": {
-        "jsCode": "// Turn the request into the composer's brief and the session request. The brief is\n// the caller's CONTENT, the requested form and style, the type's declared frame, the\n// shared motion rules and any correction or extra direction the caller supplied.\n// Whether a turn authors or edits is the adapter's call, taken from the session\n// directory itself; the brief never claims one, so a named session with no directory\n// is not told to keep a composition that does not exist.\n// A caller that names a session is used as given; a caller that names none gets an\n// id scoped to this run, so a later run cannot overwrite its artifact before it is\n// fetched. Everything here is data-driven, so a type is retuned from the registry\n// without touching the adapter.\nconst a = $input.first().json;\nconst req = $('normalize_input').first().json;\nconst brand = $('brand_tokens').first().json;\nconst rules = String($('visual_rules').first().json.RULES || '').trim();\nconst sceneText = String($('scene_rules').first().json.SCENE || '').trim();\nconst safe = (s) => String(s || '').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 40);\n// A named session is used as given; a blank one is scoped to this run.\nconst sessionId = safe(req.SESSION_ID) || (safe(a.ASSET_TYPE) + '-' + safe(req.RUN_ID)) || 'default';\nconst base = ($env.PI_RENDER_URL || '').replace(/\\/+$/, '');\nconst utils = ($env.MCP_UTILS_URL || '').replace(/\\/+$/, '');\n// A deck is authored as one self-contained HTML file; the same turn renders it to\n// the paired video, so no transcode happens after the turn.\nconst isDeck = String(a.RENDER_MODE || '') === 'deck';\nconst FORMATS = ['mp4', 'gif', 'webp', 'png', 'svg'];\nconst format = isDeck ? 'html' : (FORMATS.includes(a.FORMAT) ? a.FORMAT : 'mp4');\n// The container is the request's, never this node's invention. A review turn's item is\n// asset-shaped and carries the request's declaration (agent_result copies it onto the\n// asset), so a correction turn keeps the container of the turn it corrects. Before this\n// the four silent defaults below fired at once and a tiles_wide request (16:9 / 1280 /\n// 12s / 360) was corrected at 1080x1350 / 3s / 24 frames (measured 2026-10-17, run\n// 13785). A missing declaration is an error naming the field: a plausible default is\n// indistinguishable from the caller's request once the run has produced an artifact.\nconst declared = (field, value) => {\n  const n = Number(value);\n  if (!Number.isFinite(n) || n <= 0) throw new Error('the request declared no ' + field + '; the authoring brief cannot re-declare a container');\n  return n;\n};\nconst aspectMatch = /^([0-9.]+):([0-9.]+)$/.exec(String(a.ASPECT || '').trim());\nif (!aspectMatch || !(Number(aspectMatch[1]) > 0) || !(Number(aspectMatch[2]) > 0)) {\n  throw new Error('the request declared no ASPECT; the authoring brief cannot re-declare a container');\n}\nconst aw = Number(aspectMatch[1]);\nconst ah = Number(aspectMatch[2]);\nconst width = declared('VIEWPORT', a.VIEWPORT);\nconst height = Math.round(width * ah / aw);\n// A type may declare the shape it means -- a diagram type is a diagram -- and that is\n// stronger than the caller's FORCE, because choosing the type is choosing its shape.\n// A type that declares none takes the caller's FORCE; with neither, the composer chooses.\nconst force = String(a.FORM || req.FORCE || 'auto');\n// The form vocabulary is one committed file, fetched like the motion rules and\n// appended to the brief so a forced form arrives with its meaning; the workflow does\n// not restate the definitions.\nconst forms = String($('visual_forms').first().json.FORMS || '').trim();\nconst vocab = forms ? ['Form vocabulary:', forms] : [];\nconst form = force === 'auto'\n  ? 'Choose the form that fits the content best.'\n  : 'Use the ' + force + ' form; do not substitute another.';\nconst scenes = Math.max(0, Math.round(Number(req.SCENES) || 0));\n// One declared scene is the whole clip. A longer sequence opens on a title scene\n// that names the subject, so it is introduced rather than starting cold; the\n// caller's scenes follow it, and the clip carries one more scene than was asked.\nconst sceneLine = scenes > 0\n  ? 'Render exactly ' + scenes + ' scenes, one item per scene, in the order the storyboard sets'\n    + (scenes > 1 ? ', opening on a title scene that names the subject before them (' + (scenes + 1) + ' scenes in all).' : '.')\n  : '';\n// A counted sequence is introduced above. A clip whose content scenes are the composer's\n// own still needs its subject named first: run 14335 opened on a detail, and only a human\n// retry asked for the title. The type declares that it sequences content; a loop does not.\nconst introLine = scenes === 0 && a.INTRO_SCENE === true\n  ? 'Open on a title scene that names the subject - the company, product or technology the post is about - before the content scenes the storyboard sets.'\n  : '';\n// The scene contract is a prompt file, not a count: what a scene is, and where the title\n// sits, is read there. It applies to every branch that carries scenes.\nconst sceneBlock = sceneText ? ['How scenes work:', sceneText] : [];\n// The declared duration is the floor. A caller that names a scene count gives each\n// scene at least the type's declared scene length, so a multi-scene clip is never\n// compressed into the single-scene time.\nconst declaredFrames = Math.max(1, declared('FRAMES', a.FRAMES));\nconst declaredSeconds = Math.max(1, declared('DURATION_SECONDS', a.DURATION_SECONDS));\nconst sceneSeconds = Math.max(0, Number(a.SCENE_SECONDS) || 0);\nconst seconds = Math.max(declaredSeconds, scenes * sceneSeconds);\n// Extending the clip keeps the declared sampling rate instead of speeding it up.\nconst frames = seconds > declaredSeconds ? Math.max(1, Math.round(declaredFrames * seconds / declaredSeconds)) : declaredFrames;\nconst rate = Math.max(0.1, frames / seconds);\nconst planLine = 'Plan first: state a short storyboard with the form, the scenes and the order they play in, then author the composition.';\nconst deckPlanLine = 'Plan first: state a short plan with the arc and the per-slide content, then author the deck to it.';\nconst stillPlanLine = 'Plan first: state the card in one line - the brand lockup, the headline, the supporting line, the feature chips, the interface window and the call to action - then author the composition.';\nconst stillSceneLine = scenes > 0 ? 'The card carries the declared ' + scenes + ' items as that many parts of the same card, in the order given; they are not sequenced over time.' : '';\nconst sampling = ['gif', 'webp'].includes(format)\n  ? 'Animate slowly and deliberately: reveal a few elements in sequence, each held long enough to read, rather than many quick changes. The clip is sampled into a low-frame-rate file, so fast or busy motion is lost.'\n  : 'Animate deliberately: a few clear beats, each held long enough to read, rather than many quick changes.';\nconst styleLine = 'Style: use the brand\\'s ' + brand.STYLE + ' scheme; do not introduce a colour or typeface the brand block below does not define.';\n// Appended last, in this order: the shared motion rules (the framework's craft, one\n// committed copy), a reviewer's correction when one is present, and the caller's\n// extra direction when one is present. Nothing here is parsed; all three are prose\n// the composer reads.\nconst tail = [];\nif (rules) tail.push('Motion rules (apply to every scene):', rules);\nconst human = String(a.HUMAN_FEEDBACK || req.HUMAN_FEEDBACK || '').trim();\nconst feedback = String(a.FEEDBACK || '').trim();\nif (feedback && feedback !== human) tail.push('Correction from a reviewer - fix this in this attempt:', feedback);\nif (req.EXTRA_PROMPT) tail.push('Extra direction from the caller:', req.EXTRA_PROMPT);\n// The person's requirements and the approved plan come first. Buried after the content and the\n// rules they are the block a later turn loses, and the 17587 render lost exactly that.\nconst planText = String(a.PLAN || '').trim();\nconst planPretty = (() => { try { return JSON.stringify(JSON.parse(planText), null, 2); } catch (e) { return planText; } })();\nconst preamble = [\n  ...(human ? ['Feedback from the person - a requirement for this attempt:', human, ''] : []),\n  ...(planPretty ? ['Approved plan (the storyboard the review accepted; write to it):', planPretty, ''] : []),\n  ...(a.PLAN_ERROR ? ['The plan review did not approve this plan:', String(a.PLAN_ERROR), ''] : []),\n];\nconst brandBlock = ['', 'Brand block:', brand.BRAND];\nconst brief = isDeck\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      deckPlanLine,\n      sceneLine,\n      ...sceneBlock,\n      'Author ONE self-contained HTML presentation and write it to `out.html` in this directory: a single file with no external stylesheet, script, font or network request, whose navigation works with no server. Preserve the text\\'s own structure, one idea per slide.',\n      'Then author a HyperFrames composition of that same plan to `index.html` and render it to `out.mp4` in this same directory, at ' + width + 'x' + height + ' (' + a.ASPECT + ') over about ' + seconds + ' seconds, so the slides and their order match the deck.',\n      styleLine,\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : format === 'svg'\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      'Author ONE self-contained animated SVG and write it to `out.svg`. Do not render and do not write index.html.',\n      form,\n      ...vocab,\n      sceneLine,\n      ...sceneBlock,\n      styleLine,\n      'Use a ' + width + 'x' + height + ' (' + a.ASPECT + ') viewBox.',\n      'Animate with CSS @keyframes inside a <style> element, or with SMIL; no external stylesheet, no script, no network. Reveal a few elements in sequence, each held long enough to read.',\n      'Reference the brand typefaces by name with a system fallback, and keep the file well-formed XML with every animated element ending visible.',\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : format === 'png'\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      stillPlanLine,\n      form,\n      ...vocab,\n      stillSceneLine,\n      styleLine,\n      'Compose ONE still card at ' + width + 'x' + height + ' (' + a.ASPECT + '), with the whole card complete and legible in the final frame of the composition.',\n      'Entrances may run, but nothing may leave, dim or hide before the end: the artifact is that final frame, so everything the card carries must still be there in it.',\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : [\n      ...preamble,\n      req.CONTENT,\n      '',\n      planLine,\n      form,\n      ...vocab,\n      sceneLine,\n      introLine,\n      ...sceneBlock,\n      styleLine,\n      'Render a ' + width + 'x' + height + ' (' + a.ASPECT + ') composition that runs about ' + seconds + ' seconds.',\n      sampling,\n      ...tail,\n      ...brandBlock,\n    ].join('\\n');\nconst pairedFormat = isDeck ? (a.PAIRED_FORMAT || 'mp4') : '';\nreturn [{ json: Object.assign({}, a, {\n  FORCE: force, SCENES: scenes, STYLE: brand.STYLE,\n  REVIEW_ROUND: Math.max(0, Number(a.REVIEW_ROUND || 0)),\n  FORMAT: format, FPS: rate, WIDTH: width, HEIGHT: height, FRAMES: frames, DURATION_SECONDS: seconds, RATE: rate,\n  SESSION_ID: sessionId,\n  AUTHOR_URL: base ? base + '/v1/chat/completions' : '',\n  ARTIFACT_URL: base ? base + '/artifacts/' + sessionId + '/out.' + format : '',\n  ARTIFACT_KEY: 'visual-studio/' + safe(req.RUN_ID) + '-' + safe(a.ASSET_TYPE) + '.' + format,\n  STORE_URL: utils ? utils + '/mcp' : '',\n  PAIRED_FORMAT: pairedFormat,\n  PAIRED_ARTIFACT_URL: (isDeck && base) ? base + '/artifacts/' + sessionId + '/out.' + pairedFormat : '',\n  PAIRED_ARTIFACT_KEY: isDeck ? 'visual-studio/' + safe(req.RUN_ID) + '-' + safe(a.ASSET_TYPE) + '.' + pairedFormat : '',\n  AUTHOR_BODY: JSON.stringify({ messages: [{ role: 'user', content: brief }], session_id: sessionId, format: format, fps: rate, width: width, height: height, frames: frames, durationSeconds: seconds }),\n}) }];\n"
+        "jsCode": "// Turn the request into the composer's brief and the session request. The brief is\n// the caller's CONTENT, the requested form and style, the type's declared frame, the\n// shared motion rules and any correction or extra direction the caller supplied.\n// Whether a turn authors or edits is the adapter's call, taken from the session\n// directory itself; the brief never claims one, so a named session with no directory\n// is not told to keep a composition that does not exist.\n// A caller that names a session is used as given; a caller that names none gets an\n// id scoped to this run, so a later run cannot overwrite its artifact before it is\n// fetched. Everything here is data-driven, so a type is retuned from the registry\n// without touching the adapter.\nconst a = $input.first().json;\nconst req = $('normalize_input').first().json;\nconst brand = $('brand_tokens').first().json;\nconst rules = String($('visual_rules').first().json.RULES || '').trim();\nconst sceneText = String($('scene_rules').first().json.SCENE || '').trim();\nconst safe = (s) => String(s || '').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 40);\n// A named session is used as given; a blank one is scoped to this run.\nconst sessionId = safe(req.SESSION_ID) || (safe(a.ASSET_TYPE) + '-' + safe(req.RUN_ID)) || 'default';\nconst base = ($env.PI_RENDER_URL || '').replace(/\\/+$/, '');\nconst utils = ($env.MCP_UTILS_URL || '').replace(/\\/+$/, '');\n// A deck is authored as one self-contained HTML file; the same turn renders it to\n// the paired video, so no transcode happens after the turn.\nconst isDeck = String(a.RENDER_MODE || '') === 'deck';\nconst FORMATS = ['mp4', 'gif', 'webp', 'png', 'svg'];\nconst format = isDeck ? 'html' : (FORMATS.includes(a.FORMAT) ? a.FORMAT : 'mp4');\n// The container is the request's, never this node's invention. A review turn's item is\n// asset-shaped and carries the request's declaration (agent_result copies it onto the\n// asset), so a correction turn keeps the container of the turn it corrects. Before this\n// the four silent defaults below fired at once and a tiles_wide request (16:9 / 1280 /\n// 12s / 360) was corrected at 1080x1350 / 3s / 24 frames (measured 2026-10-17, run\n// 13785). A missing declaration is an error naming the field: a plausible default is\n// indistinguishable from the caller's request once the run has produced an artifact.\nconst declared = (field, value) => {\n  const n = Number(value);\n  if (!Number.isFinite(n) || n <= 0) throw new Error('the request declared no ' + field + '; the authoring brief cannot re-declare a container');\n  return n;\n};\nconst aspectMatch = /^([0-9.]+):([0-9.]+)$/.exec(String(a.ASPECT || '').trim());\nif (!aspectMatch || !(Number(aspectMatch[1]) > 0) || !(Number(aspectMatch[2]) > 0)) {\n  throw new Error('the request declared no ASPECT; the authoring brief cannot re-declare a container');\n}\nconst aw = Number(aspectMatch[1]);\nconst ah = Number(aspectMatch[2]);\nconst width = declared('VIEWPORT', a.VIEWPORT);\nconst height = Math.round(width * ah / aw);\n// A type may declare the shape it means -- a diagram type is a diagram -- and that is\n// stronger than the caller's FORCE, because choosing the type is choosing its shape.\n// A type that declares none takes the caller's FORCE; with neither, the composer chooses.\nconst force = String(a.FORM || req.FORCE || 'auto');\n// The form vocabulary is one committed file, fetched like the motion rules and\n// appended to the brief so a forced form arrives with its meaning; the workflow does\n// not restate the definitions.\nconst forms = String($('visual_forms').first().json.FORMS || '').trim();\nconst vocab = forms ? ['Form vocabulary:', forms] : [];\nconst form = force === 'auto'\n  ? 'Choose the form that fits the content best.'\n  : 'Use the ' + force + ' form; do not substitute another.';\nconst scenes = Math.max(0, Math.round(Number(req.SCENES) || 0));\n// One declared scene is the whole clip. A longer sequence opens on a title scene\n// that names the subject, so it is introduced rather than starting cold; the\n// caller's scenes follow it, and the clip carries one more scene than was asked.\nconst sceneLine = scenes > 0\n  ? 'Render exactly ' + scenes + ' scenes, one item per scene, in the order the storyboard sets'\n    + (scenes > 1 ? ', opening on a title scene that names the subject before them (' + (scenes + 1) + ' scenes in all).' : '.')\n  : '';\n// A counted sequence is introduced above. A clip whose content scenes are the composer's\n// own still needs its subject named first: run 14335 opened on a detail, and only a human\n// retry asked for the title. The type declares that it sequences content; a loop does not.\nconst introLine = scenes === 0 && a.INTRO_SCENE === true\n  ? 'Open on a title scene that names the subject - the company, product or technology the post is about - before the content scenes the storyboard sets.'\n  : '';\n// The scene contract is a prompt file, not a count: what a scene is, and where the title\n// sits, is read there. It applies to every branch that carries scenes.\nconst sceneBlock = sceneText ? ['How scenes work:', sceneText] : [];\n// The declared duration is the floor. A caller that names a scene count gives each\n// scene at least the type's declared scene length, so a multi-scene clip is never\n// compressed into the single-scene time.\nconst declaredFrames = Math.max(1, declared('FRAMES', a.FRAMES));\nconst declaredSeconds = Math.max(1, declared('DURATION_SECONDS', a.DURATION_SECONDS));\nconst sceneSeconds = Math.max(0, Number(a.SCENE_SECONDS) || 0);\nconst seconds = Math.max(declaredSeconds, scenes * sceneSeconds);\n// Extending the clip keeps the declared sampling rate instead of speeding it up.\nconst frames = seconds > declaredSeconds ? Math.max(1, Math.round(declaredFrames * seconds / declaredSeconds)) : declaredFrames;\nconst rate = Math.max(0.1, frames / seconds);\nconst planLine = 'Plan first: state a short storyboard with the form, the scenes and the order they play in, then author the composition.';\nconst deckPlanLine = 'Plan first: state a short plan with the arc and the per-slide content, then author the deck to it.';\nconst stillPlanLine = 'Plan first: state the card in one line - the brand lockup, the headline, the supporting line, the feature chips, the interface window and the call to action - then author the composition.';\nconst stillSceneLine = scenes > 0 ? 'The card carries the declared ' + scenes + ' items as that many parts of the same card, in the order given; they are not sequenced over time.' : '';\nconst sampling = ['gif', 'webp'].includes(format)\n  ? 'Animate slowly and deliberately: reveal a few elements in sequence, each held long enough to read, rather than many quick changes. The clip is sampled into a low-frame-rate file, so fast or busy motion is lost.'\n  : 'Animate deliberately: a few clear beats, each held long enough to read, rather than many quick changes.';\nconst styleLine = 'Style: use the brand\\'s ' + brand.STYLE + ' scheme; do not introduce a colour or typeface the brand block below does not define.';\n// Appended last, in this order: the shared motion rules (the framework's craft, one\n// committed copy), a reviewer's correction when one is present, and the caller's\n// extra direction when one is present. Nothing here is parsed; all three are prose\n// the composer reads.\nconst tail = [];\nif (rules) tail.push('Motion rules (apply to every scene):', rules);\nconst human = String(a.HUMAN_FEEDBACK || req.HUMAN_FEEDBACK || '').trim();\nconst feedback = String(a.FEEDBACK || '').trim();\nif (feedback && feedback !== human) tail.push('Correction from a reviewer - fix this in this attempt:', feedback);\nif (req.EXTRA_PROMPT) tail.push('Extra direction from the caller:', req.EXTRA_PROMPT);\n// The person's requirements and the approved plan come first. Buried after the content and the\n// rules they are the block a later turn loses, and the 17587 render lost exactly that.\nconst planText = String(a.PLAN || '').trim();\nconst planPretty = (() => { try { return JSON.stringify(JSON.parse(planText), null, 2); } catch (e) { return planText; } })();\nconst preamble = [\n  ...(human ? ['Feedback from the person - a requirement for this attempt:', human, ''] : []),\n  ...(planPretty ? ['Approved plan (the storyboard the review accepted; write to it):', planPretty, ''] : []),\n  ...(a.PLAN_ERROR ? ['The plan review did not approve this plan:', String(a.PLAN_ERROR), ''] : []),\n];\nconst brandBlock = ['', 'Brand block:', brand.BRAND];\nconst brief = isDeck\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      deckPlanLine,\n      sceneLine,\n      ...sceneBlock,\n      'Author ONE self-contained HTML presentation and write it to `out.html` in this directory: a single file with no external stylesheet, script, font or network request, whose navigation works with no server. Preserve the text\\'s own structure, one idea per slide.',\n      'Then author a HyperFrames composition of that same plan to `index.html` and render it to `out.mp4` in this same directory, at ' + width + 'x' + height + ' (' + a.ASPECT + ') over about ' + seconds + ' seconds, so the slides and their order match the deck.',\n      styleLine,\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : format === 'svg'\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      'Author ONE self-contained animated SVG and write it to `out.svg`. Do not render and do not write index.html.',\n      form,\n      ...vocab,\n      sceneLine,\n      ...sceneBlock,\n      styleLine,\n      'Use a ' + width + 'x' + height + ' (' + a.ASPECT + ') viewBox.',\n      'Animate with CSS @keyframes inside a <style> element, or with SMIL; no external stylesheet, no script, no network. Reveal a few elements in sequence, each held long enough to read.',\n      'Reference the brand typefaces by name with a system fallback, and keep the file well-formed XML with every animated element ending visible.',\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : format === 'png'\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      stillPlanLine,\n      form,\n      ...vocab,\n      stillSceneLine,\n      styleLine,\n      'Compose ONE still card at ' + width + 'x' + height + ' (' + a.ASPECT + '), with the whole card complete and legible in the final frame of the composition.',\n      'Entrances may run, but nothing may leave, dim or hide before the end: the artifact is that final frame, so everything the card carries must still be there in it.',\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : [\n      ...preamble,\n      req.CONTENT,\n      '',\n      planLine,\n      form,\n      ...vocab,\n      sceneLine,\n      introLine,\n      ...sceneBlock,\n      styleLine,\n      'Render a ' + width + 'x' + height + ' (' + a.ASPECT + ') composition that runs about ' + seconds + ' seconds.',\n      sampling,\n      ...tail,\n      ...brandBlock,\n    ].join('\\n');\nconst pairedFormat = isDeck ? (a.PAIRED_FORMAT || 'mp4') : '';\nreturn [{ json: Object.assign({}, a, {\n  FORCE: force, SCENES: scenes, STYLE: brand.STYLE,\n  REVIEW_ROUND: Math.max(0, Number(a.REVIEW_ROUND || 0)),\n  FORMAT: format, FPS: rate, WIDTH: width, HEIGHT: height, FRAMES: frames, DURATION_SECONDS: seconds, RATE: rate,\n  SESSION_ID: sessionId,\n  FORM_OPTIONS: String(a.FORM_OPTIONS || '[]'),\n  FORM_CHOICE: String(a.FORM_CHOICE || ''),\n  PLAN_OPTIONS: String(a.PLAN_OPTIONS || '[]'),\n  PLAN_CHOICE: String(a.PLAN_CHOICE || ''),\n  OPTIONS_FALLBACK: a.OPTIONS_FALLBACK === true,\n  AUTHOR_URL: base ? base + '/v1/chat/completions' : '',\n  ARTIFACT_URL: base ? base + '/artifacts/' + sessionId + '/out.' + format : '',\n  ARTIFACT_KEY: 'visual-studio/' + safe(req.RUN_ID) + '-' + safe(a.ASSET_TYPE) + '.' + format,\n  STORE_URL: utils ? utils + '/mcp' : '',\n  PAIRED_FORMAT: pairedFormat,\n  PAIRED_ARTIFACT_URL: (isDeck && base) ? base + '/artifacts/' + sessionId + '/out.' + pairedFormat : '',\n  PAIRED_ARTIFACT_KEY: isDeck ? 'visual-studio/' + safe(req.RUN_ID) + '-' + safe(a.ASSET_TYPE) + '.' + pairedFormat : '',\n  AUTHOR_BODY: JSON.stringify({ messages: [{ role: 'user', content: brief }], session_id: sessionId, format: format, fps: rate, width: width, height: height, frames: frames, durationSeconds: seconds }),\n}) }];\n"
       }
     },
     {
@@ -4507,7 +5512,7 @@
         192
       ],
       "parameters": {
-        "jsCode": "// The plan turn asks the same session for the storyboard before it authors. The brief is the\n// authoring brief, with the person's feedback already at the top and a previous plan round's\n// findings appended. The container fields ride along because the session validates them; the\n// plan turn ignores them and writes and renders nothing.\nconst a = $input.first().json || {};\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst first = ((body.messages || [])[0] || {}).content;\nif (!first) throw new Error('the plan turn has no authoring brief to plan from');\nconst feedback = String(a.PLAN_FEEDBACK || '').trim();\nconst content = feedback\n  ? first + '\\n\\n---\\n\\nThis plan is a revision. The plan review named these problems; fix them and return the whole plan again:\\n' + feedback\n  : first;\nreturn [{ json: {\n  ...a,\n  PLAN_ROUND: Math.max(0, Number(a.PLAN_ROUND || 0)),\n  PLAN_FEEDBACK: feedback,\n  PLAN_BODY: JSON.stringify({ ...body, task: 'plan', messages: [{ role: 'user', content }] }),\n} }];\n"
+        "jsCode": "// The plan turn asks the same session for the storyboard before it authors. The brief is the\n// authoring brief, with the person's feedback already at the top and a previous plan round's\n// findings appended. The container fields ride along because the session validates them; the\n// plan turn ignores them and writes and renders nothing.\nconst a = $input.first().json || {};\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst first = ((body.messages || [])[0] || {}).content;\nif (!first) throw new Error('the plan turn has no authoring brief to plan from');\nconst feedback = String(a.PLAN_FEEDBACK || '').trim();\n// A fallback from the form stage still carries its chosen form, so the single plan is\n// planned for that form instead of choosing one the authoring turn will then overrule.\nconst chosen = String(a.FORM || '').trim().toLowerCase();\nconst formLine = a.FORM_OPTIONS && chosen\n  ? '\\n\\n---\\n\\nThe form chosen for this visual is `' + chosen + '`. Plan that form; do not substitute another.'\n  : '';\nconst content = (feedback\n  ? first + '\\n\\n---\\n\\nThis plan is a revision. The plan review named these problems; fix them and return the whole plan again:\\n' + feedback\n  : first) + formLine;\nreturn [{ json: {\n  ...a,\n  PLAN_ROUND: Math.max(0, Number(a.PLAN_ROUND || 0)),\n  PLAN_FEEDBACK: feedback,\n  PLAN_BODY: JSON.stringify({ ...body, task: 'plan', messages: [{ role: 'user', content }] }),\n} }];\n"
       }
     },
     {
@@ -4677,6 +5682,537 @@
       ],
       "parameters": {
         "jsCode": "// The next plan turn, in the same session, with the plan critic's findings. The round is\n// incremented so the bound reads the attempt count, not the answer count.\nconst a = $input.first().json || {};\nreturn [{ json: {\n  ...a,\n  PLAN_ROUND: Math.max(0, Number(a.PLAN_ROUND || 0)) + 1,\n  PLAN_FEEDBACK: String(a.PLAN_FEEDBACK || '').trim(),\n} }];\n"
+      }
+    },
+    {
+      "id": "0f863904-b6a2-4153-950c-4f9f56feb6bb",
+      "name": "if_needs_form",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4256,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "needs-form",
+              "leftValue": "={{ Number($json.REVIEW_ROUND || 0) === 0 && $json.PLAN_APPROVED !== true && $json.PLAN_EXHAUSTED !== true && !String($json.FORM || '').trim() && String($json.FORCE || 'auto') === 'auto' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "ef0a664f-ebdb-4b89-a004-1cbcabd5c26b",
+      "name": "build_forms_brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// The form stage asks the same session what kind of visual the content needs, before a\n// plan is written. The brief is the authoring brief plus the vocabulary (a deck brief\n// carries none) and the writer's hint; the writer's answer is not a pin.\nconst a = $input.first().json || {};\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst first = (((body.messages || [])[0] || {}).content);\nif (!first) throw new Error('the form stage has no authoring brief to choose a form from');\nconst forms = String($('visual_forms').first().json.FORMS || '').trim();\nconst suggested = String(a.SUGGESTED_FORM || '').trim().toLowerCase();\nconst scenes = String(a.SUGGESTED_SCENES || '').trim();\nconst hint = [\n  suggested ? 'The post writer suggested the ' + suggested + ' form as a hint, not a decision.' : '',\n  scenes ? 'The post writer suggested ' + scenes + ' scenes as a hint, not a decision.' : '',\n].filter(Boolean);\nconst content = first\n  + (forms && !first.includes(forms) ? '\\n\\nForm vocabulary:\\n' + forms : '')\n  + (hint.length ? '\\n\\n---\\n\\n' + hint.join(' ') : '');\nreturn [{ json: {\n  ...a,\n  FORM_BODY: JSON.stringify({ ...body, task: 'forms', options: 3, messages: [{ role: 'user', content }] }),\n} }];\n"
+      }
+    },
+    {
+      "id": "10f1afc1-386f-4daa-a282-7114bbf9a982",
+      "name": "execute_forms",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 20000,
+      "onError": "continueRegularOutput",
+      "notes": "The form-options turn: the same session, no tools. A failed call is data, because a stage that cannot decide falls back to the single-plan path; see parse_form_choice.",
+      "position": [
+        4704,
+        192
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.AUTHOR_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.FORM_BODY }}",
+        "options": {
+          "timeout": 600000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "2fb0ab9d-ba9d-4eb9-a019-85a955533bd8",
+      "name": "parse_forms",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4928,
+        384
+      ],
+      "parameters": {
+        "jsCode": "// The form options the composer returned, and the critic's request. A rejected option is\n// named in FORM_ERROR; the valid ones still travel, because a stage that fell back is\n// recorded, not turned into a failed run.\nconst a = $('build_forms_brief').last().json || {};\nconst r = $input.first().json || {};\nconst forms = Array.isArray(r.forms) ? r.forms : [];\nconst failure = r.error && (r.error.message || r.error);\nconst error = forms.length ? String(r.error || '') : String(failure || 'the forms turn returned no options');\nconst prompt = String($('download_form_review_prompt').first().json.output || '').trim();\nif (!prompt) throw new Error('the form review prompt is empty; refusing to review the form options');\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst brief = String((((body.messages || [])[0] || {}).content) || '');\nconst human = String(a.HUMAN_FEEDBACK || a.FEEDBACK || '').trim();\nconst suggested = String(a.SUGGESTED_FORM || '').trim().toLowerCase();\nconst optionsText = forms.length ? JSON.stringify(forms, null, 2) : '';\nconst review = [\n  prompt,\n  '',\n  '---',\n  '',\n  'The post text, the source and the rules the visual is for:',\n  brief,\n  ...(human ? ['', '---', '', 'Feedback from the person - a requirement:', human] : []),\n  ...(suggested ? ['', '---', '', 'The post writer suggested this form, as a hint:', suggested] : []),\n  ...(optionsText ? ['', '---', '', \"The composer's form options:\", optionsText] : ['', '---', '', 'The composer returned no parsable form options.']),\n].join('\\n');\nreturn [{ json: {\n  ...a,\n  FORM_OPTIONS: JSON.stringify(forms),\n  FORM_ERROR: error,\n  FORM_REVIEW_BODY: JSON.stringify({ model: 'glm-5.3-flash', messages: [{ role: 'user', content: review }] }),\n} }];\n"
+      }
+    },
+    {
+      "id": "ba543190-1f22-4fbb-91b4-c7a03bb28339",
+      "name": "review_forms",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "onError": "continueRegularOutput",
+      "notes": "The form critic is text only, on the plan critic's gateway and model. A call that errors or answers nothing leaves the first valid option to parse_form_choice.",
+      "position": [
+        5152,
+        384
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://datahub-local-core-data-litellm.data.svc.cluster.local:4000/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.FORM_REVIEW_BODY }}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "LitellmN8nBera01",
+          "name": "LiteLLM account (bearer)"
+        }
+      }
+    },
+    {
+      "id": "2fc65cd3-ffff-40d8-b10d-804ee63c6673",
+      "name": "parse_form_choice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5376,
+        384
+      ],
+      "parameters": {
+        "jsCode": "// The form critic's choice. The option it names wins; an unreadable answer, or an id that\n// names no option, takes the first valid option and marks the stage as a fallback. With no\n// valid option the stage cannot decide, and FORM stays empty so the single-plan path runs.\nconst a = $('parse_forms').last().json || {};\nconst resp = $input.first().json || {};\nconst raw = String((((resp.choices || [])[0] || {}).message || {}).content || '').trim();\nlet answer = null;\nconst start = raw.indexOf('{');\nconst end = raw.lastIndexOf('}');\nif (start !== -1 && end > start) {\n  try { const parsed = JSON.parse(raw.slice(start, end + 1)); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) answer = parsed; } catch (e) { answer = null; }\n}\nconst forms = (() => {\n  try { const parsed = JSON.parse(String(a.FORM_OPTIONS || '[]')); return Array.isArray(parsed) ? parsed : []; } catch (e) { return []; }\n})();\nconst choice = answer ? String(answer.choice || '').trim() : '';\nconst named = forms.find((option) => option && option.id === choice) || null;\nconst chosen = named || forms[0] || null;\n// No option at all is also a fallback: the single-plan path runs and the asset records it.\nconst fallback = !named;\nreturn [{ json: {\n  ...a,\n  FORM_OPTIONS: JSON.stringify(forms),\n  FORM_CHOICE: chosen ? String(chosen.id) : '',\n  FORM: chosen ? String(chosen.form) : '',\n  OPTIONS_FALLBACK: a.OPTIONS_FALLBACK === true || fallback,\n  NEEDS_REVIEW: a.NEEDS_REVIEW === true || fallback,\n  FORM_ERROR: forms.length\n    ? String(a.FORM_ERROR || '')\n    : (String(a.FORM_ERROR || '') || 'the form stage returned no valid option'),\n} }];\n"
+      }
+    },
+    {
+      "id": "a01ee9d6-bdba-40fc-8b3e-70464b4e42bd",
+      "name": "if_form_options",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5600,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "form-options-found",
+              "leftValue": "={{ String($json.FORM || '') !== '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "35420138-c573-441a-a214-ffabfc3389ff",
+      "name": "download_form_review_prompt",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2912,
+        192
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "qUfjfWLGEjV96ljf",
+          "mode": "list",
+          "cachedResultName": "DownloadTemplate"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "template_name": "prompts/visual_review_forms.md",
+            "template_vars": "={{ {} }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "template_name",
+              "displayName": "template_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "template_vars",
+              "displayName": "template_vars",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "65c386b5-bfde-4ce2-87bf-36525d8b264b",
+      "name": "notify_form_options",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7936,
+        576
+      ],
+      "parameters": {
+        "jsCode": "// The human step: the forms the composer proposed, the critic's recommendation, and the\n// card's text. The pick arrives from the Slack form (one Respond button); unanswered, the\n// recommendation runs.\nconst VOCAB = ['diagram', 'story', 'data', 'poster', 'code', 'chart', 'timeline', 'quote', 'ui', 'manga', 'retro', 'launch', 'tiles', 'sketch'];\nconst a = $input.first().json || {};\nconst options = (() => {\n  try { const p = JSON.parse(String(a.FORM_OPTIONS || '[]')); return Array.isArray(p) ? p : []; } catch (e) { return []; }\n})();\nconst pick = String(a.FORM_CHOICE || '');\nconst ordered = [options.find((o) => String(o.id || '') === pick), ...options.filter((o) => String(o.id || '') !== pick)]\n  .filter(Boolean);\nconst labels = [];\nfor (const o of ordered) {\n  const form = String(o.form || '').toLowerCase();\n  if (VOCAB.includes(form) && !labels.some((l) => l.split(' ')[0] === form)) {\n    labels.push(form + (String(o.id || '') === pick ? ' (recommended)' : ''));\n  }\n}\nfor (const form of VOCAB) {\n  if (labels.length >= 3) break;\n  if (!labels.some((l) => l.split(' ')[0] === form)) labels.push(form);\n}\nconst shown = ordered.map((o, i) => (i + 1) + '. ' + String(o.form || '?')\n  + (String(o.id || '') === pick ? ' (recommended)' : '')\n  + ' - ' + String(o.why || '').trim());\nreturn [{ json: {\n  ...a,\n  FORM_CHOICES: labels.slice(0, 3),\n  FORM_MESSAGE: [\n    'Visual form check - the shape before the storyboard.',\n    '',\n    ...shown,\n    '',\n    'Pick one in the form. No pick within 6 hours: ' + (String(a.FORM || '') || 'the recommendation') + ' runs.',\n  ].join('\\n'),\n} }];\n"
+      }
+    },
+    {
+      "id": "61b3da3d-4e96-40f7-855f-505319433d07",
+      "name": "parse_form_submission",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8512,
+        576
+      ],
+      "parameters": {
+        "jsCode": "// The picked form, or the recommendation when the card timed out. A submission arrives as\n// { data: { \"<field label>\": \"<option>\" } }; a timeout passes the input item through with\n// no data, so the options' own text cannot be mistaken for a pick.\nconst VOCAB = ['diagram', 'story', 'data', 'poster', 'code', 'chart', 'timeline', 'quote', 'ui', 'manga', 'retro', 'launch', 'tiles', 'sketch'];\nconst prev = $('parse_form_choice').last().json || {};\nconst f = $('pick_form').last().json || {};\nconst submitted = f.data && typeof f.data === 'object' && !Array.isArray(f.data) ? f.data : null;\nconst words = submitted ? JSON.stringify(submitted).toLowerCase().split(/[^a-z]+/) : [];\nconst picked = words.length ? (VOCAB.find((form) => words.includes(form)) || '') : '';\nconst chosen = picked || String(prev.FORM || '').toLowerCase();\nreturn [{ json: {\n  ...prev,\n  FORM: VOCAB.includes(chosen) ? chosen : '',\n  HUMAN_FORM: picked,\n  FORM_TIMEOUT: !picked,\n} }];\n"
+      }
+    },
+    {
+      "id": "446b84f8-b0ce-4378-858b-9692bc6ffda1",
+      "name": "build_plans_brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5824,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// The plan-options turn: the chosen form, the same authoring brief, and the person's\n// requirements. The options are storyboards the critic ranks; none is rendered yet.\nconst a = $input.first().json || {};\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst first = (((body.messages || [])[0] || {}).content);\nif (!first) throw new Error('the plan-options stage has no authoring brief to plan from');\n// A type-declared form and a pinned FORCE are both fixed, so both buy storyboards;\n// the form stage has already put its choice on FORM when it ran.\nconst force = String(a.FORCE || 'auto').trim();\nconst form = String(a.FORM || (force !== 'auto' ? force : '')).trim().toLowerCase();\nconst content = first\n  + (form ? '\\n\\n---\\n\\nThe form chosen for this visual is `' + form + '`. Every option plans that form; do not substitute another.' : '');\nreturn [{ json: {\n  ...a,\n  PLANS_BODY: JSON.stringify({ ...body, task: 'plans', form, options: 3, messages: [{ role: 'user', content }] }),\n} }];\n"
+      }
+    },
+    {
+      "id": "af513189-be0d-4b1e-82e3-465467b7bfb0",
+      "name": "execute_plans",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 20000,
+      "onError": "continueRegularOutput",
+      "notes": "The plan-options turn: the same session, no tools. A failed call is data, because a stage that cannot decide falls back to the single-plan path; see parse_plan_choice.",
+      "position": [
+        6048,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.AUTHOR_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.PLANS_BODY }}",
+        "options": {
+          "timeout": 600000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "68ba717f-e8bd-4bc5-9062-fa372e74f280",
+      "name": "parse_plans",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6272,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// The storyboard options the composer returned, and the critic's request. Each option was\n// already validated by the adapter; a rejected one is named in PLANS_ERROR and the valid\n// ones still travel.\nconst a = $('build_plans_brief').last().json || {};\nconst r = $input.first().json || {};\nconst plans = Array.isArray(r.plans) ? r.plans : [];\nconst failure = r.error && (r.error.message || r.error);\nconst error = plans.length ? String(r.error || '') : String(failure || 'the plans turn returned no options');\nconst prompt = String($('download_plan_options_review_prompt').first().json.output || '').trim();\nif (!prompt) throw new Error('the plan-options review prompt is empty; refusing to review the plans');\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst brief = String((((body.messages || [])[0] || {}).content) || '');\nconst human = String(a.HUMAN_FEEDBACK || a.FEEDBACK || '').trim();\nconst form = String(a.FORM || '').trim().toLowerCase();\nconst optionsText = plans.length ? JSON.stringify(plans, null, 2) : '';\nconst review = [\n  prompt,\n  '',\n  '---',\n  '',\n  'The post text, the source and the rules the visual is for:',\n  brief,\n  ...(human ? ['', '---', '', 'Feedback from the person - a requirement:', human] : []),\n  ...(form ? ['', '---', '', 'The form chosen for this visual:', form] : []),\n  ...(optionsText ? ['', '---', '', \"The composer's storyboard options:\", optionsText] : ['', '---', '', 'The composer returned no parsable storyboard options.']),\n].join('\\n');\nreturn [{ json: {\n  ...a,\n  PLAN_OPTIONS: JSON.stringify(plans),\n  PLANS_ERROR: error,\n  PLANS_REVIEW_BODY: JSON.stringify({ model: 'glm-5.3-flash', messages: [{ role: 'user', content: review }] }),\n} }];\n"
+      }
+    },
+    {
+      "id": "9541bd30-ea50-485a-b9c9-adbcde4b5782",
+      "name": "review_plans",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "onError": "continueRegularOutput",
+      "notes": "The plan-options critic is text only, on the plan critic's gateway and model. A call that errors or answers nothing leaves the first valid option to parse_plan_choice.",
+      "position": [
+        6496,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://datahub-local-core-data-litellm.data.svc.cluster.local:4000/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.PLANS_REVIEW_BODY }}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "LitellmN8nBera01",
+          "name": "LiteLLM account (bearer)"
+        }
+      }
+    },
+    {
+      "id": "cc8fc8a7-dabd-4c9b-927a-aae792c7b3ee",
+      "name": "parse_plan_choice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// The plan critic's choice. A valid id is approved for authoring without the single-plan\n// retry; an unreadable answer takes the first valid option and marks the fallback. With no\n// valid option, PLAN_APPROVED stays false and the single-plan gate runs instead.\nconst a = $('parse_plans').last().json || {};\nconst resp = $input.first().json || {};\nconst raw = String((((resp.choices || [])[0] || {}).message || {}).content || '').trim();\nlet answer = null;\nconst start = raw.indexOf('{');\nconst end = raw.lastIndexOf('}');\nif (start !== -1 && end > start) {\n  try { const parsed = JSON.parse(raw.slice(start, end + 1)); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) answer = parsed; } catch (e) { answer = null; }\n}\nconst plans = (() => {\n  try { const parsed = JSON.parse(String(a.PLAN_OPTIONS || '[]')); return Array.isArray(parsed) ? parsed : []; } catch (e) { return []; }\n})();\nconst choice = answer ? String(answer.choice || '').trim() : '';\nconst named = plans.find((option) => option && option.id === choice) || null;\nconst chosen = named || plans[0] || null;\nconst plan = chosen && chosen.plan && typeof chosen.plan === 'object' ? chosen.plan : null;\n// No option at all is also a fallback: the single-plan path runs and the asset records it.\nconst fallback = !named;\nreturn [{ json: {\n  ...a,\n  PLAN_OPTIONS: JSON.stringify(plans),\n  PLAN_CHOICE: chosen ? String(chosen.id) : '',\n  PLAN: plan ? JSON.stringify(plan) : '',\n  PLAN_APPROVED: Boolean(plan),\n  PLAN_VERDICT: plan ? 'options' : 'unread',\n  PLAN_ERROR: plan ? '' : (String(a.PLANS_ERROR || '') || 'the plan-options stage returned no valid plan'),\n  FORM: plan ? String(plan.form || a.FORM || '') : String(a.FORM || ''),\n  OPTIONS_FALLBACK: a.OPTIONS_FALLBACK === true || fallback,\n  NEEDS_REVIEW: a.NEEDS_REVIEW === true || fallback,\n  PLAN_RETRY: false,\n  PLAN_EXHAUSTED: false,\n} }];\n"
+      }
+    },
+    {
+      "id": "3c51cf59-fbec-43b7-9144-3aaafbcf5065",
+      "name": "if_plan_options",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6944,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "plan-options-found",
+              "leftValue": "={{ $json.PLAN_APPROVED === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "dc6dfc0e-6e6d-4d90-b712-cc4c3bd26e3b",
+      "name": "if_plan_options_start",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4480,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "plan-options-start",
+              "leftValue": "={{ Number($json.REVIEW_ROUND || 0) === 0 && $json.PLAN_APPROVED !== true && $json.PLAN_EXHAUSTED !== true && (String($json.FORM || '').trim() !== '' || String($json.FORCE || 'auto') !== 'auto') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "6c33bfac-ada0-4e96-bfef-a826bb3dc346",
+      "name": "download_plan_options_review_prompt",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3136,
+        192
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "qUfjfWLGEjV96ljf",
+          "mode": "list",
+          "cachedResultName": "DownloadTemplate"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "template_name": "prompts/visual_review_plans.md",
+            "template_vars": "={{ {} }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "template_name",
+              "displayName": "template_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "template_vars",
+              "displayName": "template_vars",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "916c68b0-7e3d-4915-be92-08dc266ded45",
+      "name": "pick_form",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        8128,
+        576
+      ],
+      "parameters": {
+        "operation": "sendAndWait",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C08RQNXQV3P",
+          "mode": "list",
+          "cachedResultName": "workflows"
+        },
+        "message": "={{ $json.FORM_MESSAGE }}",
+        "responseType": "customForm",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Form",
+              "fieldType": "radio",
+              "requiredField": true,
+              "defaultValue": "={{ $('notify_form_options').first().json.FORM_CHOICES[0] }}",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "={{ $('notify_form_options').first().json.FORM_CHOICES[0] }}"
+                  },
+                  {
+                    "option": "={{ $('notify_form_options').first().json.FORM_CHOICES[1] }}"
+                  },
+                  {
+                    "option": "={{ $('notify_form_options').first().json.FORM_CHOICES[2] }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "messageButtonLabel": "Pick the form",
+          "responseFormTitle": "Visual form - pick the shape",
+          "appendAttribution": true,
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 6,
+              "resumeUnit": "hours"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "DszMmPE7WwOjHQjz",
+          "name": "Slack account"
+        }
       }
     }
   ],

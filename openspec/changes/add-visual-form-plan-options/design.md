@@ -34,16 +34,26 @@ The studio gains two text-only stages before authoring:
 Both stages are one composer call and one critic call. The options travel on the asset so
 the choice can be read back without the execution record.
 
-### D2 — A critic picks; the human still approves the media
+### D2 — A critic recommends; the human picks the form (amended 2026-11-30)
 
-The form critic and the plan critic are text-only calls to the same gateway model as the
-existing plan critic. They return `{"choice": "<id>", "why": "..."}`. No Slack card is added:
-the existing media approval remains the human decision, and the chosen form, plan and
-options are in the asset's record so the approval message can name them.
+The form critic ranks the composer's 2–3 candidates and names one as the recommendation.
+The recommendation is not final: the run sends a Slack message naming the options and opens
+the wait node's form (`$execution.resumeFormUrl` — the only URL that carries the wait's
+signature), and pauses there for up to six hours. A pick wins; no pick, or an unattended
+lane, falls through to the recommendation, so the workflow never blocks forever. The plan
+receives the chosen form.
 
-*Rejected:* a Slack card per stage. It would add two waits to a lane whose active part
-already runs 14 minutes, and the human's leverage is better spent on the final asset than
-on two intermediate rankings.
+The plan critic still picks the storyboard; only the form decision was moved to the human.
+
+*Rejected (original):* a critic-only pick — "the human's leverage is better spent on the
+final asset". Execution 18165 overturned it: the writer pinned `data`, the plan critic
+approved a plan that recited the article's figures, and the owner rejected the finished
+video ("visually right, content not what I want"). The form is upstream of everything that
+follows, so it is the one place a click changes the outcome cheaply.
+
+*Rejected:* custom Slack buttons. They need a Slack Trigger and app interactivity wiring
+this credential does not carry; the wait node's form is native, has a deadline, and needs no
+Slack app change.
 
 ### D3 — The type's form and a human row pin skip the form stage
 

@@ -107,19 +107,25 @@ definition in its own logic: the brief carries the committed vocabulary.
 
 For an agent-authored type that declares no form, and when the caller does not pin a form,
 the studio SHALL ask the composer for two or three candidate forms from `visual_forms.md`
-before it asks for a storyboard. Each option SHALL carry an id, the form id, one line on
-why the content needs that shape, and one line on the composition. A text critic SHALL
-rank the options and name one as the recommendation. The run SHALL post a Slack card
-naming the options with the recommendation selected as the default, and SHALL wait up to
-six hours for a person to pick; a submitted pick SHALL win, and with no pick the
-recommendation SHALL be used, so an unattended lane never blocks. The chosen form, the
-options, whether a person picked and whether the choice fell back SHALL be recorded on
-the asset.
+before it asks for a storyboard. Each option SHALL carry an id, the form id, a `focus`
+naming the section, feature or measurement from the article source to show, one line on why
+that focus needs that shape, and one line on the composition. A text critic SHALL rank the
+options and name one as the recommendation. The run SHALL post a Slack card naming the
+options and their focuses with the recommendation selected as the default, and SHALL wait
+up to six hours for a person to pick; a submitted pick SHALL win, and with no pick the
+recommendation SHALL be used, so an unattended lane never blocks. The chosen form, focus,
+options, whether a person picked and whether the choice fell back SHALL be recorded on the
+asset.
 
 #### Scenario: An announcement with features
 - **WHEN** the post announces a service's general availability and lists its features, and the type declares no form
 - **THEN** the form options include the shapes that can carry an announcement and its feature set, and the critic recommends the one that does
 - **AND** the plan stage receives the chosen form
+
+#### Scenario: The options differ in what they show
+- **WHEN** the article carries a capability section and a benchmark section, and the post announces the release
+- **THEN** the form options name different parts of the source to show, not three shapes of one part
+- **AND** the chosen focus is carried to the plan stage
 
 #### Scenario: A person picks the form
 - **WHEN** the Slack card offers two or three forms and a person picks one
@@ -139,6 +145,19 @@ the asset.
 - **WHEN** the composer returns no valid option
 - **THEN** the single-plan path runs
 - **AND** the asset records the fallback and the approval names it
+
+### Requirement: The article source reaches the studio
+
+The post lane SHALL pass the article's markdown to the studio as `SOURCE` beside the post
+text, and the studio SHALL carry it in the brief the form, plan and authoring turns read.
+The form options SHALL draw their focuses from it; the plan stage SHALL write to the chosen
+focus. A visual whose brief carries only the post cannot show a section the post
+summarizes.
+
+#### Scenario: A section the post summarizes
+- **WHEN** the post announces a release and summarizes the article's capability section
+- **THEN** the studio's brief carries the article markdown as `SOURCE`
+- **AND** the form options can name that capability section as a focus
 
 ### Requirement: The plan is selected from options
 

@@ -75,6 +75,18 @@ its bound SHALL take the still fallback, so an unanswered failure MUST NOT hold 
 
 ## ADDED Requirements
 
+### Requirement: The visual brief carries the article source
+
+When an animated post is approved for media, the post lane SHALL pass the article markdown
+from `download_content` to Visual Studio as `SOURCE`, beside the post text. The studio
+SHALL use it to offer what-to-show focuses; a brief carrying only the post is not enough to
+show a section the post summarizes.
+
+#### Scenario: The source is passed
+- **WHEN** an animated post is approved for media
+- **THEN** the studio receives the article markdown as `SOURCE`
+- **AND** the form options can choose a section from it
+
 ### Requirement: The writer's form is a hint, not the decision
 
 The post writer's form answer SHALL be passed to the visual studio as a suggestion. It

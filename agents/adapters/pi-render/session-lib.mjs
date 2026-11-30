@@ -292,6 +292,10 @@ export function parseFormOptions(answer) {
       rejected.push(`${label} names form "${option.form ?? ""}", which is not in the form vocabulary`);
       continue;
     }
+    if (blank(option.focus)) {
+      rejected.push(`${label} carries no focus`);
+      continue;
+    }
     if (blank(option.why)) {
       rejected.push(`${label} carries no why`);
       continue;
@@ -306,7 +310,7 @@ export function parseFormOptions(answer) {
       continue;
     }
     ids.add(id);
-    forms.push({ id, form, why: String(option.why).trim(), sketch: String(option.sketch).trim() });
+    forms.push({ id, form, focus: String(option.focus).trim(), why: String(option.why).trim(), sketch: String(option.sketch).trim() });
   }
   const error = forms.length
     ? (rejected.length ? `rejected ${rejected.join("; ")}` : "")
@@ -376,8 +380,8 @@ export function formOptionsInstruction({ format, count = 3 } = {}) {
     `Propose the forms the ${safeFormat(format)} visual could take, before any storyboard is planned.`,
     "This is a form-options turn: write no file, run no render, and call no tool.",
     "Answer with one JSON object and nothing else - no prose around it and no code fence.",
-    `Return up to ${n} options, each {"id","form","why","sketch"}: the id is short and unique, the form is one id from the form vocabulary, why is one line on why this content needs that shape, and sketch is one line on the composition.`,
-    "The options must differ in composition, not in wording.",
+    `Return up to ${n} options, each {"id","form","focus","why","sketch"}: the id is short and unique, the form is one id from the form vocabulary, focus is one line naming what to show from the source in the source's own words, why is one line on why this focus needs that shape, and sketch is one line on the composition.`,
+    "The options must differ in what they show from the source, and in composition when the focus allows.",
   ].join(" ");
 }
 
@@ -392,7 +396,8 @@ export function planOptionsInstruction({ format, form = "", count = 3 } = {}) {
     "Answer with one JSON object and nothing else - no prose around it and no code fence.",
     `Return up to ${n} options, each {"id","plan"}, where plan carries the fields the plan method defines: form, subject, question, scenes, close and arc.`,
     chosen ? `Every option uses the ${chosen} form.` : "Choose the form from the brief for each option.",
-    "The options are different storyboards of the same subject, not paraphrases of one.",
+    "The brief names the chosen focus; every option shows that focus and does not substitute another section.",
+    "The options are different storyboards of the same focus, not paraphrases of one.",
   ].join(" ");
 }
 

@@ -62,8 +62,8 @@ if (prompt.includes("FAIL_PROBE")) {
 if (noTools) {
   if (prompt.includes("form-options turn")) {
     process.stdout.write(JSON.stringify({ options: [
-      { id: "launch", form: "launch", why: "the post announces a release", sketch: "a badge and three chips" },
-      { id: "sequence", form: "story", why: "the loop is a sequence", sketch: "three beats, one per phase" },
+      { id: "launch", form: "launch", focus: "the release and its three capabilities", why: "the post announces a release", sketch: "a badge and three chips" },
+      { id: "sequence", form: "story", focus: "the migration loop, one beat per phase", why: "the loop is a sequence", sketch: "three beats, one per phase" },
     ] }));
   } else if (prompt.includes("plan-options turn")) {
     process.stdout.write(JSON.stringify({ options: [

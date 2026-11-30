@@ -8,23 +8,27 @@ Each option carries an `id`, a `form` from the vocabulary, a `why` and a `sketch
 
 Read `Feedback from the person` first. Every requirement it makes is a hard constraint. A shape that cannot carry one is not the choice, whatever style rule it cites.
 
-### 1. Does the shape carry what the post announces?
+### 1. The focus
+
+The brief carries the article source beside the post. Does the option's `focus` name a part of that source — a section, feature, measurement or example — and does that part carry what the post announces? A focus the source does not carry, or one that drops the post's announcement, is not the choice. Rank the content drafts before their shapes.
+
+### 2. Does the shape carry the focus and what the post announces?
 
 Name the one thing the post announces and the things that make it worth reading: the release and its features, the mechanism and its trade-off, the measurement and its condition. The chosen shape carries that whole set.
 
 An announcement with a general-availability claim, several sources, a loop and a measured gain is not one claim: a single `poster` that leaves out the features, the loop or the measurement is not the choice. A one-line reaction with one number is not a sequence: a multi-scene `story` that pads one idea is not the choice.
 
-### 2. The composition
+### 3. The composition
 
 - The sketch must be able to hold the argument's beats without crowding one scene or splitting one idea across two.
 - A sequence, a mechanism or a failure over time needs scenes. A structure needs labelled nodes and connections. A measured comparison needs axes or a scale. A whole-argument page may be one `poster`, with its mechanism, figures, risk and Source on it.
 - The shape states relationships the content states. A shape that implies cause, hierarchy or a trend the post does not claim is not the choice.
 
-### 3. Fidelity
+### 4. Fidelity
 
 Every claim, role and figure the sketch implies traces to the content. A shape that needs a fact the content does not carry is not the choice.
 
-### 4. The hint
+### 5. The hint
 
 A form the post writer suggested is one signal, not the decision. Choose it only when it is the shape the content needs; say why the others fit less.
 

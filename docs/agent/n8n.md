@@ -676,6 +676,15 @@ A wait-node form link was tried first and dropped: its URL is only usable as
 `$execution.resumeFormUrl` (a hand-built `/form-waiting/<id>` renders "invalid token"), and
 the owner asked for the button the retry lanes already provide.
 
+**The options say what to show.** The post lane passes the article markdown from
+`download_content` as `SOURCE` beside the post text. Each form option carries a `focus`
+naming a section, feature or measurement from that source in its own words; the options
+differ in what they show, not only in shape. The card lists each option's focus and why,
+and the chosen focus rides as `CONTENT_FOCUS` to the plan stage, which writes every
+storyboard to it; the approval names it. The last Genie render (18389) is the evidence: it
+told the post's bottleneck argument because the studio had never seen the article's "Your
+entire migration in one place" section.
+
 The chosen form then buys storyboards: `build_plans_brief` asks for `task: "plans"` with
 that `form`, and the composer returns two or three options, each `{id, plan}` using the
 existing plan schema. Each option is validated through `parsePlan`, and one that plans
@@ -829,8 +838,9 @@ re-sync with `BRAND_REPO=... python agents/n8n/scripts/extract_brand.py`, which 
 byte-identical no-op when the site is unchanged.
 
 **Three triggers, one contract.** An `executeWorkflowTrigger` (sub-workflow call),
-`POST /webhook/visual-studio`, and a form all take `CONTENT` (required), `ASSET_TYPES`
-(comma-separated; blank means the registry's `default_types`; over
+`POST /webhook/visual-studio`, and a form all take `CONTENT` (required), `SOURCE`
+(optional article markdown; the post lane passes it so the form options can choose what to
+show), `ASSET_TYPES` (comma-separated; blank means the registry's `default_types`; over
 `max_types_per_request` is reported as skipped, never silently dropped), `FEEDBACK`,
 `FORCE`, `SCENES` (an optional scene count; blank leaves the count to the composer's own
 storyboard), `EXTRA_PROMPT` (optional free text appended to the brief after the

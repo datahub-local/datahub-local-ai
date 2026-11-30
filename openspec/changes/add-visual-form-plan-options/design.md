@@ -93,6 +93,22 @@ overloading it made the approval report an unreviewed render when the review had
 This mirrors `parse_verdict`'s unread-answer rule: a stage that could not decide is not
 reported as a clean decision.
 
+### D11 — The form options say what to show, not just the shape (2026-11-30)
+
+The studio now receives the article markdown as `SOURCE`, passed by the post lane from
+`download_content`, beside the post text. Each form option carries a `focus`: one line
+naming the section, feature or measurement from the source to show, in the source's own
+words. The options differ in what they show, and the shape follows the focus. The card
+lists each option's focus and why. The chosen focus is carried as `CONTENT_FOCUS` to the
+plan stage, which writes every storyboard to it; the plan critic checks the plan shows that
+focus. The approval names it.
+
+The last Genie render is the evidence. Row 49's 18389 video told the post's "bottleneck moves
+to validation" argument, while the owner wanted the article's "Your entire migration in one
+place" section and its capabilities. The studio never saw the article, so the form options
+could not offer that section. The source passthrough is the fix; the focus makes the choice
+explicit, and the human picks both the content and the shape on one card.
+
 ### D6 — The article text is untouched; its visuals get the plan options
 
 The article outline already offers three shapes with section lists. It is unchanged. The

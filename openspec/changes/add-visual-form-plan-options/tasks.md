@@ -143,3 +143,37 @@
       seat, after the form critic recommended `data` for a post whose numbers are evidence.
 - [x] 6.6 Applied live 2026-11-30 (VS `17459945…`, sharing `5a4c3c9f…`); `18310` resumed
       from a submitted form and rendered.
+
+## 7. What to show (2026-11-30)
+
+The last Genie video (18389) told the post's "bottleneck to validation" argument, while the
+owner wanted the article's "Your entire migration in one place" section. The studio never
+received the article, so the form options could not offer that section. This group adds the
+article source and a content focus to every form option.
+
+- [x] 7.1 Adapter: `forms.md` adds the `focus` field and the source rule; `plans.md` writes
+      every storyboard to the chosen focus; `parseFormOptions` requires a non-empty `focus`
+      and carries it; the instructions say the options differ in what they show. Tests
+      updated; 101/101 pass (2 skipped).
+- [x] 7.2 Visual Studio graph: `normalize_input` accepts `SOURCE`; `build_author_brief`
+      carries the source block in the brief and on the item; `parse_form_choice` carries
+      `CONTENT_FOCUS`; `notify_form_options` labels each radio with `form — focus` and lists
+      the focuses; `parse_form_submission` matches the focus and carries it; `build_plans_brief`
+      and `parse_plans` write/review the chosen focus; `agent_result` records
+      `CONTENT_FOCUS`. Both copies, `node --check` and a stub harness green.
+- [x] 7.3 Post lane: `execute_visual_studio` passes `SOURCE` from
+      `download_content.contentMkdown` (falling back to `textContent`); `check_animation_result`
+      returns `CONTENT_FOCUS`; the media approval names it. Both copies.
+- [x] 7.4 Critic prompts: `visual_review_forms.md` ranks the content drafts before their
+      shapes and rejects a focus the source does not carry; `visual_review_plans.md` rejects
+      a plan that shows another section.
+- [x] 7.5 Proposal, design D11, spec deltas and `docs/agent/n8n.md` carry the source and
+      focus rules; `openspec validate --strict` green.
+- [x] 7.6 Applied the two graphs live 2026-11-30 (VS `4605e241…`, sharing `9f96c7b2…`),
+      both active; re-read live against the export and every parameter matches. The graph is
+      backward-compatible: until the pi-render image carries 7.7, the form options arrive
+      without a focus and the card degrades to the old form-only labels.
+- [ ] 7.7 Rebuild and pin `pi-render`, roll the pod, then live-run row 49 (or the Genie
+      content) and confirm the form card lists article focuses including "Your entire
+      migration in one place", and the chosen focus reaches the plan and the video.
+      `[UNVERIFIED] live`

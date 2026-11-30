@@ -30,6 +30,12 @@ storyboard is the first thing the composer thought of.
   2–3 structured storyboards (the existing plan schema, one option per entry). A text critic
   ranks them and picks one; the chosen plan is the one the authoring turn renders. The
   options and the choice are recorded on the asset.
+- **The form options say what to show.** The post lane passes the article markdown as
+  `SOURCE` beside the post; each form option carries a `focus` naming the section, feature
+  or measurement from the source to show. The card lists each option's focus, and the chosen
+  focus is carried to the plan stage, which writes every storyboard to it. The last Genie
+  video is the evidence: it told the post's "bottleneck" argument when the owner wanted
+  "Your entire migration in one place" and its capabilities, which the studio never saw.
 - **The post writer's form becomes a hint, not the decider.** `VISUAL_FORM` from the writer
   is passed to the studio as `SUGGESTED_FORM`; the studio's form stage owns the decision. A
   human edit of the row still pins the form and skips the stage.
@@ -45,11 +51,13 @@ storyboard is the first thing the composer thought of.
 
 ### Modified Capabilities
 
-- `visual-studio`: the form is selected from options before the plan; a text critic
-  recommends the form and a person picks it; the plan is selected from options; the
-  options, choices and fallback are recorded on the asset.
-- `linkedin-post-publishing`: the writer's form answer is a hint; the studio owns the form
-  decision; a row pin still wins; an animated post requests the 30-second video type.
+- `visual-studio`: the form is selected from options before the plan; each option carries a
+  content focus drawn from the article source; a text critic recommends the form and a
+  person picks it; the plan is selected from options; the options, choices and fallback are
+  recorded on the asset.
+- `linkedin-post-publishing`: the visual brief carries the article markdown as `SOURCE`; the
+  writer's form answer is a hint; the studio owns the form decision; a row pin still wins;
+  an animated post requests the 30-second video type.
 
 ## Non-goals
 

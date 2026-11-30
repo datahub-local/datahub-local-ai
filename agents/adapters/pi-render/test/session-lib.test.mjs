@@ -1018,8 +1018,8 @@ test("the plan instruction forbids authoring and asks for one idea per scene", (
 // cannot decide has a first option to fall back to rather than a failed run.
 
 const FORM_OPTIONS = [
-  { id: "launch", form: "launch", why: "the post announces a GA and its features", sketch: "a badge, a headline and three chips" },
-  { id: "sequence", form: "story", why: "the migration loop is a sequence", sketch: "three beats, one per phase" },
+  { id: "launch", form: "launch", focus: "the GA and the three capabilities from the launch section", why: "the post announces a GA and its features", sketch: "a badge, a headline and three chips" },
+  { id: "sequence", form: "story", focus: "the migration loop, one beat per phase", why: "the migration loop is a sequence", sketch: "three beats, one per phase" },
 ];
 
 test("form options are read from a clean JSON object", () => {
@@ -1050,7 +1050,10 @@ test("an unreadable form answer is an error, not a throw", () => {
   }
 });
 
-test("a form option missing its why or sketch is rejected", () => {
+test("a form option missing its focus, why or sketch is rejected", () => {
+  const focus = parseFormOptions(JSON.stringify({ options: [{ ...FORM_OPTIONS[0], focus: " " }] }));
+  assert.deepEqual(focus.forms, []);
+  assert.match(focus.error, /focus/);
   const missing = parseFormOptions(JSON.stringify({ options: [{ ...FORM_OPTIONS[0], why: " " }] }));
   assert.deepEqual(missing.forms, []);
   assert.match(missing.error, /why/);
@@ -1093,6 +1096,7 @@ test("the form-options and plan-options instructions name the stage and the coun
   const forms = formOptionsInstruction({ format: "mp4", count: 2 });
   assert.match(forms, /form-options turn/i);
   assert.match(forms, /up to 2 options/);
+  assert.match(forms, /focus/);
   assert.match(forms, /no tool/i);
   assert.match(forms, /one JSON object/i);
   assert.match(forms, /mp4/);

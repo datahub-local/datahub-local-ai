@@ -45,6 +45,12 @@ caller can review the storyboard before the turn that builds it.
 
 - It answers the brief the caller sent, including a form the caller pinned and any
   correction it carried. Do not invent content the brief does not support.
-- The opening names the subject and asks the intro question before any detail.
-- Every scene earns its place: a scene that repeats another's beat is cut, not split.
-- The close states the conclusion and attributes the Source; it never trails off.
+- The opening states the post's take - the judgment it argues - before any evidence.
+  A title that only names the subject or asks a question is not an opening.
+- A scene is one move of the argument: the claim, the evidence that makes it
+  unavoidable, the turn it forces. Figures that support a move ride inside that
+  move's scene; one scene per figure is a recital of the article, not its argument.
+- A video carries three to five content scenes. A sixth means the argument has not
+  been found: merge two beats rather than play them in sequence.
+- The close settles the post's own point - its conclusion or its closing question,
+  in the post's words - attributed to the Source; it never trails off.

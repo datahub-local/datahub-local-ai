@@ -625,8 +625,13 @@ rather than the wrong turn's frame, and never fails the asset.
 
 **Authoring is a plan turn, then one composer turn.** For an agent type the workflow first
 asks the same `pi-render` session for a **plan** (`task: "plan"`, no tools, nothing
-written): form, subject, the intro question, one beat per scene with its line, device,
-motion and transition, the close (conclusion and Source) and the arc. A text critic,
+written): form, subject, the take the opening states, one move of the argument per scene
+with its line, device, motion and transition, the close (the post's own point and Source)
+and the arc. A scene per figure is a recital of the article, not its argument — since
+2026-11-30 the plan carries three to five content scenes and the figures ride in the scene
+whose claim they prove; the form picker (`prompts/visual_forms.md`) and the plan critic
+(`prompts/visual_review_plan.md`) state the same rule, so a pinned `data` form is refused
+when the numbers are only evidence. A text critic,
 `prompts/visual_review_plan.md`, reviews it against the post, the content and the person's
 feedback before any render; a failed plan is revised once, and a plan still failing after
 that renders with its findings on the asset. Only an approved plan reaches the authoring

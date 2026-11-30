@@ -658,7 +658,7 @@ reviewer seat every other critic uses, through the same gateway as the plan crit
 `FORM_CHOICE` and the form as `FORM`.
 
 **The critic recommends; the person picks.** `if_form_options` branches on a non-empty
-`FORM_OPTIONS`: `notify_form_options` builds the card's text, listing each candidate with
+`FORM`: `notify_form_options` builds the card's text, listing each candidate with
 its reason and marking the critic's pick `(recommended)`, and `FORM_CHOICES` — the
 candidates in recommendation-first order, padded to three from the vocabulary when the
 composer returned fewer. `pick_form` is the same `sendAndWait` card the retry lanes use
@@ -667,7 +667,9 @@ radio options are expressions over `FORM_CHOICES` and its `defaultValue` is the
 recommendation, so the form opens with the recommended shape selected and offers only
 the three candidates. `parse_form_submission` reads the submitted option as a form id and
 records `HUMAN_FORM`; a timeout passes the input item through with no `data`, so `FORM`
-stays the recommendation and the run records `FORM_TIMEOUT=true`. Both continue at
+stays the recommendation and the run records `FORM_TIMEOUT=true`. A pick outside the
+composer's candidates clears `FORM_CHOICE`, so the approval falls back to the form name
+rather than naming an option it did not use. Both continue at
 `if_plan_options_start`, so an unattended lane never blocks on the card.
 
 A wait-node form link was tried first and dropped: its URL is only usable as
@@ -697,14 +699,16 @@ their declared form, and the form stage still never runs for them.
 
 **A stage that cannot decide falls back, and says so.** An unreadable composer answer, a
 critic that names no valid option, or an answer whose every option is invalid leaves the
-first valid option as the result and sets `OPTIONS_FALLBACK=true` and `NEEDS_REVIEW=true`;
-the media approval names the form, the plan and the fallback. With no valid option at all
-the stage cannot run, and the graph takes the existing single-plan path instead of blocking
-the render; the asset still records `OPTIONS_FALLBACK` and the approval names it. This
-mirrors `parse_verdict`: a stage that could not decide is never reported as
-a clean decision, and the chosen form, plan, options and fallback all ride on the asset
-beside `PLAN`/`STORYBOARD` (`FORM_OPTIONS`, `FORM_CHOICE`, `PLAN_OPTIONS`, `PLAN_CHOICE`,
-`OPTIONS_FALLBACK`).
+first valid option as the result and sets `OPTIONS_FALLBACK=true`; the media approval names
+the form, the plan and the fallback. A fallback is not a review failure: `NEEDS_REVIEW` stays
+the review's own state, so a reviewed render that merely fell back is not reported as
+unreviewed. With no valid option at all the stage cannot run, and the graph takes the
+existing single-plan path instead of blocking the render; the asset still records
+`OPTIONS_FALLBACK` and the approval names it. This mirrors `parse_verdict`: a stage that
+could not decide is never reported as a clean decision, and the chosen form, plan, options,
+human pick, timeout and fallback all ride on the asset beside `PLAN`/`STORYBOARD`
+(`FORM_OPTIONS`, `FORM_CHOICE`, `PLAN_OPTIONS`, `PLAN_CHOICE`, `OPTIONS_FALLBACK`,
+`HUMAN_FORM`, `FORM_TIMEOUT`).
 
 **A boolean gate is a `boolean` operator, not `string/notEmpty`.** Every IF node that
 carries a plan or option bound (`if_needs_form`, `if_plan_options_start`, `if_needs_plan`,
@@ -1069,8 +1073,9 @@ studio as `SUGGESTED_FORM`/`SUGGESTED_SCENES` and never written back to the row:
 them would turn this run's answer into the next run's pin. A non-empty `VISUAL_FORM` or
 `SCENES` cell is therefore a person's edit, read at run start
 (`select_article_to_post.VISUAL_FORM`) as `FORM_PIN`, and a pin wins: it becomes `FORCE` and
-skips the form stage. The studio's form critic owns the decision otherwise, and a later run
-never reads a previous writer's answer as a human pin. Rows written before this change can
+skips the form stage. The studio's form stage owns the decision otherwise — the critic
+recommends, the person picks on the six-hour card — and a later run never reads a previous
+writer's answer as a human pin. Rows written before this change can
 still hold a writer's form in `VISUAL_FORM`; a non-empty cell is read as a pin, so those
 cells are cleared once and a pin is only a person's edit after that. A row whose `HOOK` is already set — a human edit,
 a pre-change row — keeps the assigned shape, and a retry continues the session whose

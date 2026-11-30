@@ -22,9 +22,10 @@ storyboard is the first thing the composer thought of.
 - **A form-options stage inside Visual Studio.** When the requested type declares no form
   and the caller does not pin one, the studio asks the composer for 2–3 candidate forms
   from `visual_forms.md`, each with a one-line rationale and a one-line composition sketch.
-  A text critic ranks them and names one as the recommendation; a Slack message links a
-  form where the owner picks (six-hour deadline), and the pick — or the recommendation when
-  nobody picks — is the form the plan is written for. The choice is recorded on the asset.
+  A text critic ranks them and names one as the recommendation; a six-hour Slack card
+  offers the candidates with the recommendation selected, and the pick — or the
+  recommendation when nobody picks — is the form the plan is written for. The options, the
+  pick and the timeout are recorded on the asset.
 - **A plan-options stage inside Visual Studio.** For the chosen form, the composer returns
   2–3 structured storyboards (the existing plan schema, one option per entry). A text critic
   ranks them and picks one; the chosen plan is the one the authoring turn renders. The
@@ -35,15 +36,18 @@ storyboard is the first thing the composer thought of.
 - **The studio no longer forces the 6-second poster on an animated post.** The post lane
   requests `animation_linkedin_video` for `POST_MEDIA=ANIMATED`; `poster_gif` remains a
   supported type for an explicit poster request, not the `NEWS_REACTION` default.
-- **The article lane is unchanged.** Its `svg_wide`, `figure` and other types declare a
-  form, so the form stage is skipped; its outline turn already offers three shapes.
+- **The article lane gains no new writer step.** Its `svg_wide`, `figure` and other types
+  declare a form, so the form stage is skipped; its outline turn already offers three
+  shapes. Its visuals still get the plan-options stage, so a declared-form diagram buys
+  several storyboards like any other agent asset.
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- `visual-studio`: the form is selected from options before the plan; the plan is selected
-  from options; a text critic picks each; the options and choices are recorded on the asset.
+- `visual-studio`: the form is selected from options before the plan; a text critic
+  recommends the form and a person picks it; the plan is selected from options; the
+  options, choices and fallback are recorded on the asset.
 - `linkedin-post-publishing`: the writer's form answer is a hint; the studio owns the form
   decision; a row pin still wins; an animated post requests the 30-second video type.
 
@@ -52,7 +56,7 @@ storyboard is the first thing the composer thought of.
 - No new article outline or draft step. The article's outline already offers three shapes
   with section lists; generating three full drafts would triple the writer cost for no
   additional form decision.
-- No human approval card inside Visual Studio. The critic picks each stage; the existing
-  media approval remains the human gate.
+- No human card for the plan stage. The form is the one new human decision; the plan critic
+  picks the storyboard, and the existing media approval remains the final gate.
 - No new visual type. `poster_gif` and `animation_linkedin_video` stay; only which one an
   animated post requests changes.

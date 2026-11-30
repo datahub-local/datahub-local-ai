@@ -31,17 +31,21 @@ The studio gains two text-only stages before authoring:
    the existing plan object with an `id`. The plan critic ranks them and names one; the
    chosen plan is the one the authoring turn renders.
 
-Both stages are one composer call and one critic call. The options travel on the asset so
-the choice can be read back without the execution record.
+Both stages are one composer call and one critic call. The form stage also has one human
+card: the critic's recommendation is the default, and a six-hour wait makes the person's
+pick the decision. The options, the chosen option and the fallback flag travel on the
+asset so the choice can be read back without the execution record.
 
 ### D2 — A critic recommends; the human picks the form (amended 2026-11-30)
 
 The form critic ranks the composer's 2–3 candidates and names one as the recommendation.
-The recommendation is not final: the run sends a Slack message naming the options and opens
-the wait node's form (`$execution.resumeFormUrl` — the only URL that carries the wait's
-signature), and pauses there for up to six hours. A pick wins; no pick, or an unattended
-lane, falls through to the recommendation, so the workflow never blocks forever. The plan
-receives the chosen form.
+The recommendation is not final: `notify_form_options` builds the card's text and
+`FORM_CHOICES` (the recommendation first, padded to three from the vocabulary), and
+`pick_form` is the retry lanes' `sendAndWait` card (`responseType: customForm`, one *Pick
+the form* button, radio options over `FORM_CHOICES`, six-hour `limitWaitTime`). A pick wins;
+a timeout passes the input item through with no `data`, so `parse_form_submission` keeps the
+recommendation and the run records `FORM_TIMEOUT`. The workflow never blocks forever. The
+plan receives the chosen form.
 
 The plan critic still picks the storyboard; only the form decision was moved to the human.
 
@@ -51,9 +55,11 @@ approved a plan that recited the article's figures, and the owner rejected the f
 video ("visually right, content not what I want"). The form is upstream of everything that
 follows, so it is the one place a click changes the outcome cheaply.
 
-*Rejected:* custom Slack buttons. They need a Slack Trigger and app interactivity wiring
-this credential does not carry; the wait node's form is native, has a deadline, and needs no
-Slack app change.
+*Rejected:* a wait-node form link. Only `$execution.resumeFormUrl` carries the wait's
+signature (a hand-built `/form-waiting/<id>` renders "invalid token"), and the owner asked
+for a button. *Rejected:* custom Slack block buttons, which need a Slack Trigger and app
+interactivity wiring this credential does not carry. The `sendAndWait` form is native, has a
+deadline and needs no app change.
 
 ### D3 — The type's form and a human row pin skip the form stage
 
@@ -78,10 +84,12 @@ default silently selects.
 ### D5 — A failed stage falls back to the first valid option
 
 An unreadable composer answer, a choice id that names no option, or a critic that answers
-nothing leaves the first valid option as the result and sets `OPTIONS_FALLBACK=true` and
-`NEEDS_REVIEW=true` on the asset. The media approval names the fallback; the render is not
-blocked. This mirrors `parse_verdict`'s unread-answer rule: a stage that could not decide is
-not reported as a clean decision.
+nothing leaves the first valid option as the result and sets `OPTIONS_FALLBACK=true` on the
+asset. The media approval names the fallback; the render is not blocked. The fallback does
+not set `NEEDS_REVIEW`: that flag means the review did not run or has open findings, and
+overloading it made the approval report an unreviewed render when the review had passed.
+This mirrors `parse_verdict`'s unread-answer rule: a stage that could not decide is not
+reported as a clean decision.
 
 ### D6 — The article text is untouched; its visuals get the plan options
 
@@ -103,12 +111,14 @@ gate, applied where the studio owns the composition.
 build_author_brief -> if_needs_form
 if_needs_form --(true, no form, FORCE auto)--> build_forms_brief -> execute_forms
   -> parse_forms -> review_forms -> parse_form_choice -> if_form_options
-  --(true)--> build_plans_brief -> execute_plans -> parse_plans -> review_plans
-  -> parse_plan_choice -> if_plan_options --(true)--> build_author_brief
+  --(true)--> notify_form_options -> pick_form -> parse_form_submission
+  -> if_plan_options_start
+if_form_options --(false)--> if_plan_options_start
 if_needs_form --(false)--> if_plan_options_start
-if_plan_options_start --(true, type form or pinned FORCE)--> build_plans_brief
+if_plan_options_start --(true, form fixed or picked)--> build_plans_brief -> execute_plans
+  -> parse_plans -> review_plans -> parse_plan_choice -> if_plan_options
+  --(true)--> build_author_brief
 if_plan_options_start --(false)--> if_needs_plan
-if_form_options --(false)--> if_needs_plan
 if_plan_options --(false)--> if_needs_plan
 if_needs_plan --(true)--> build_plan_brief -> execute_plan -> parse_plan
   -> review_plan -> parse_plan_verdict -> if_plan_ok/if_plan_retry -> build_author_brief
@@ -124,6 +134,14 @@ turn (`REVIEW_ROUND > 0`) still skips both stages.
 - **Latency.** Two extra text calls per agent asset, each returning 3 options. The composer
   calls are plan-sized, not render-sized; the critic calls are short. Expect 1–3 minutes,
   not another 14.
+- **The form card can hold a run for six hours.** The stale-claim/expiry regime already
+  bounds an unanswered row, and a timeout resumes on the recommendation, so this adds a
+  wait, not a new failure mode.
+- **The asset record is the approval's source.** `FORM_OPTIONS`, `FORM_CHOICE`,
+  `PLAN_OPTIONS`, `PLAN_CHOICE`, `OPTIONS_FALLBACK`, `HUMAN_FORM` and `FORM_TIMEOUT` must
+  reach the asset, not just the authoring brief; `check_animation_result` reads them to
+  name the chosen form and plan and to flag a fallback. A fallback is not a review failure:
+  `NEEDS_REVIEW` stays the review's own state.
 - **Tokens.** Three plans in one answer is roughly three times the plan tokens. The plan is
   text; the cost is bounded by the plan prompt and the option count.
 - **Choice quality.** The critic can pick a bad option. The existing plan critic's checks

@@ -443,6 +443,95 @@
           "looseTypeValidation": true,
           "options": {}
         }
+      },
+      {
+        "id": "65c386b5-bfde-4ce2-87bf-36525d8b264b",
+        "name": "notify_form_options",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          7936,
+          576
+        ],
+        "parameters": {
+          "jsCode": "// The human step: the forms the composer proposed, the critic's recommendation, and the\n// card's text. The pick arrives from the Slack form (one Respond button); unanswered, the\n// recommendation runs.\nconst VOCAB = ['diagram', 'story', 'data', 'poster', 'code', 'chart', 'timeline', 'quote', 'ui', 'manga', 'retro', 'launch', 'tiles', 'sketch'];\nconst a = $input.first().json || {};\nconst options = (() => {\n  try { const p = JSON.parse(String(a.FORM_OPTIONS || '[]')); return Array.isArray(p) ? p : []; } catch (e) { return []; }\n})();\nconst pick = String(a.FORM_CHOICE || '');\nconst ordered = [options.find((o) => String(o.id || '') === pick), ...options.filter((o) => String(o.id || '') !== pick)]\n  .filter(Boolean);\nconst labels = [];\nfor (const o of ordered) {\n  const form = String(o.form || '').toLowerCase();\n  if (VOCAB.includes(form) && !labels.some((l) => l.split(' ')[0] === form)) {\n    labels.push(form + (String(o.id || '') === pick ? ' (recommended)' : ''));\n  }\n}\nfor (const form of VOCAB) {\n  if (labels.length >= 3) break;\n  if (!labels.some((l) => l.split(' ')[0] === form)) labels.push(form);\n}\nconst shown = ordered.map((o, i) => (i + 1) + '. ' + String(o.form || '?')\n  + (String(o.id || '') === pick ? ' (recommended)' : '')\n  + ' - ' + String(o.why || '').trim());\nreturn [{ json: {\n  ...a,\n  FORM_CHOICES: labels.slice(0, 3),\n  FORM_MESSAGE: [\n    'Visual form check - the shape before the storyboard.',\n    '',\n    ...shown,\n    '',\n    'Pick one in the form. No pick within 6 hours: ' + (String(a.FORM || '') || 'the recommendation') + ' runs.',\n  ].join('\\n'),\n} }];\n"
+        }
+      },
+      {
+        "id": "916c68b0-7e3d-4915-be92-08dc266ded45",
+        "name": "pick_form",
+        "type": "n8n-nodes-base.slack",
+        "typeVersion": 2.3,
+        "position": [
+          8128,
+          576
+        ],
+        "parameters": {
+          "operation": "sendAndWait",
+          "select": "channel",
+          "channelId": {
+            "__rl": true,
+            "value": "C08RQNXQV3P",
+            "mode": "list",
+            "cachedResultName": "workflows"
+          },
+          "message": "={{ $json.FORM_MESSAGE }}",
+          "responseType": "customForm",
+          "formFields": {
+            "values": [
+              {
+                "fieldLabel": "Form",
+                "fieldType": "radio",
+                "requiredField": true,
+                "defaultValue": "={{ $('notify_form_options').first().json.FORM_CHOICES[0] }}",
+                "fieldOptions": {
+                  "values": [
+                    {
+                      "option": "={{ $('notify_form_options').first().json.FORM_CHOICES[0] }}"
+                    },
+                    {
+                      "option": "={{ $('notify_form_options').first().json.FORM_CHOICES[1] }}"
+                    },
+                    {
+                      "option": "={{ $('notify_form_options').first().json.FORM_CHOICES[2] }}"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "options": {
+            "messageButtonLabel": "Pick the form",
+            "responseFormTitle": "Visual form - pick the shape",
+            "appendAttribution": true,
+            "limitWaitTime": {
+              "values": {
+                "limitType": "afterTimeInterval",
+                "resumeAmount": 6,
+                "resumeUnit": "hours"
+              }
+            }
+          }
+        },
+        "credentials": {
+          "slackApi": {
+            "id": "DszMmPE7WwOjHQjz",
+            "name": "Slack account"
+          }
+        }
+      },
+      {
+        "id": "61b3da3d-4e96-40f7-855f-505319433d07",
+        "name": "parse_form_submission",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          8512,
+          576
+        ],
+        "parameters": {
+          "jsCode": "// The picked form, or the recommendation when the card timed out. A submission arrives as\n// { data: { \"<field label>\": \"<option>\" } }; a timeout passes the input item through with\n// no data, so the options' own text cannot be mistaken for a pick.\nconst VOCAB = ['diagram', 'story', 'data', 'poster', 'code', 'chart', 'timeline', 'quote', 'ui', 'manga', 'retro', 'launch', 'tiles', 'sketch'];\nconst prev = $('parse_form_choice').last().json || {};\nconst f = $('pick_form').last().json || {};\nconst submitted = f.data && typeof f.data === 'object' && !Array.isArray(f.data) ? f.data : null;\nconst words = submitted ? JSON.stringify(submitted).toLowerCase().split(/[^a-z]+/) : [];\nconst picked = words.length ? (VOCAB.find((form) => words.includes(form)) || '') : '';\nconst chosen = picked || String(prev.FORM || '').toLowerCase();\nconst form = VOCAB.includes(chosen) ? chosen : '';\nconst options = (() => {\n  try { const parsed = JSON.parse(String(prev.FORM_OPTIONS || '[]')); return Array.isArray(parsed) ? parsed : []; } catch (e) { return []; }\n})();\n// The critic's id is only the choice when its form is the one used; a pick outside the\n// candidates clears it, so the approval falls back to the form name rather than misnaming it.\nconst option = options.find((o) => o && String(o.form || '').toLowerCase() === form) || null;\nreturn [{ json: {\n  ...prev,\n  FORM: form,\n  FORM_CHOICE: option ? String(option.id || '') : '',\n  HUMAN_FORM: picked,\n  FORM_TIMEOUT: !picked,\n} }];\n"
+        }
       }
     ],
     "removeNodes": [],
@@ -568,14 +657,14 @@
         "main": [
           [
             {
-              "node": "build_plans_brief",
+              "node": "notify_form_options",
               "type": "main",
               "index": 0
             }
           ],
           [
             {
-              "node": "if_needs_plan",
+              "node": "if_plan_options_start",
               "type": "main",
               "index": 0
             }
@@ -672,6 +761,39 @@
             }
           ]
         ]
+      },
+      "notify_form_options": {
+        "main": [
+          [
+            {
+              "node": "pick_form",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "pick_form": {
+        "main": [
+          [
+            {
+              "node": "parse_form_submission",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "parse_form_submission": {
+        "main": [
+          [
+            {
+              "node": "if_plan_options_start",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
       }
     },
     "nodes": {
@@ -680,276 +802,281 @@
       },
       "download_registry": {
         "position": [
-          3360,
+          2688,
           192
         ]
       },
       "parse_registry": {
         "position": [
-          3584,
+          2912,
           192
         ]
       },
       "ai_model": {
         "position": [
-          4704,
+          4032,
           384
         ]
       },
       "ai_model_fallback": {
         "position": [
-          4704,
+          4032,
           576
         ]
       },
       "if_raster": {
         "position": [
-          4032,
-          0
+          3360,
+          192
         ]
       },
       "download_raster_prompt": {
         "position": [
-          4256,
+          3584,
           384
         ]
       },
       "raster_director": {
         "position": [
-          4480,
-          384
+          3808,
+          576
         ]
       },
       "generate_image": {
         "position": [
-          4704,
-          0
+          4032,
+          768
         ]
       },
       "raster_result": {
         "position": [
-          4928,
-          192
+          4256,
+          576
         ]
       },
       "ready_pass": {
         "position": [
-          4256,
+          3584,
           0
         ]
       },
       "merge_branches": {
         "position": [
-          10528,
-          0
+          6720,
+          192
         ]
       },
       "set_result": {
         "position": [
-          10752,
+          6944,
           192
         ]
       },
       "if_agent": {
         "position": [
-          3808,
+          3136,
           192
         ]
       },
       "build_author_brief": {
         "position": [
-          4032,
-          192
+          3360,
+          384
         ],
         "parameters.jsCode": "// Turn the request into the composer's brief and the session request. The brief is\n// the caller's CONTENT, the requested form and style, the type's declared frame, the\n// shared motion rules and any correction or extra direction the caller supplied.\n// Whether a turn authors or edits is the adapter's call, taken from the session\n// directory itself; the brief never claims one, so a named session with no directory\n// is not told to keep a composition that does not exist.\n// A caller that names a session is used as given; a caller that names none gets an\n// id scoped to this run, so a later run cannot overwrite its artifact before it is\n// fetched. Everything here is data-driven, so a type is retuned from the registry\n// without touching the adapter.\nconst a = $input.first().json;\nconst req = $('normalize_input').first().json;\nconst brand = $('brand_tokens').first().json;\nconst rules = String($('visual_rules').first().json.RULES || '').trim();\nconst sceneText = String($('scene_rules').first().json.SCENE || '').trim();\nconst safe = (s) => String(s || '').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 40);\n// A named session is used as given; a blank one is scoped to this run.\nconst sessionId = safe(req.SESSION_ID) || (safe(a.ASSET_TYPE) + '-' + safe(req.RUN_ID)) || 'default';\nconst base = ($env.PI_RENDER_URL || '').replace(/\\/+$/, '');\nconst utils = ($env.MCP_UTILS_URL || '').replace(/\\/+$/, '');\n// A deck is authored as one self-contained HTML file; the same turn renders it to\n// the paired video, so no transcode happens after the turn.\nconst isDeck = String(a.RENDER_MODE || '') === 'deck';\nconst FORMATS = ['mp4', 'gif', 'webp', 'png', 'svg'];\nconst format = isDeck ? 'html' : (FORMATS.includes(a.FORMAT) ? a.FORMAT : 'mp4');\n// The container is the request's, never this node's invention. A review turn's item is\n// asset-shaped and carries the request's declaration (agent_result copies it onto the\n// asset), so a correction turn keeps the container of the turn it corrects. Before this\n// the four silent defaults below fired at once and a tiles_wide request (16:9 / 1280 /\n// 12s / 360) was corrected at 1080x1350 / 3s / 24 frames (measured 2026-10-17, run\n// 13785). A missing declaration is an error naming the field: a plausible default is\n// indistinguishable from the caller's request once the run has produced an artifact.\nconst declared = (field, value) => {\n  const n = Number(value);\n  if (!Number.isFinite(n) || n <= 0) throw new Error('the request declared no ' + field + '; the authoring brief cannot re-declare a container');\n  return n;\n};\nconst aspectMatch = /^([0-9.]+):([0-9.]+)$/.exec(String(a.ASPECT || '').trim());\nif (!aspectMatch || !(Number(aspectMatch[1]) > 0) || !(Number(aspectMatch[2]) > 0)) {\n  throw new Error('the request declared no ASPECT; the authoring brief cannot re-declare a container');\n}\nconst aw = Number(aspectMatch[1]);\nconst ah = Number(aspectMatch[2]);\nconst width = declared('VIEWPORT', a.VIEWPORT);\nconst height = Math.round(width * ah / aw);\n// A type may declare the shape it means -- a diagram type is a diagram -- and that is\n// stronger than the caller's FORCE, because choosing the type is choosing its shape.\n// A type that declares none takes the caller's FORCE; with neither, the composer chooses.\nconst force = String(a.FORM || req.FORCE || 'auto');\n// The form vocabulary is one committed file, fetched like the motion rules and\n// appended to the brief so a forced form arrives with its meaning; the workflow does\n// not restate the definitions.\nconst forms = String($('visual_forms').first().json.FORMS || '').trim();\nconst vocab = forms ? ['Form vocabulary:', forms] : [];\nconst form = force === 'auto'\n  ? 'Choose the form that fits the content best.'\n  : 'Use the ' + force + ' form; do not substitute another.';\nconst scenes = Math.max(0, Math.round(Number(req.SCENES) || 0));\n// One declared scene is the whole clip. A longer sequence opens on a title scene\n// that names the subject, so it is introduced rather than starting cold; the\n// caller's scenes follow it, and the clip carries one more scene than was asked.\nconst sceneLine = scenes > 0\n  ? 'Render exactly ' + scenes + ' scenes, one item per scene, in the order the storyboard sets'\n    + (scenes > 1 ? ', opening on a title scene that names the subject before them (' + (scenes + 1) + ' scenes in all).' : '.')\n  : '';\n// A counted sequence is introduced above. A clip whose content scenes are the composer's\n// own still needs its subject named first: run 14335 opened on a detail, and only a human\n// retry asked for the title. The type declares that it sequences content; a loop does not.\nconst introLine = scenes === 0 && a.INTRO_SCENE === true\n  ? 'Open on a title scene that names the subject - the company, product or technology the post is about - before the content scenes the storyboard sets.'\n  : '';\n// The scene contract is a prompt file, not a count: what a scene is, and where the title\n// sits, is read there. It applies to every branch that carries scenes.\nconst sceneBlock = sceneText ? ['How scenes work:', sceneText] : [];\n// The declared duration is the floor. A caller that names a scene count gives each\n// scene at least the type's declared scene length, so a multi-scene clip is never\n// compressed into the single-scene time.\nconst declaredFrames = Math.max(1, declared('FRAMES', a.FRAMES));\nconst declaredSeconds = Math.max(1, declared('DURATION_SECONDS', a.DURATION_SECONDS));\nconst sceneSeconds = Math.max(0, Number(a.SCENE_SECONDS) || 0);\nconst seconds = Math.max(declaredSeconds, scenes * sceneSeconds);\n// Extending the clip keeps the declared sampling rate instead of speeding it up.\nconst frames = seconds > declaredSeconds ? Math.max(1, Math.round(declaredFrames * seconds / declaredSeconds)) : declaredFrames;\nconst rate = Math.max(0.1, frames / seconds);\nconst planLine = 'Plan first: state a short storyboard with the form, the scenes and the order they play in, then author the composition.';\nconst deckPlanLine = 'Plan first: state a short plan with the arc and the per-slide content, then author the deck to it.';\nconst stillPlanLine = 'Plan first: state the card in one line - the brand lockup, the headline, the supporting line, the feature chips, the interface window and the call to action - then author the composition.';\nconst stillSceneLine = scenes > 0 ? 'The card carries the declared ' + scenes + ' items as that many parts of the same card, in the order given; they are not sequenced over time.' : '';\nconst sampling = ['gif', 'webp'].includes(format)\n  ? 'Animate slowly and deliberately: reveal a few elements in sequence, each held long enough to read, rather than many quick changes. The clip is sampled into a low-frame-rate file, so fast or busy motion is lost.'\n  : 'Animate deliberately: a few clear beats, each held long enough to read, rather than many quick changes.';\nconst styleLine = 'Style: use the brand\\'s ' + brand.STYLE + ' scheme; do not introduce a colour or typeface the brand block below does not define.';\n// Appended last, in this order: the shared motion rules (the framework's craft, one\n// committed copy), a reviewer's correction when one is present, and the caller's\n// extra direction when one is present. Nothing here is parsed; all three are prose\n// the composer reads.\nconst tail = [];\nif (rules) tail.push('Motion rules (apply to every scene):', rules);\nconst human = String(a.HUMAN_FEEDBACK || req.HUMAN_FEEDBACK || '').trim();\nconst feedback = String(a.FEEDBACK || '').trim();\nif (feedback && feedback !== human) tail.push('Correction from a reviewer - fix this in this attempt:', feedback);\nif (req.EXTRA_PROMPT) tail.push('Extra direction from the caller:', req.EXTRA_PROMPT);\n// The person's requirements and the approved plan come first. Buried after the content and the\n// rules they are the block a later turn loses, and the 17587 render lost exactly that.\nconst planText = String(a.PLAN || '').trim();\nconst planPretty = (() => { try { return JSON.stringify(JSON.parse(planText), null, 2); } catch (e) { return planText; } })();\nconst preamble = [\n  ...(human ? ['Feedback from the person - a requirement for this attempt:', human, ''] : []),\n  ...(planPretty ? ['Approved plan (the storyboard the review accepted; write to it):', planPretty, ''] : []),\n  ...(a.PLAN_ERROR ? ['The plan review did not approve this plan:', String(a.PLAN_ERROR), ''] : []),\n];\nconst brandBlock = ['', 'Brand block:', brand.BRAND];\nconst brief = isDeck\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      deckPlanLine,\n      sceneLine,\n      ...sceneBlock,\n      'Author ONE self-contained HTML presentation and write it to `out.html` in this directory: a single file with no external stylesheet, script, font or network request, whose navigation works with no server. Preserve the text\\'s own structure, one idea per slide.',\n      'Then author a HyperFrames composition of that same plan to `index.html` and render it to `out.mp4` in this same directory, at ' + width + 'x' + height + ' (' + a.ASPECT + ') over about ' + seconds + ' seconds, so the slides and their order match the deck.',\n      styleLine,\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : format === 'svg'\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      'Author ONE self-contained animated SVG and write it to `out.svg`. Do not render and do not write index.html.',\n      form,\n      ...vocab,\n      sceneLine,\n      ...sceneBlock,\n      styleLine,\n      'Use a ' + width + 'x' + height + ' (' + a.ASPECT + ') viewBox.',\n      'Animate with CSS @keyframes inside a <style> element, or with SMIL; no external stylesheet, no script, no network. Reveal a few elements in sequence, each held long enough to read.',\n      'Reference the brand typefaces by name with a system fallback, and keep the file well-formed XML with every animated element ending visible.',\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : format === 'png'\n  ? [\n      ...preamble,\n      req.CONTENT,\n      '',\n      stillPlanLine,\n      form,\n      ...vocab,\n      stillSceneLine,\n      styleLine,\n      'Compose ONE still card at ' + width + 'x' + height + ' (' + a.ASPECT + '), with the whole card complete and legible in the final frame of the composition.',\n      'Entrances may run, but nothing may leave, dim or hide before the end: the artifact is that final frame, so everything the card carries must still be there in it.',\n      ...tail,\n      ...brandBlock,\n    ].join('\\n')\n  : [\n      ...preamble,\n      req.CONTENT,\n      '',\n      planLine,\n      form,\n      ...vocab,\n      sceneLine,\n      introLine,\n      ...sceneBlock,\n      styleLine,\n      'Render a ' + width + 'x' + height + ' (' + a.ASPECT + ') composition that runs about ' + seconds + ' seconds.',\n      sampling,\n      ...tail,\n      ...brandBlock,\n    ].join('\\n');\nconst pairedFormat = isDeck ? (a.PAIRED_FORMAT || 'mp4') : '';\nreturn [{ json: Object.assign({}, a, {\n  FORCE: force, SCENES: scenes, STYLE: brand.STYLE,\n  REVIEW_ROUND: Math.max(0, Number(a.REVIEW_ROUND || 0)),\n  FORMAT: format, FPS: rate, WIDTH: width, HEIGHT: height, FRAMES: frames, DURATION_SECONDS: seconds, RATE: rate,\n  SESSION_ID: sessionId,\n  FORM_OPTIONS: String(a.FORM_OPTIONS || '[]'),\n  FORM_CHOICE: String(a.FORM_CHOICE || ''),\n  PLAN_OPTIONS: String(a.PLAN_OPTIONS || '[]'),\n  PLAN_CHOICE: String(a.PLAN_CHOICE || ''),\n  OPTIONS_FALLBACK: a.OPTIONS_FALLBACK === true,\n  AUTHOR_URL: base ? base + '/v1/chat/completions' : '',\n  ARTIFACT_URL: base ? base + '/artifacts/' + sessionId + '/out.' + format : '',\n  ARTIFACT_KEY: 'visual-studio/' + safe(req.RUN_ID) + '-' + safe(a.ASSET_TYPE) + '.' + format,\n  STORE_URL: utils ? utils + '/mcp' : '',\n  PAIRED_FORMAT: pairedFormat,\n  PAIRED_ARTIFACT_URL: (isDeck && base) ? base + '/artifacts/' + sessionId + '/out.' + pairedFormat : '',\n  PAIRED_ARTIFACT_KEY: isDeck ? 'visual-studio/' + safe(req.RUN_ID) + '-' + safe(a.ASSET_TYPE) + '.' + pairedFormat : '',\n  AUTHOR_BODY: JSON.stringify({ messages: [{ role: 'user', content: brief }], session_id: sessionId, format: format, fps: rate, width: width, height: height, frames: frames, durationSeconds: seconds }),\n}) }];\n"
       },
       "execute_author": {
         "position": [
-          7392,
-          384
+          3584,
+          192
         ]
       },
       "agent_result": {
-        "position": [
-          8288,
-          384
-        ],
-        "parameters.jsCode": "// The rendered artifact(s) the session produced, as the asset, plus the composer's own\n// report kept as STORYBOARD so a bad visual is diagnosable from the run record. The\n// bytes are deliberately not here: the temp-bucket server fetched each artifact from\n// the session and stored it, and what comes back is the object key and its size. That\n// is what keeps a 60 MB render out of this execution's record - n8n persists binaries\n// as well as JSON, so a run whose payload is the asset stores the asset twice. The\n// workflow never sees the agent's composition markup, only this report. A deck is two\n// files from one turn, so two stores ran and two assets come out.\n\n// The authoring call's own verdict. A pre-turn failure (a staging error, an unreadable\n// workspace) and an exhausted Pi window both answer 400 with the reason in the body, and\n// `neverError` delivers that body as data; a transport failure arrives on this node's error\n// output instead. Without this the asset reports the store's 404 on an artifact that was\n// never rendered, which names the symptom rather than the cause (measured 2026-10-24,\n// execution 14801: the form said `/artifacts/lips-106/out.mp4 answered HTTP 404` when the\n// session had answered `EEXIST: file already exists, mkdir ...`).\n// A 4xx body arrives as data on output 0 (`neverError`) and a transport failure or node\n// timeout as an item carrying `error` on output 1 (`continueErrorOutput`). Reading only\n// output 0 lost the reason: on 2026-11-14 (execution 16743) a 40-minute authoring timeout\n// reached the asset as the store node's absence.\nconst authorOut = (() => {\n  const pick = (i) => { try { return $('execute_author').all(i)[0] || {}; } catch (e) { return {}; } };\n  const item = pick(0);\n  const failed = pick(1);\n  const e = (failed.json && failed.json.error) || (item.json && item.json.error);\n  const message = typeof e === 'string' ? e\n    : e && typeof e.message === 'string' ? e.message\n    : e ? JSON.stringify(e) : '';\n  return { body: item.json || {}, error: message };\n})();\nconst authorError = authorOut.error;\nconst a = $('build_author_brief').last().json;\nconst report = (() => {\n  try {\n    const resp = authorOut.body;\n    const msg = resp.choices && resp.choices[0] && resp.choices[0].message;\n    const content = msg && msg.content;\n    return typeof content === 'string' ? content.slice(0, 6000) : '';\n  } catch (e) { return ''; }\n})();\n// What the session reported about the artifact's container. The declared values below are\n// the request's, which the conformance in the session makes the artifact's by construction;\n// this is what it was actually served at, and it names the authored frame where the two\n// differed (measured 2026-10-17, run 13762: a 16:9 / 12s type served at 1080x1350 / 3s).\nconst conformance = (() => {\n  try {\n    const resp = authorOut.body;\n    const c = resp.conformance;\n    return c && typeof c === 'object' ? c : {};\n  } catch (e) { return {}; }\n})();\n// The adapter's deterministic gate, its motion readings and its connector report, read the\n// same defensive way: an adapter that predates them arrives as {}, and a raster path that\n// runs no gate is recorded rather than read as clean.\nconst bodyField = (name) => {\n  try {\n    const f = authorOut.body && authorOut.body[name];\n    return f && typeof f === 'object' ? f : {};\n  } catch (e) { return {}; }\n};\nconst checkReport = bodyField('check');\nconst signals = bodyField('signals');\nconst connectors = bodyField('connectors');\nconst base = {\n  ASSET_TYPE: a.ASSET_TYPE, RENDER_MODE: a.RENDER_MODE || '', FORMAT: a.FORMAT || '',\n  FORM: a.FORM || '',\n  STATUS: '', PROMPT: '', CONTENT_TYPE: '', ERROR: '', STORYBOARD: report,\n  // The container the request declared, carried on the asset beside what the runtime\n  // delivered. The review loop builds its items from this asset, so a correction turn\n  // reads the declaration here instead of re-inventing one (measured 2026-10-17, run\n  // 13785: a 16:9 / 12s / 360-frame type was corrected at 1080x1350 / 3s / 24 frames\n  // because these five were absent from the asset).\n  ASPECT: a.ASPECT || '', VIEWPORT: String(Number(a.VIEWPORT) || ''),\n  INTRO_SCENE: a.INTRO_SCENE === true,\n  FRAMES: String(Number(a.FRAMES) || ''), DURATION_SECONDS: String(Number(a.DURATION_SECONDS) || ''),\n  FPS: String(Number(a.FPS) || ''),\n  DURATION_MS: String(Math.round((Number(a.DURATION_SECONDS) || 0) * 1000)),\n  FRAME_COUNT: String(Number(a.FRAMES) || ''), WIDTH: a.WIDTH || '', HEIGHT: a.HEIGHT || '',\n  CONFORMED: conformance.fit || '', AUTHORED_FRAME: conformance.authored || '', SHORT: conformance.short === true,\n  IMAGE: '', S3_KEY: '', S3_BYTES: 0,\n  // The gate's report and the review's ledger ride on the asset. OPEN_FINDINGS and STALLED are\n  // the previous turn's, carried here through the correction loop (review_feedback ->\n  // build_author_brief -> this node), so a finding keeps its id and its count across rounds.\n  SCENES: String(Number(a.SCENES) || ''),\n  CHECK: JSON.stringify(checkReport), CHECK_OK: checkReport.ok === true, CHECK_REASON: checkReport.reason || '',\n  SIGNALS: JSON.stringify(signals), CONNECTORS: JSON.stringify(connectors),\n  MOTION_GATE: checkReport.ran ? 'ran' : 'absent',\n  SHEET: String(authorOut.body && authorOut.body.sheet || ''),\n  OPEN_FINDINGS: a.OPEN_FINDINGS || '[]', STALLED: a.STALLED || '[]',\n  HUMAN_FEEDBACK: a.HUMAN_FEEDBACK || '', PLAN: a.PLAN || '', PLAN_APPROVED: a.PLAN_APPROVED === true, PLAN_ERROR: a.PLAN_ERROR || '',\n  FORM_OPTIONS: a.FORM_OPTIONS || '[]', FORM_CHOICE: a.FORM_CHOICE || '', FORM_WHY: a.FORM_WHY || '',\n  PLAN_OPTIONS: a.PLAN_OPTIONS || '[]', PLAN_CHOICE: a.PLAN_CHOICE || '',\n  OPTIONS_FALLBACK: a.OPTIONS_FALLBACK === true,\n  VERDICT: '', NEEDS_REVIEW: Boolean(a.PLAN_ERROR) || a.OPTIONS_FALLBACK === true,\n};\nconst describe = (v, fallback) => {\n  if (typeof v === 'string' && v) return v;\n  if (v && typeof v === 'object' && typeof v.message === 'string') return v.message;\n  if (v != null) return JSON.stringify(v);\n  return fallback;\n};\n// One store answer: `key=<object> bytes=<size> content-type=<type>`, or a line starting\n// ERROR:. Split the way a caller does - whitespace, then the first '=' - so a change to\n// prose on the server arrives here as a missing key rather than a silently wrong value.\nconst stored = (node) => {\n  try {\n    const resp = $(node).first().json || {};\n    const content = resp.result && resp.result.content;\n    const text = content && content[0] && content[0].text;\n    if (typeof text !== 'string') return { ERROR: 'the temp-bucket server answered no text' };\n    if (text.indexOf('ERROR:') === 0) return { ERROR: text.slice(0, 500) };\n    const pairs = {};\n    for (const part of text.trim().split(/\\s+/)) {\n      const eq = part.indexOf('=');\n      if (eq > 0) pairs[part.slice(0, eq)] = part.slice(eq + 1);\n    }\n    if (!pairs.key) return { ERROR: 'the temp-bucket server answered no key: ' + text.slice(0, 400) };\n    return { KEY: pairs.key, BYTES: Number(pairs.bytes || 0), CONTENT_TYPE: pairs['content-type'] || '' };\n  } catch (e) {\n    // The node did not run at all, which for the paired store means this is not a deck.\n    return { ERROR: describe(e && e.message, 'the artifact was not stored') };\n  }\n};\nif (!a.AUTHOR_URL) {\n  return [{ json: Object.assign({}, base, { STATUS: 'ERROR', ERROR: 'PI_RENDER_URL is not configured' }) }];\n}\nif (!a.STORE_URL) {\n  return [{ json: Object.assign({}, base, { STATUS: 'ERROR', ERROR: 'MCP_UTILS_URL is not configured' }) }];\n}\nconst primary = stored('store_artifact');\nconst items = [primary.KEY\n  ? Object.assign({}, base, {\n      STATUS: 'RENDERED', CONTENT_TYPE: primary.CONTENT_TYPE || 'application/octet-stream',\n      S3_KEY: primary.KEY, S3_BYTES: primary.BYTES,\n    })\n  : Object.assign({}, base, { STATUS: 'ERROR', ERROR: authorError ? `authoring failed: ${authorError}` : primary.ERROR })];\n// A deck's paired video is stored by its own call, after the deck itself.\nif (a.PAIRED_ARTIFACT_URL) {\n  const paired = stored('store_paired_artifact');\n  const pairedBase = Object.assign({}, base, {\n    ASSET_TYPE: a.PAIRED_ASSET_TYPE || (a.ASSET_TYPE + '_video'),\n    RENDER_MODE: 'video', FORMAT: a.PAIRED_FORMAT || 'mp4', PAIRED_OF: a.ASSET_TYPE,\n  });\n  items.push(paired.KEY\n    ? Object.assign({}, pairedBase, {\n        STATUS: 'RENDERED', CONTENT_TYPE: paired.CONTENT_TYPE || 'video/mp4',\n        S3_KEY: paired.KEY, S3_BYTES: paired.BYTES,\n      })\n    : Object.assign({}, pairedBase, { STATUS: 'ERROR', ERROR: authorError ? `authoring failed: ${authorError}` : paired.ERROR }));\n}\n// An asset that never rendered was never reviewed, so it cannot leave here looking clean.\nreturn items.map((json) => ({ json: json.STATUS === 'ERROR'\n  ? Object.assign({}, json, { NEEDS_REVIEW: true, VERDICT: 'unread' })\n  : json }));\n"
+        "parameters.jsCode": "// The rendered artifact(s) the session produced, as the asset, plus the composer's own\n// report kept as STORYBOARD so a bad visual is diagnosable from the run record. The\n// bytes are deliberately not here: the temp-bucket server fetched each artifact from\n// the session and stored it, and what comes back is the object key and its size. That\n// is what keeps a 60 MB render out of this execution's record - n8n persists binaries\n// as well as JSON, so a run whose payload is the asset stores the asset twice. The\n// workflow never sees the agent's composition markup, only this report. A deck is two\n// files from one turn, so two stores ran and two assets come out.\n\n// The authoring call's own verdict. A pre-turn failure (a staging error, an unreadable\n// workspace) and an exhausted Pi window both answer 400 with the reason in the body, and\n// `neverError` delivers that body as data; a transport failure arrives on this node's error\n// output instead. Without this the asset reports the store's 404 on an artifact that was\n// never rendered, which names the symptom rather than the cause (measured 2026-10-24,\n// execution 14801: the form said `/artifacts/lips-106/out.mp4 answered HTTP 404` when the\n// session had answered `EEXIST: file already exists, mkdir ...`).\n// A 4xx body arrives as data on output 0 (`neverError`) and a transport failure or node\n// timeout as an item carrying `error` on output 1 (`continueErrorOutput`). Reading only\n// output 0 lost the reason: on 2026-11-14 (execution 16743) a 40-minute authoring timeout\n// reached the asset as the store node's absence.\nconst authorOut = (() => {\n  const pick = (i) => { try { return $('execute_author').all(i)[0] || {}; } catch (e) { return {}; } };\n  const item = pick(0);\n  const failed = pick(1);\n  const e = (failed.json && failed.json.error) || (item.json && item.json.error);\n  const message = typeof e === 'string' ? e\n    : e && typeof e.message === 'string' ? e.message\n    : e ? JSON.stringify(e) : '';\n  return { body: item.json || {}, error: message };\n})();\nconst authorError = authorOut.error;\nconst a = $('build_author_brief').last().json;\nconst report = (() => {\n  try {\n    const resp = authorOut.body;\n    const msg = resp.choices && resp.choices[0] && resp.choices[0].message;\n    const content = msg && msg.content;\n    return typeof content === 'string' ? content.slice(0, 6000) : '';\n  } catch (e) { return ''; }\n})();\n// What the session reported about the artifact's container. The declared values below are\n// the request's, which the conformance in the session makes the artifact's by construction;\n// this is what it was actually served at, and it names the authored frame where the two\n// differed (measured 2026-10-17, run 13762: a 16:9 / 12s type served at 1080x1350 / 3s).\nconst conformance = (() => {\n  try {\n    const resp = authorOut.body;\n    const c = resp.conformance;\n    return c && typeof c === 'object' ? c : {};\n  } catch (e) { return {}; }\n})();\n// The adapter's deterministic gate, its motion readings and its connector report, read the\n// same defensive way: an adapter that predates them arrives as {}, and a raster path that\n// runs no gate is recorded rather than read as clean.\nconst bodyField = (name) => {\n  try {\n    const f = authorOut.body && authorOut.body[name];\n    return f && typeof f === 'object' ? f : {};\n  } catch (e) { return {}; }\n};\nconst checkReport = bodyField('check');\nconst signals = bodyField('signals');\nconst connectors = bodyField('connectors');\nconst base = {\n  ASSET_TYPE: a.ASSET_TYPE, RENDER_MODE: a.RENDER_MODE || '', FORMAT: a.FORMAT || '',\n  FORM: a.FORM || '',\n  FORM_OPTIONS: String(a.FORM_OPTIONS || '[]'), FORM_CHOICE: String(a.FORM_CHOICE || ''),\n  PLAN_OPTIONS: String(a.PLAN_OPTIONS || '[]'), PLAN_CHOICE: String(a.PLAN_CHOICE || ''),\n  OPTIONS_FALLBACK: a.OPTIONS_FALLBACK === true,\n  HUMAN_FORM: String(a.HUMAN_FORM || ''), FORM_TIMEOUT: a.FORM_TIMEOUT === true,\n  STATUS: '', PROMPT: '', CONTENT_TYPE: '', ERROR: '', STORYBOARD: report,\n  // The container the request declared, carried on the asset beside what the runtime\n  // delivered. The review loop builds its items from this asset, so a correction turn\n  // reads the declaration here instead of re-inventing one (measured 2026-10-17, run\n  // 13785: a 16:9 / 12s / 360-frame type was corrected at 1080x1350 / 3s / 24 frames\n  // because these five were absent from the asset).\n  ASPECT: a.ASPECT || '', VIEWPORT: String(Number(a.VIEWPORT) || ''),\n  INTRO_SCENE: a.INTRO_SCENE === true,\n  FRAMES: String(Number(a.FRAMES) || ''), DURATION_SECONDS: String(Number(a.DURATION_SECONDS) || ''),\n  FPS: String(Number(a.FPS) || ''),\n  DURATION_MS: String(Math.round((Number(a.DURATION_SECONDS) || 0) * 1000)),\n  FRAME_COUNT: String(Number(a.FRAMES) || ''), WIDTH: a.WIDTH || '', HEIGHT: a.HEIGHT || '',\n  CONFORMED: conformance.fit || '', AUTHORED_FRAME: conformance.authored || '', SHORT: conformance.short === true,\n  IMAGE: '', S3_KEY: '', S3_BYTES: 0,\n  // The gate's report and the review's ledger ride on the asset. OPEN_FINDINGS and STALLED are\n  // the previous turn's, carried here through the correction loop (review_feedback ->\n  // build_author_brief -> this node), so a finding keeps its id and its count across rounds.\n  SCENES: String(Number(a.SCENES) || ''),\n  CHECK: JSON.stringify(checkReport), CHECK_OK: checkReport.ok === true, CHECK_REASON: checkReport.reason || '',\n  SIGNALS: JSON.stringify(signals), CONNECTORS: JSON.stringify(connectors),\n  MOTION_GATE: checkReport.ran ? 'ran' : 'absent',\n  SHEET: String(authorOut.body && authorOut.body.sheet || ''),\n  OPEN_FINDINGS: a.OPEN_FINDINGS || '[]', STALLED: a.STALLED || '[]',\n  HUMAN_FEEDBACK: a.HUMAN_FEEDBACK || '', PLAN: a.PLAN || '', PLAN_APPROVED: a.PLAN_APPROVED === true, PLAN_ERROR: a.PLAN_ERROR || '',\n  VERDICT: '', NEEDS_REVIEW: Boolean(a.PLAN_ERROR),\n};\nconst describe = (v, fallback) => {\n  if (typeof v === 'string' && v) return v;\n  if (v && typeof v === 'object' && typeof v.message === 'string') return v.message;\n  if (v != null) return JSON.stringify(v);\n  return fallback;\n};\n// One store answer: `key=<object> bytes=<size> content-type=<type>`, or a line starting\n// ERROR:. Split the way a caller does - whitespace, then the first '=' - so a change to\n// prose on the server arrives here as a missing key rather than a silently wrong value.\nconst stored = (node) => {\n  try {\n    const resp = $(node).first().json || {};\n    const content = resp.result && resp.result.content;\n    const text = content && content[0] && content[0].text;\n    if (typeof text !== 'string') return { ERROR: 'the temp-bucket server answered no text' };\n    if (text.indexOf('ERROR:') === 0) return { ERROR: text.slice(0, 500) };\n    const pairs = {};\n    for (const part of text.trim().split(/\\s+/)) {\n      const eq = part.indexOf('=');\n      if (eq > 0) pairs[part.slice(0, eq)] = part.slice(eq + 1);\n    }\n    if (!pairs.key) return { ERROR: 'the temp-bucket server answered no key: ' + text.slice(0, 400) };\n    return { KEY: pairs.key, BYTES: Number(pairs.bytes || 0), CONTENT_TYPE: pairs['content-type'] || '' };\n  } catch (e) {\n    // The node did not run at all, which for the paired store means this is not a deck.\n    return { ERROR: describe(e && e.message, 'the artifact was not stored') };\n  }\n};\nif (!a.AUTHOR_URL) {\n  return [{ json: Object.assign({}, base, { STATUS: 'ERROR', ERROR: 'PI_RENDER_URL is not configured' }) }];\n}\nif (!a.STORE_URL) {\n  return [{ json: Object.assign({}, base, { STATUS: 'ERROR', ERROR: 'MCP_UTILS_URL is not configured' }) }];\n}\nconst primary = stored('store_artifact');\nconst items = [primary.KEY\n  ? Object.assign({}, base, {\n      STATUS: 'RENDERED', CONTENT_TYPE: primary.CONTENT_TYPE || 'application/octet-stream',\n      S3_KEY: primary.KEY, S3_BYTES: primary.BYTES,\n    })\n  : Object.assign({}, base, { STATUS: 'ERROR', ERROR: authorError ? `authoring failed: ${authorError}` : primary.ERROR })];\n// A deck's paired video is stored by its own call, after the deck itself.\nif (a.PAIRED_ARTIFACT_URL) {\n  const paired = stored('store_paired_artifact');\n  const pairedBase = Object.assign({}, base, {\n    ASSET_TYPE: a.PAIRED_ASSET_TYPE || (a.ASSET_TYPE + '_video'),\n    RENDER_MODE: 'video', FORMAT: a.PAIRED_FORMAT || 'mp4', PAIRED_OF: a.ASSET_TYPE,\n  });\n  items.push(paired.KEY\n    ? Object.assign({}, pairedBase, {\n        STATUS: 'RENDERED', CONTENT_TYPE: paired.CONTENT_TYPE || 'video/mp4',\n        S3_KEY: paired.KEY, S3_BYTES: paired.BYTES,\n      })\n    : Object.assign({}, pairedBase, { STATUS: 'ERROR', ERROR: authorError ? `authoring failed: ${authorError}` : paired.ERROR }));\n}\n// An asset that never rendered was never reviewed, so it cannot leave here looking clean.\nreturn items.map((json) => ({ json: json.STATUS === 'ERROR'\n  ? Object.assign({}, json, { NEEDS_REVIEW: true, VERDICT: 'unread' })\n  : json }));\n"
       },
       "if_deck": {
         "position": [
-          7840,
-          384
+          4032,
+          192
         ]
       },
       "store_artifact": {
         "position": [
-          7616,
+          3808,
           384
         ]
       },
       "store_paired_artifact": {
         "position": [
-          8064,
-          576
+          4256,
+          384
         ]
       },
       "prepare_stills": {
         "position": [
-          8512,
-          384
+          4704,
+          192
         ]
       },
       "if_stills": {
         "position": [
-          8736,
+          4928,
           384
         ]
       },
       "fetch_still": {
         "position": [
-          8960,
+          5152,
           576
         ]
       },
       "encode_stills": {
         "position": [
-          9184,
+          5376,
           576
         ]
       },
       "critique": {
         "position": [
-          9408,
-          576
+          5600,
+          768
         ]
       },
       "parse_verdict": {
         "position": [
-          10080,
+          6272,
           576
         ]
       },
       "if_review_findings": {
         "position": [
-          10304,
+          6496,
           576
         ]
       },
       "review_feedback": {
         "position": [
-          10528,
-          192
+          6720,
+          384
         ]
       },
       "prepare_raster_review": {
         "position": [
-          5152,
-          192
+          4480,
+          384
         ]
       },
       "if_raster_review": {
         "position": [
-          5376,
-          192
+          4704,
+          384
         ]
       },
       "critique_raster": {
         "position": [
-          5600,
-          384
+          4928,
+          576
         ]
       },
       "parse_raster_verdict": {
         "position": [
-          5824,
+          5152,
           384
         ]
       },
       "if_raster_findings": {
         "position": [
-          6048,
+          5376,
           384
         ]
       },
       "raster_feedback": {
         "position": [
-          6272,
-          192
+          5600,
+          384
         ]
       },
       "if_critique_failed": {
         "position": [
-          9632,
+          5824,
           576
         ]
       },
       "critique_fallback": {
         "position": [
-          9856,
-          576
+          6048,
+          768
         ]
       },
       "download_plan_review_prompt": {
         "position": [
           2688,
-          192
+          384
         ]
       },
       "if_needs_plan": {
         "position": [
-          7168,
-          192
+          3808,
+          384
         ]
       },
       "build_plan_brief": {
         "position": [
-          7392,
+          4032,
           192
         ],
         "parameters.jsCode": "// The plan turn asks the same session for the storyboard before it authors. The brief is the\n// authoring brief, with the person's feedback already at the top and a previous plan round's\n// findings appended. The container fields ride along because the session validates them; the\n// plan turn ignores them and writes and renders nothing.\nconst a = $input.first().json || {};\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst first = ((body.messages || [])[0] || {}).content;\nif (!first) throw new Error('the plan turn has no authoring brief to plan from');\nconst feedback = String(a.PLAN_FEEDBACK || '').trim();\n// A fallback from the form stage still carries its chosen form, so the single plan is\n// planned for that form instead of choosing one the authoring turn will then overrule.\nconst chosen = String(a.FORM || '').trim().toLowerCase();\nconst formLine = a.FORM_OPTIONS && chosen\n  ? '\\n\\n---\\n\\nThe form chosen for this visual is `' + chosen + '`. Plan that form; do not substitute another.'\n  : '';\nconst content = (feedback\n  ? first + '\\n\\n---\\n\\nThis plan is a revision. The plan review named these problems; fix them and return the whole plan again:\\n' + feedback\n  : first) + formLine;\nreturn [{ json: {\n  ...a,\n  PLAN_ROUND: Math.max(0, Number(a.PLAN_ROUND || 0)),\n  PLAN_FEEDBACK: feedback,\n  PLAN_BODY: JSON.stringify({ ...body, task: 'plan', messages: [{ role: 'user', content }] }),\n} }];\n"
       },
       "execute_plan": {
         "position": [
-          7616,
+          4256,
           0
         ]
       },
       "parse_plan": {
         "position": [
-          7840,
-          0
+          4480,
+          192
         ]
       },
       "review_plan": {
         "position": [
-          8064,
+          4704,
           0
         ]
       },
       "parse_plan_verdict": {
         "position": [
-          8288,
+          4928,
           192
         ]
       },
       "if_plan_ok": {
         "position": [
-          8512,
+          5152,
           192
         ]
       },
       "if_plan_retry": {
         "position": [
-          8736,
+          5376,
           192
         ]
       },
       "plan_feedback": {
         "position": [
-          8960,
+          5600,
           192
         ]
+      },
+      "parse_form_submission": {
+        "parameters.jsCode": "// The picked form, or the recommendation when the card timed out. A submission arrives as\n// { data: { \"<field label>\": \"<option>\" } }; a timeout passes the input item through with\n// no data, so the options' own text cannot be mistaken for a pick.\nconst VOCAB = ['diagram', 'story', 'data', 'poster', 'code', 'chart', 'timeline', 'quote', 'ui', 'manga', 'retro', 'launch', 'tiles', 'sketch'];\nconst prev = $('parse_form_choice').last().json || {};\nconst f = $('pick_form').last().json || {};\nconst submitted = f.data && typeof f.data === 'object' && !Array.isArray(f.data) ? f.data : null;\nconst words = submitted ? JSON.stringify(submitted).toLowerCase().split(/[^a-z]+/) : [];\nconst picked = words.length ? (VOCAB.find((form) => words.includes(form)) || '') : '';\nconst chosen = picked || String(prev.FORM || '').toLowerCase();\nconst form = VOCAB.includes(chosen) ? chosen : '';\nconst options = (() => {\n  try { const parsed = JSON.parse(String(prev.FORM_OPTIONS || '[]')); return Array.isArray(parsed) ? parsed : []; } catch (e) { return []; }\n})();\n// The critic's id is only the choice when its form is the one used; a pick outside the\n// candidates clears it, so the approval falls back to the form name rather than misnaming it.\nconst option = options.find((o) => o && String(o.form || '').toLowerCase() === form) || null;\nreturn [{ json: {\n  ...prev,\n  FORM: form,\n  FORM_CHOICE: option ? String(option.id || '') : '',\n  HUMAN_FORM: picked,\n  FORM_TIMEOUT: !picked,\n} }];\n"
+      },
+      "parse_form_choice": {
+        "parameters.jsCode": "// The form critic's choice. The option it names wins; an unreadable answer, or an id that\n// names no option, takes the first valid option and marks the stage as a fallback. With no\n// valid option the stage cannot decide, and FORM stays empty so the single-plan path runs.\nconst a = $('parse_forms').last().json || {};\nconst resp = $input.first().json || {};\nconst raw = String((((resp.choices || [])[0] || {}).message || {}).content || '').trim();\nlet answer = null;\nconst start = raw.indexOf('{');\nconst end = raw.lastIndexOf('}');\nif (start !== -1 && end > start) {\n  try { const parsed = JSON.parse(raw.slice(start, end + 1)); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) answer = parsed; } catch (e) { answer = null; }\n}\nconst forms = (() => {\n  try { const parsed = JSON.parse(String(a.FORM_OPTIONS || '[]')); return Array.isArray(parsed) ? parsed : []; } catch (e) { return []; }\n})();\nconst choice = answer ? String(answer.choice || '').trim() : '';\nconst named = forms.find((option) => option && option.id === choice) || null;\nconst chosen = named || forms[0] || null;\n// No option at all is also a fallback: the single-plan path runs and the asset records it.\nconst fallback = !named;\nreturn [{ json: {\n  ...a,\n  FORM_OPTIONS: JSON.stringify(forms),\n  FORM_CHOICE: chosen ? String(chosen.id) : '',\n  FORM: chosen ? String(chosen.form) : '',\n  OPTIONS_FALLBACK: a.OPTIONS_FALLBACK === true || fallback,\n  NEEDS_REVIEW: a.NEEDS_REVIEW === true,\n  FORM_ERROR: forms.length\n    ? String(a.FORM_ERROR || '')\n    : (String(a.FORM_ERROR || '') || 'the form stage returned no valid option'),\n} }];\n"
+      },
+      "parse_plan_choice": {
+        "parameters.jsCode": "// The plan critic's choice. A valid id is approved for authoring without the single-plan\n// retry; an unreadable answer takes the first valid option and marks the fallback. With no\n// valid option, PLAN_APPROVED stays false and the single-plan gate runs instead.\nconst a = $('parse_plans').last().json || {};\nconst resp = $input.first().json || {};\nconst raw = String((((resp.choices || [])[0] || {}).message || {}).content || '').trim();\nlet answer = null;\nconst start = raw.indexOf('{');\nconst end = raw.lastIndexOf('}');\nif (start !== -1 && end > start) {\n  try { const parsed = JSON.parse(raw.slice(start, end + 1)); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) answer = parsed; } catch (e) { answer = null; }\n}\nconst plans = (() => {\n  try { const parsed = JSON.parse(String(a.PLAN_OPTIONS || '[]')); return Array.isArray(parsed) ? parsed : []; } catch (e) { return []; }\n})();\nconst choice = answer ? String(answer.choice || '').trim() : '';\nconst named = plans.find((option) => option && option.id === choice) || null;\nconst chosen = named || plans[0] || null;\nconst plan = chosen && chosen.plan && typeof chosen.plan === 'object' ? chosen.plan : null;\n// No option at all is also a fallback: the single-plan path runs and the asset records it.\nconst fallback = !named;\nreturn [{ json: {\n  ...a,\n  PLAN_OPTIONS: JSON.stringify(plans),\n  PLAN_CHOICE: chosen ? String(chosen.id) : '',\n  PLAN: plan ? JSON.stringify(plan) : '',\n  PLAN_APPROVED: Boolean(plan),\n  PLAN_VERDICT: plan ? 'options' : 'unread',\n  PLAN_ERROR: plan ? '' : (String(a.PLANS_ERROR || '') || 'the plan-options stage returned no valid plan'),\n  FORM: plan ? String(plan.form || a.FORM || '') : String(a.FORM || ''),\n  OPTIONS_FALLBACK: a.OPTIONS_FALLBACK === true || fallback,\n  NEEDS_REVIEW: a.NEEDS_REVIEW === true,\n  PLAN_RETRY: false,\n  PLAN_EXHAUSTED: false,\n} }];\n"
       }
     }
   },
@@ -1077,7 +1204,7 @@
         }
       },
       "check_animation_result": {
-        "parameters.jsCode": "// The studio's own run STATUS is PARTIAL whenever a requested type is unavailable, so the\n// asset's status is what this branches on. The LinkedIn branch asks the studio for the\n// composer-authored video type; both animated opt-ins (ANIMATED, AGENT) share it.\n// `poster_gif` is still accepted, because a caller may request it explicitly.\n// The asset is located by its object key rather than by a data URL: the studio stores\n// the render in the temp bucket through the utils MCP server and never carries its\n// bytes, which is what keeps a 60 MB asset out of the studio's execution record.\nconst r = $input.first().json || {};\nconst assets = r.ASSETS || [];\nconst want = ['animation_linkedin_video', 'poster_gif'];\nconst expected = 'animation_linkedin_video';\nconst a = assets.find((x) => want.includes(x.ASSET_TYPE)) || null;\nconst ok = Boolean(a && a.STATUS === 'RENDERED' && a.S3_KEY);\nconst planError = String((a && a.PLAN_ERROR) || '').trim();\n// The review's own state, so the approval can name what is still open instead of presenting a\n// `fix` asset as one the review passed.\nconst open = (() => {\n  try {\n    const parsed = JSON.parse(String((a && a.OPEN_FINDINGS) || '[]'));\n    return Array.isArray(parsed) ? parsed : [];\n  } catch (e) { return []; }\n})();\n// The stage records ride on the asset so the approval can name the chosen form and plan,\n// and say when a stage could not decide and fell back to the first valid option.\nconst fallback = a ? a.OPTIONS_FALLBACK === true : false;\n// The single-plan path has no FORM_CHOICE: its form is inside PLAN, and the approval\n// names it rather than reporting no form.\nconst planForm = (() => {\n  try {\n    const plan = JSON.parse(String((a && a.PLAN) || '{}'));\n    return plan && typeof plan.form === 'string' ? plan.form : '';\n  } catch (e) { return ''; }\n})();\nreturn [{ json: {\n  RUN_ID: r.RUN_ID || '',\n  RUN_STATUS: r.STATUS || '',\n  ASSET_TYPE: a ? a.ASSET_TYPE : '',\n  ASSET_STATUS: a ? a.STATUS : 'MISSING',\n  CONTENT_TYPE: a ? (a.CONTENT_TYPE || '') : '',\n  S3_KEY: a && a.S3_KEY ? a.S3_KEY : '',\n  DURATION_MS: a ? (a.DURATION_MS || '') : '',\n  FRAME_COUNT: a ? (a.FRAME_COUNT || '') : '',\n  VERDICT: a ? (a.VERDICT || '') : '',\n  NEEDS_REVIEW: (a ? a.NEEDS_REVIEW === true : false) || Boolean(planError) || fallback,\n  OPEN_COUNT: open.length,\n  OPEN_FINDINGS: a ? (a.OPEN_FINDINGS || '[]') : '[]',\n  STALLED: a ? (a.STALLED || '[]') : '[]',\n  CHECK_OK: a ? a.CHECK_OK === true : false,\n  CHECK_REASON: a ? (a.CHECK_REASON || '') : '',\n  PLAN_APPROVED: a ? a.PLAN_APPROVED === true : false,\n  PLAN_ERROR: planError,\n  FORM: a ? (a.FORM || planForm) : '',\n  FORM_CHOICE: a ? (a.FORM_CHOICE || '') : '',\n  PLAN_CHOICE: a ? (a.PLAN_CHOICE || '') : '',\n  OPTIONS_FALLBACK: fallback,\n  ERROR: ok ? '' : ('animated media unavailable (expected ' + expected + '): ' + ((a && (a.ERROR || a.STATUS)) || 'no asset returned')),\n} }];\n"
+        "parameters.jsCode": "// The studio's own run STATUS is PARTIAL whenever a requested type is unavailable, so the\n// asset's status is what this branches on. The LinkedIn branch asks the studio for the\n// composer-authored video type; both animated opt-ins (ANIMATED, AGENT) share it.\n// `poster_gif` is still accepted, because a caller may request it explicitly.\n// The asset is located by its object key rather than by a data URL: the studio stores\n// the render in the temp bucket through the utils MCP server and never carries its\n// bytes, which is what keeps a 60 MB asset out of the studio's execution record.\nconst r = $input.first().json || {};\nconst assets = r.ASSETS || [];\nconst want = ['animation_linkedin_video', 'poster_gif'];\nconst expected = 'animation_linkedin_video';\nconst a = assets.find((x) => want.includes(x.ASSET_TYPE)) || null;\nconst ok = Boolean(a && a.STATUS === 'RENDERED' && a.S3_KEY);\nconst planError = String((a && a.PLAN_ERROR) || '').trim();\n// The review's own state, so the approval can name what is still open instead of presenting a\n// `fix` asset as one the review passed.\nconst open = (() => {\n  try {\n    const parsed = JSON.parse(String((a && a.OPEN_FINDINGS) || '[]'));\n    return Array.isArray(parsed) ? parsed : [];\n  } catch (e) { return []; }\n})();\n// The stage records ride on the asset so the approval can name the chosen form and plan,\n// and say when a stage could not decide and fell back to the first valid option.\nconst fallback = a ? a.OPTIONS_FALLBACK === true : false;\n// The single-plan path has no FORM_CHOICE: its form is inside PLAN, and the approval\n// names it rather than reporting no form.\nconst planForm = (() => {\n  try {\n    const plan = JSON.parse(String((a && a.PLAN) || '{}'));\n    return plan && typeof plan.form === 'string' ? plan.form : '';\n  } catch (e) { return ''; }\n})();\nreturn [{ json: {\n  RUN_ID: r.RUN_ID || '',\n  RUN_STATUS: r.STATUS || '',\n  ASSET_TYPE: a ? a.ASSET_TYPE : '',\n  ASSET_STATUS: a ? a.STATUS : 'MISSING',\n  CONTENT_TYPE: a ? (a.CONTENT_TYPE || '') : '',\n  S3_KEY: a && a.S3_KEY ? a.S3_KEY : '',\n  DURATION_MS: a ? (a.DURATION_MS || '') : '',\n  FRAME_COUNT: a ? (a.FRAME_COUNT || '') : '',\n  VERDICT: a ? (a.VERDICT || '') : '',\n  // The fallback is named separately on OPTIONS_FALLBACK; NEEDS_REVIEW stays the review's\n  // own state, so a stage that merely fell back is not reported as an unreviewed render.\n  NEEDS_REVIEW: (a ? a.NEEDS_REVIEW === true : false) || Boolean(planError),\n  OPEN_COUNT: open.length,\n  OPEN_FINDINGS: a ? (a.OPEN_FINDINGS || '[]') : '[]',\n  STALLED: a ? (a.STALLED || '[]') : '[]',\n  CHECK_OK: a ? a.CHECK_OK === true : false,\n  CHECK_REASON: a ? (a.CHECK_REASON || '') : '',\n  PLAN_APPROVED: a ? a.PLAN_APPROVED === true : false,\n  PLAN_ERROR: planError,\n  FORM: a ? (a.FORM || planForm) : '',\n  FORM_CHOICE: a ? (a.FORM_CHOICE || '') : '',\n  PLAN_CHOICE: a ? (a.PLAN_CHOICE || '') : '',\n  OPTIONS_FALLBACK: fallback,\n  ERROR: ok ? '' : ('animated media unavailable (expected ' + expected + '): ' + ((a && (a.ERROR || a.STATUS)) || 'no asset returned')),\n} }];\n"
       },
       "notification_accept_animation": {
         "parameters.message": "=Waiting for final approval of the animated visual for a LinkedIn Post...\n\n{{ 'Form ' + ($('check_animation_result').item.json.FORM_CHOICE || $('check_animation_result').item.json.FORM || 'none') + ', plan ' + ($('check_animation_result').item.json.PLAN_CHOICE || ($('check_animation_result').item.json.PLAN_APPROVED ? 'single-plan' : 'none')) + '.' }}{{ $('check_animation_result').item.json.OPTIONS_FALLBACK ? ' The form/plan stages could not decide; the first valid option was used, so review it closely.' : '' }}\n\n{{ $('check_animation_result').item.json.PLAN_ERROR ? 'The plan review did not approve the storyboard:\\n' + $('check_animation_result').item.json.PLAN_ERROR + '\\n\\nApproving posts it anyway.' : ($('check_animation_result').item.json.NEEDS_REVIEW ? ($('check_animation_result').item.json.OPEN_COUNT > 0 ? 'This render still has ' + $('check_animation_result').item.json.OPEN_COUNT + ' open finding(s):' + '\\n' + JSON.parse($('check_animation_result').item.json.OPEN_FINDINGS || '[]').map(function (f) { return '- ' + (f.id || 'finding') + ' severity ' + (f.severity || 2) + ': ' + (f.what || 'a defect'); }).join('\\n') + '\\n\\nApproving posts it anyway.' : 'This render could not be reviewed; approving posts it without a review.') : 'studio run ' + $('check_animation_result').item.json.RUN_ID + ', ' + $('check_animation_result').item.json.FRAME_COUNT + ' frames, ' + $('check_animation_result').item.json.CONTENT_TYPE) }}"

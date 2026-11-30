@@ -56,12 +56,23 @@
       The single-plan path remains the fallback when a stage cannot run; a correction turn
       or an approved/exhausted plan goes straight to authoring.
 - [x] 3.7 `build_author_brief` carries `FORM_OPTIONS`/`FORM_CHOICE`/`PLAN_OPTIONS`/
-      `PLAN_CHOICE`/`OPTIONS_FALLBACK` onto the asset beside `PLAN`/`STORYBOARD`; the
-      approval message names a fallback.
-- [ ] 3.8 Wire the graph in both copies of the export and `tidy_workflow.py --write` — done;
-      the `--changes`/`addNodes` spec is committed at `live-apply.json`. Applying it with
-      `apply_workflow_changes.py` waits for the rebuilt adapter image; re-read
-      `activeVersion` and confirm `active` after the apply.
+      `PLAN_CHOICE`/`OPTIONS_FALLBACK`/`HUMAN_FORM`/`FORM_TIMEOUT` onto the authoring brief
+      beside `PLAN`/`STORYBOARD`; the approval message names a fallback.
+- [x] 3.8 Graph wired in both copies and `tidy_workflow.py` clean; the full `--changes`
+      spec is committed at `live-apply.json`. The pre-human graph applied live 2026-11-30
+      (VS `17459945…`, sharing `5a4c3c9f…`); `activeVersion` read back and the export
+      matched it byte for byte.
+- [x] 3.9 The asset, not only the brief, carries the stage record: `agent_result` copies
+      `FORM_OPTIONS`/`FORM_CHOICE`/`PLAN_OPTIONS`/`PLAN_CHOICE`/`OPTIONS_FALLBACK`/
+      `HUMAN_FORM`/`FORM_TIMEOUT` onto every asset; `parse_form_submission` remaps
+      `FORM_CHOICE` to the picked option (and clears it for a pick outside the candidates);
+      `check_animation_result` keeps `NEEDS_REVIEW` for the review's own state, so a
+      fallback is named on `OPTIONS_FALLBACK` and is not reported as an unreviewed render.
+      Both copies, `node --check` and a stub harness green.
+- [x] 3.10 Applied 3.9 live with `apply_workflow_changes.py --changes live-apply.json
+      --apply` on 2026-11-30: VS `dc9f0aed…`, sharing `b7fbbeac…`, both active. Re-read
+      live against the export: 78/78 and 54/54 nodes, parameters, positions and
+      connections match; the next backup run regenerates the same content.
 
 ## 4. The post lane
 
@@ -90,20 +101,20 @@
       skipped and the chosen diagram plan is used. Repeat with a pinned `FORCE` on an
       agent type: the form stage is skipped and the plan-options stage runs with the pin.
 
-## 4. The human form step (2026-11-30)
+## 6. The human form step (2026-11-30)
 
-- [x] 4.1 `notify_form_options` builds the card's text and `FORM_CHOICES` (candidates,
+- [x] 6.1 `notify_form_options` builds the card's text and `FORM_CHOICES` (candidates,
       recommendation first, padded to three from the vocabulary).
-- [x] 4.2 `pick_form` is the retry lanes' `sendAndWait` card — `responseType: customForm`,
+- [x] 6.2 `pick_form` is the retry lanes' `sendAndWait` card — `responseType: customForm`,
       one *Pick the form* button, radio options as expressions over `FORM_CHOICES`, the
       recommendation as `defaultValue`, six-hour `limitWaitTime`.
-- [x] 4.3 `parse_form_submission` takes the submitted option, or falls back to the
+- [x] 6.3 `parse_form_submission` takes the submitted option, or falls back to the
       recommendation on timeout (a timeout passes the input item through with no `data`),
       recording `HUMAN_FORM` / `FORM_TIMEOUT`.
-- [x] 4.4 A wait-node form link was built first and replaced: only
+- [x] 6.4 A wait-node form link was built first and replaced: only
       `$execution.resumeFormUrl` carries the wait's signature (a hand-built
       `/form-waiting/<id>` renders "invalid token"), and the owner asked for a button.
-- [x] 4.5 The form critic and the plan critic both run on `glm-5.3-flash`, the reviewer
+- [x] 6.5 The form critic and the plan critic both run on `glm-5.3-flash`, the reviewer
       seat, after the form critic recommended `data` for a post whose numbers are evidence.
-- [x] 4.6 Applied live 2026-11-30 (VS `17459945…`, sharing `5a4c3c9f…`); `18310` resumed
+- [x] 6.6 Applied live 2026-11-30 (VS `17459945…`, sharing `5a4c3c9f…`); `18310` resumed
       from a submitted form and rendered.

@@ -1,12 +1,86 @@
 # Spec Delta
 
+## MODIFIED Requirements
+
+### Requirement: The queue carries the classified hook and visual intent
+
+The queue SHALL carry, per article, the hook the classification returned, as a field of
+the row. The writer's visual-form answer SHALL NOT be written back to the row: it is a
+hint for the studio, and a non-empty `VISUAL_FORM` on the row SHALL be read as a human
+pin. The media kind SHALL NOT be part of the classified intent: an admitted row's media is
+animated, and a still image is only the fallback when the animated asset cannot be
+produced. A later reader MUST NOT recover the hook from prose the generator was given.
+
+#### Scenario: Hook is a field
+
+- **WHEN** an article is admitted to the queue
+- **THEN** its hook is stored as a field of the row
+- **AND** a reader gets it without parsing a prompt string
+
+#### Scenario: Intent is a field
+
+- **WHEN** an article is admitted to the queue
+- **THEN** its hook is stored on the row
+- **AND** the writer's visual form and scene count are not written to the row
+- **AND** a non-empty `VISUAL_FORM` or `SCENES` cell is read as a human pin
+- **AND** no motion flag is stored or read
+
+### Requirement: A post's media is animated unless a row overrides it
+
+An admitted row's media SHALL be animated: the curator SHALL write the media field as
+animated for every row it admits and for every row it backfills, and a classification
+MUST NOT select a still. An animated post SHALL request the 30-second
+`animation_linkedin_video` type; the writer's visual form is a hint and the studio's form
+stage chooses the shape. A non-empty `VISUAL_FORM` on the row SHALL pin the form and skip
+the form stage. A manually declared media value on a row SHALL override the animated
+default, so a hand-set row keeps its behaviour, and a still image SHALL be the fallback
+when the animated asset cannot be produced. A failed animated asset SHALL be reported to
+the reviewer with the reason it failed, and the reviewer MAY ask for it to be
+re-authored. That ask SHALL be bounded in time, and a report that is not answered within
+its bound SHALL take the still fallback, so an unanswered failure MUST NOT hold the post.
+
+#### Scenario: An admitted row is animated
+
+- **WHEN** a row is admitted to the queue
+- **THEN** its media field is animated
+- **AND** an animated run requests `animation_linkedin_video`
+
+#### Scenario: A row's form pins the shape
+
+- **WHEN** a row carries a non-empty `VISUAL_FORM`
+- **THEN** that form is used and the form stage is skipped
+
+#### Scenario: A manual override still wins
+
+- **WHEN** a row carries a manually declared media value
+- **THEN** it overrides the animated default
+
+#### Scenario: A failed animation falls back to a still
+
+- **WHEN** the animated asset cannot be produced for a row
+- **THEN** the still-image path is used
+- **AND** the post is not blocked
+
+#### Scenario: The reviewer may ask for the failed animation again
+
+- **WHEN** the animated asset could not be produced for a row
+- **THEN** the report names the reason it failed and offers a re-author
+- **AND** a re-author request produces the asset for the same article
+
+#### Scenario: An unanswered report takes the still
+
+- **WHEN** the failure report is not answered within its bound
+- **THEN** the still-image path is used
+- **AND** the post is not held by the unanswered report
+
 ## ADDED Requirements
 
 ### Requirement: The writer's form is a hint, not the decision
 
 The post writer's form answer SHALL be passed to the visual studio as a suggestion. It
 SHALL NOT be written back to the row as a force, and it SHALL NOT decide the studio's form.
-A non-empty `VISUAL_FORM` on the row SHALL be read as a human pin and SHALL win.
+A non-empty `VISUAL_FORM` on the row SHALL be read at run start as a human pin and SHALL
+win.
 
 #### Scenario: A writer-only form is not a pin
 - **WHEN** the writer answers `story` and the row carries no human form

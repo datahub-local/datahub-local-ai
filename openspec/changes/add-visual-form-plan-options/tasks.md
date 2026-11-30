@@ -88,7 +88,24 @@
       approval.
 - [ ] 4.4 One row with a writer-only form (no human pin) must produce the 30 s video and a
       form chosen by the critic; one row with a human `VISUAL_FORM` pin must keep the pin
-      and skip the form stage.
+      and skip the form stage. **Half verified live**: 18325 ran the form card (three
+      options, human picked `story`) and rendered a 30 s `animation_linkedin_video`; it
+      was a direct studio run, not a queue row. After the 4.5 clear, row 49's 18358 run
+      read `FORM_PIN=''`, drafted `NEWS_REACTION` / `SUGGESTED_FORM=poster`, and stopped at
+      the text approval; the CLI-run execution cannot resume waits, so the row-pin half is
+      still open. 18363 (row 95) then failed on the writer's missing `<form>` (4.6).
+- [ ] 4.5 Clear the writer-era `VISUAL_FORM`/`SCENES` cells so they are not read as human
+      pins. Measured from the 18294 sheet read: 51 of 102 rows carry a value, including
+      row 49 (`WAITING_APPROVAL`, `story`/`2`) and most published/canceled rows; only row
+      95, the current `QUEUE` row, is blank. The owner clears the live rows in the sheet;
+      after that a non-empty cell is only a person's edit.
+- [x] 4.6 The pi-writer adapter treats the writer's `<form>` as a hint: a missing tag or an
+      id the brief's list does not carry returns `form: ""` instead of failing the post.
+      Found live on 18363 (row 95): `HTTP 400: the post answer carries no <form> tag
+      although the brief offered 14 visual form(s)`, which took the whole post down for a
+      hint. Tests updated (119/119). `[UNVERIFIED] live until 4.7`
+- [ ] 4.7 Rebuild and pin `pi-writer`, roll the pod, then re-run row 95 or 49. This is the
+      writer image, not `pi-render`; the CI pin job owns the digest.
 
 ## 5. Specs, docs, verification
 
@@ -97,9 +114,17 @@
 - [x] 5.2 `openspec validate add-visual-form-plan-options --strict`.
 - [ ] 5.3 Rebuild and pin `pi-render`; live-run the Genie Migrate row and confirm the form
       options, the plan options, the chosen plan and the 30 s video, or name the fallback.
-- [ ] 5.4 Run the article `svg_wide` visual through the plan options: the form stage is
+      **Partially exercised**: after the 4.5 clear, 18358 picked row 49 with
+      `FORM_PIN=''` and drafted the Genie post; it stopped at the text approval because a
+      CLI-run execution cannot resume waits. Re-run from the schedule or a queue trigger
+      after the pi-writer image carries 4.6; then the form card, plan options and 30 s
+      video can be confirmed.
+- [x] 5.4 Run the article `svg_wide` visual through the plan options: the form stage is
       skipped and the chosen diagram plan is used. Repeat with a pinned `FORCE` on an
       agent type: the form stage is skipped and the plan-options stage runs with the pin.
+      **Verified live**: 18336 (`svg_wide`, `FORCE=auto`, type form `diagram`, form stage
+      skipped, three plan options, chosen `layer-walk`, 12 s SVG) and 18347 (`svg`,
+      `FORCE=diagram`, form stage skipped, three plan options, chosen `handoff`, rendered).
 
 ## 6. The human form step (2026-11-30)
 

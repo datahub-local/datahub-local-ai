@@ -1343,16 +1343,11 @@ export function parsePostForm(answer, { forms = [], assigned = "" } = {}) {
     .filter(Boolean);
   if (!offered.length) return { form: "", error: "" };
   const tagged = /<form>\s*([A-Za-z0-9_]+)\s*<\/form>/i.exec(String(answer ?? ""));
-  if (!tagged) {
-    return {
-      form: "",
-      error: `the post answer carries no <form> tag although the brief offered ${offered.length} visual form(s)`,
-    };
-  }
+  // The form is a hint, not the post's shape: a missing tag or an id off the list means
+  // no suggestion, and the studio's form stage decides. The hook stays required.
+  if (!tagged) return { form: "", error: "" };
   const id = tagged[1].toLowerCase();
-  if (!offered.includes(id)) {
-    return { form: "", error: `the post answer chose <form>${id}</form>, which the brief's form list does not carry` };
-  }
+  if (!offered.includes(id)) return { form: "", error: "" };
   return { form: id, error: "" };
 }
 

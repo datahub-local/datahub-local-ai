@@ -79,13 +79,19 @@ its bound SHALL take the still fallback, so an unanswered failure MUST NOT hold 
 
 The post writer's form answer SHALL be passed to the visual studio as a suggestion. It
 SHALL NOT be written back to the row as a force, and it SHALL NOT decide the studio's form.
-A non-empty `VISUAL_FORM` on the row SHALL be read at run start as a human pin and SHALL
-win.
+A missing answer, or an id the writer's form list does not carry, SHALL leave the
+suggestion empty rather than fail the post. A non-empty `VISUAL_FORM` on the row SHALL be
+read at run start as a human pin and SHALL win.
 
 #### Scenario: A writer-only form is not a pin
 - **WHEN** the writer answers `story` and the row carries no human form
 - **THEN** the studio's form stage runs with `story` as one suggestion
 - **AND** a later run does not read the previous run's answer as a human pin
+
+#### Scenario: The writer answers no form
+- **WHEN** the post answer carries no `<form>` tag, or an id the brief's list does not carry
+- **THEN** the run continues with no suggestion
+- **AND** the studio's form stage decides the form
 
 #### Scenario: A human pins a form
 - **WHEN** a person writes `story` into the row's `VISUAL_FORM`

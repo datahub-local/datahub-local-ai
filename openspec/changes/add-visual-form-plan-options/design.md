@@ -71,7 +71,9 @@ empty), so the article's `svg_wide` and `figure` visuals keep their declared for
 ### D4 — The writer's form is a hint; the post lane owns the type
 
 `VISUAL_FORM` from the post writer is passed to the studio as `SUGGESTED_FORM`. It is one
-signal the form critic reads, not a force. The post lane stops writing the writer's
+signal the form critic reads, not a force. A missing `<form>` tag, or an id the brief's
+list does not carry, is no hint rather than a failed post: the adapter returns an empty
+form and the studio's form stage decides, so a model omission cannot take the post down. The post lane stops writing the writer's
 `VISUAL_FORM`/`SCENES` back to the row: a non-empty row cell is then a human pin, not a
 writer auto-write that becomes a pin on the next run. `update_hook_columns` keeps writing
 `HOOK` only.
@@ -149,7 +151,10 @@ turn (`REVIEW_ROUND > 0`) still skips both stages.
   an unreadable answer falls back and is marked, never silently passed.
 - **Data cleanup.** Rows written by older runs may hold a writer's form in `VISUAL_FORM`.
   A non-empty cell is read as a human pin after this change; the migration is to clear
-  those cells once, then a human edit is the only way a pin appears.
+  those cells once, then a human edit is the only way a pin appears. Measured on
+  2026-11-30: 51 of 102 `content_queue` rows carry a writer-era value, including row 49
+  (`WAITING_APPROVAL`, `story`/`2`); only the current `QUEUE` row 95 is blank. Published
+  and canceled rows are inert, but any row that can still run must be cleared first.
 
 ## Open Questions
 

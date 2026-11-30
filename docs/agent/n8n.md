@@ -1070,7 +1070,9 @@ matters and which the stronger model performs anyway. `admit_to_backlog` writes 
 (`update_hook_columns`) once the draft's `<hook>` answer is parsed and validated against
 the registry in code. The writer's own form and scene count are **hints**, carried to the
 studio as `SUGGESTED_FORM`/`SUGGESTED_SCENES` and never written back to the row: writing
-them would turn this run's answer into the next run's pin. A non-empty `VISUAL_FORM` or
+them would turn this run's answer into the next run's pin. A missing `<form>` tag, or an id
+the brief's list does not carry, is no hint rather than a failed post; the studio's form
+stage decides. A non-empty `VISUAL_FORM` or
 `SCENES` cell is therefore a person's edit, read at run start
 (`select_article_to_post.VISUAL_FORM`) as `FORM_PIN`, and a pin wins: it becomes `FORCE` and
 skips the form stage. The studio's form stage owns the decision otherwise — the critic

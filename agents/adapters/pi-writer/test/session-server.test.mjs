@@ -902,14 +902,11 @@ test("a brief's forms and mapping reach the post prompt and the chosen form is r
   }
 });
 
-test("an answer with no <form> when forms were offered fails by name", async () => {
+test("an answer with no <form> when forms were offered returns no hint", async () => {
   const brief = { ...postBrief, forms: ["story", "diagram"] };
-  const res = await turn({ lane: "post", task: "draft", session_id: "post-bad-form", brief });
-  assert.equal(res.status, 400);
-  assert.match(
-    (await res.json()).error.message,
-    /carries no <form> tag although the brief offered 2 visual form\(s\)/
-  );
+  const res = await turn({ lane: "post", task: "draft", session_id: "post-no-form", brief });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).post.form, "");
 });
 
 // The review tests seed the session's directives the way production stores them, so the

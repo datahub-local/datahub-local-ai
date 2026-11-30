@@ -90,20 +90,18 @@ test("an assigned hook needs no tag, and an empty list offers nothing to fail on
   assert.deepEqual(parsePostHook("post body", { hooks: [] }), { hook: "", opening: "", error: "" });
 });
 
-test("the form tag is the choice, and an id off the list fails by name", () => {
+test("the form tag is the hint; a missing or off-list tag leaves it empty", () => {
   const forms = ["story", "diagram", "chart"];
   const chosen = parsePostForm("<output>body</output>\n<form>Diagram</form>", { forms });
   assert.deepEqual(chosen, { form: "diagram", error: "" });
   // The id is a tag, not an enum the model must case: a different case is the same form.
   assert.deepEqual(parsePostForm("<form>STORY</form>", { forms }), { form: "story", error: "" });
 
-  const missing = parsePostForm("post body", { forms });
-  assert.equal(missing.form, "");
-  assert.match(missing.error, /carries no <form> tag although the brief offered 3/);
+  // The form is a hint: a missing tag is no suggestion, not a failed post.
+  assert.deepEqual(parsePostForm("post body", { forms }), { form: "", error: "" });
 
-  const unknown = parsePostForm("<output>body</output><form>poster</form>", { forms });
-  assert.equal(unknown.form, "");
-  assert.match(unknown.error, /<form>poster<\/form>, which the brief's form list does not carry/);
+  // An id off the list is also no hint; the studio's form stage decides.
+  assert.deepEqual(parsePostForm("<output>body</output><form>poster</form>", { forms }), { form: "", error: "" });
 });
 
 test("an assigned form needs no tag, and an empty list offers nothing to fail on", () => {

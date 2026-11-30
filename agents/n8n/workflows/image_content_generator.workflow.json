@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "00dd4ce7-b871-4b08-8314-e978bba2c0b8",
+    "versionId": "6e952832-0a08-4b0c-9dff-d90d1b28cc0d",
     "workflowId": "8cRfhWwzFYvma7OI",
     "nodes": [
       {
@@ -1175,10 +1175,10 @@
     "name": null,
     "description": null,
     "autosaved": false,
-    "createdAt": "2026-10-19T17:55:46.162Z",
-    "updatedAt": "2026-10-19T17:55:46.162Z"
+    "createdAt": "2026-11-29T11:55:36.870Z",
+    "updatedAt": "2026-11-29T11:55:36.870Z"
   },
-  "activeVersionId": "00dd4ce7-b871-4b08-8314-e978bba2c0b8",
+  "activeVersionId": "6e952832-0a08-4b0c-9dff-d90d1b28cc0d",
   "connections": {
     "Init: Diagram Generator Form": {
       "main": [
@@ -2372,6 +2372,6 @@
   "staticData": null,
   "tags": [],
   "triggerCount": 1,
-  "updatedAt": "2026-10-19T17:55:46.158Z",
-  "versionId": "00dd4ce7-b871-4b08-8314-e978bba2c0b8"
+  "updatedAt": "2026-11-29T11:55:36.864Z",
+  "versionId": "6e952832-0a08-4b0c-9dff-d90d1b28cc0d"
 }

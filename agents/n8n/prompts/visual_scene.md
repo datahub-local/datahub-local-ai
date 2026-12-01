@@ -23,8 +23,6 @@ The clip makes one argument, not a summary of the article.
   before effect, the state before the change, the failure after the design.
 - The conclusion answers the intro's question with the content's own outcome. It is not a
   summary and not a generic closer.
-- The closing frame carries the conclusion and the Source together; the conclusion does not
-  fade before the Source. A Source-only close is for a clip with no conclusion.
 - A scene must be understood without the post text. If it needs a word the post carries,
   put that word on screen or split the scene.
 

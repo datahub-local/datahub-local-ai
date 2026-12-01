@@ -30,13 +30,11 @@ import {
   parseCheckReport,
   parseMotionSignals,
   stillTimesFor,
-  connectorGeometry,
-  connectorsVerification,
+  svgSampleTimes,
   checkArgs,
   MOTION_FILTER,
   CHECK_FINDING_CAP,
   VENDOR_ASSETS,
-  RUNTIME_ASSETS,
   DEFAULT_SESSION_WORKSPACE,
   DEFAULT_RETRY,
   DEFAULT_GATEWAY_STREAM_TIMEOUT_MS,
@@ -244,26 +242,20 @@ test("a declared duration trims the input and sets the frame rate", () => {
   assert.ok(line.includes("scale=1080:-2"));
 });
 
-test("stageRunAssets copies the served GSAP and connector helper into the run directory", async () => {
+test("stageRunAssets copies the served GSAP into the run directory", async () => {
   // An absolute /opt path 404s at render time; the composition references a sibling,
-  // so each asset must be staged next to it. GSAP is third-party (vendor/), the
-  // connector helper is ours (runtime/), and they are staged from separate sources.
+  // so each asset must be staged next to it.
   assert.deepEqual(VENDOR_ASSETS, ["gsap.min.js"]);
-  assert.deepEqual(RUNTIME_ASSETS, ["connectors.js"]);
   const vendor = await mkdtemp(join(tmpdir(), "pi-vendor-"));
-  const runtime = await mkdtemp(join(tmpdir(), "pi-runtime-"));
   const run = await mkdtemp(join(tmpdir(), "pi-run-"));
   try {
     await writeFile(join(vendor, "gsap.min.js"), "/* gsap */");
-    await writeFile(join(runtime, "connectors.js"), "/* connectors */");
-    assert.deepEqual(await stageRunAssets(run, vendor, runtime), ["gsap.min.js", "connectors.js"]);
+    assert.deepEqual(await stageRunAssets(run, vendor), ["gsap.min.js"]);
     assert.equal(await readFile(join(run, "gsap.min.js"), "utf8"), "/* gsap */");
-    assert.equal(await readFile(join(run, "connectors.js"), "utf8"), "/* connectors */");
     // A missing asset is best-effort, not fatal.
-    assert.deepEqual(await stageRunAssets(run, join(vendor, "nope"), join(runtime, "nope")), []);
+    assert.deepEqual(await stageRunAssets(run, join(vendor, "nope")), []);
   } finally {
     await rm(vendor, { recursive: true, force: true });
-    await rm(runtime, { recursive: true, force: true });
     await rm(run, { recursive: true, force: true });
   }
 });
@@ -407,6 +399,38 @@ test("stillArgs screenshots an animated document after its entrances run", () =>
   assert.ok(stillArgs({ format: "svg", runDir: "/runs/x" })[3].args.includes("--virtual-time-budget=3000"));
 });
 
+test("an SVG's stills follow its own scene times", () => {
+  const svg = [
+    '<g opacity="0"><animate attributeName="opacity" begin="0s" dur="3.2s" values="1;1;0"/></g>',
+    '<g opacity="0"><animate attributeName="opacity" begin="3.2s" dur="4s" values="0;1;1;0"/></g>',
+    '<g opacity="0"><animate attributeName="opacity" begin="7.2s" dur="4s" values="0;1;1;0"/></g>',
+    '<g opacity="0"><animate attributeName="opacity" begin="11.20s" dur="4s" values="0;1;1;0"/></g>',
+    // A staggered entrance inside a scene is the same scene: begins 0.4 s apart must not buy a
+    // still of their own.
+    '<g opacity="0"><animate attributeName="opacity" begin="11.6s" dur="0.4s" values="0;1"/></g>',
+    '<g opacity="0"><animate attributeName="opacity" begin="15.2s" dur="3.6s" values="0;1;1;0"/></g>',
+    '<g opacity="0"><animate attributeName="opacity" begin="18.8s" dur="3.2s" values="0;1;1;0"/></g>',
+    '<g opacity="0"><animate attributeName="opacity" begin="22s" dur="2s" values="0;1;1"/></g>',
+  ].join("");
+  const times = svgSampleTimes(svg, 24);
+  // One midpoint per scene (0-3.2, 3.2-7.2, ... 22-24) plus the settled frame. The quarters
+  // this replaced took 6/12/18/24 s and never showed the 7.2-11.2 or 18.8-22 s scenes.
+  assert.deepEqual(times, [1.6, 5.2, 9.2, 13.2, 17, 20.4, 23, 24]);
+  assert.ok(times.includes(24), "the settled frame is one of the stills");
+  // The times become the virtual-time budgets, in order, and the last still is the settled one.
+  const shots = stillArgs({ format: "svg", runDir: "/runs/x", width: 1280, durationSeconds: 24, times });
+  assert.equal(shots.length, times.length);
+  assert.deepEqual(
+    shots.map((j) => j.args.find((a) => a.startsWith("--virtual-time-budget="))),
+    ["--virtual-time-budget=1600", "--virtual-time-budget=5200", "--virtual-time-budget=9200",
+      "--virtual-time-budget=13200", "--virtual-time-budget=17000", "--virtual-time-budget=20400",
+      "--virtual-time-budget=23000", "--virtual-time-budget=24000"]
+  );
+  // A file with no timeline gets a uniform grid, never the four quarters that missed scenes.
+  assert.equal(svgSampleTimes('<?xml version="1.0"?><svg/>', 24).length, 10);
+  assert.deepEqual(svgSampleTimes("", 0), []);
+});
+
 test("stillArgs samples a clip and always includes its final frame", () => {
   const jobs = stillArgs({ format: "mp4", runDir: "/runs/x", width: 1280, durationSeconds: 30 });
   assert.deepEqual(
@@ -538,8 +562,8 @@ test("the artifact route serves the stills beside the artifact, and nothing else
 });
 
 // ---------------------------------------------------------------------------
-// The deterministic gate: report and detector parsing, scene-aware stills, connector
-// geometry and the DOM the helper leaves. All pure; the processes are the server's.
+// The deterministic gate: report and detector parsing, scene-aware stills.
+// All pure; the processes are the server's.
 
 const CHECK_ENVELOPE = {
   ok: false,
@@ -774,153 +798,6 @@ test("a render with more scenes than the cap keeps the midpoints evenly", () => 
   assert.ok(times[0] <= 2, `the first still is ${times[0]}`);
   assert.ok(times.at(-1) >= 18, `the last still is ${times.at(-1)}`);
   assert.ok(times.every((t, i) => i === 0 || t > times[i - 1]));
-});
-
-test("a connector leaves the facing edge of each box and stops at the head", () => {
-  const from = { x: 400, y: 200, w: 100, h: 60 };
-  const right = connectorGeometry({ from, to: { x: 700, y: 210, w: 100, h: 40 } }, { from: "db", to: "kafka" });
-  assert.equal(right.ok, true);
-  assert.deepEqual([right.x1, right.y1, right.x2, right.y2], [508, 230, 678, 230]);
-  assert.equal(right.head.points.split(" ").length, 3, "the head is a triangle");
-  assert.equal(right.head.points.split(" ")[0], "692,230", "the tip is on the target's edge");
-
-  const left = connectorGeometry({ from, to: { x: 100, y: 210, w: 100, h: 40 } }, {});
-  assert.deepEqual([left.x1, left.y1, left.x2, left.y2], [392, 230, 222, 230]);
-
-  const down = connectorGeometry({ from, to: { x: 420, y: 500, w: 60, h: 60 } }, {});
-  assert.deepEqual([down.x1, down.y1, down.x2, down.y2], [450, 268, 450, 478]);
-
-  const up = connectorGeometry({ from, to: { x: 420, y: 0, w: 60, h: 60 } }, {});
-  assert.deepEqual([up.x1, up.y1, up.x2, up.y2], [450, 192, 450, 82]);
-
-  // No head: the line reaches the target's edge and there is no triangle.
-  const bare = connectorGeometry({ from, to: { x: 700, y: 210, w: 100, h: 40 } }, { head: false });
-  assert.equal(bare.head, null);
-  assert.equal(bare.x2, 692);
-});
-
-test("a connector with a missing or overlapping box is refused, not drawn", () => {
-  const from = { x: 0, y: 0, w: 100, h: 100 };
-  const missing = connectorGeometry({ from }, { from: "db", to: "kafka" });
-  assert.equal(missing.ok, false);
-  assert.match(missing.reason, /kafka/);
-  assert.equal(connectorGeometry({ to: from }, {}).ok, false);
-  assert.equal(connectorGeometry({}, {}).ok, false);
-  assert.equal(connectorGeometry({ from, to: { x: 50, y: 50, w: 100, h: 100 } }, {}).ok, false);
-});
-
-test("connector verification reads the helper's status and drawn lines", () => {
-  const ok = connectorsVerification(
-    '<html data-hf-connectors="ok"><svg><line data-connector="a"/><polygon data-connector-head="a"/><line data-connector="b"/></svg></html>',
-    [{ id: "a" }, { id: "b" }]
-  );
-  assert.deepEqual(ok, { declared: 2, drawn: 2, errors: [] });
-
-  const failed = connectorsVerification(
-    '<html data-hf-connectors="error:b,c"><svg><line data-connector="a"/></svg></html>',
-    [{ id: "a" }, { id: "b" }, { id: "c" }]
-  );
-  assert.equal(failed.declared, 3);
-  assert.equal(failed.drawn, 1);
-  assert.deepEqual(failed.errors.map((e) => e.id), ["b", "c"]);
-
-  // The helper never ran: 17510's "nine connectors never drew" as one record.
-  const absent = connectorsVerification("<html><body></body></html>", [{ id: "a" }]);
-  assert.deepEqual(absent, { declared: 1, drawn: 0, errors: [{ id: "*", reason: "the connector helper did not run" }] });
-  assert.deepEqual(connectorsVerification("<html></html>", []), { declared: 0, drawn: 0, errors: [] });
-});
-
-test("the runtime helper's geometry matches the library's and survives a missing element", async () => {
-  const source = await readFile(join(here, "..", "runtime", "connectors.js"), "utf8");
-  // `color` is what the composition's computed style reports; omitting it removes
-  // getComputedStyle entirely, which is the no-style fallback.
-  const makeHarness = ({ color } = {}) => {
-    const appended = [];
-    const created = [];
-    const composition = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 640, height: 360 }) };
-    const boxes = {
-      db: { left: 20, top: 100, width: 100, height: 40 },
-      target: { left: 400, top: 100, width: 100, height: 40 },
-    };
-    const doc = {
-      body: { appendChild: (el) => appended.push(el) },
-      documentElement: { dataset: {} },
-      querySelector: (selector) => (selector === "[data-composition-id]" ? composition : null),
-      getElementById: (id) => (boxes[id] ? { getBoundingClientRect: () => boxes[id] } : null),
-      createElementNS: () => {
-        const el = {
-          style: {},
-          attrs: {},
-          children: [],
-          setAttribute(name, value) {
-            el.attrs[name] = String(value);
-          },
-          appendChild(child) {
-            el.children.push(child);
-          },
-          getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }),
-        };
-        created.push(el);
-        return el;
-      },
-    };
-    const sandbox = {
-      document: doc,
-      console,
-      ...(color === undefined
-        ? {}
-        : { getComputedStyle: (element) => ({ color: element === composition ? color : "", zIndex: "" }) }),
-    };
-    vm.createContext(sandbox);
-    vm.runInContext(source, sandbox, { filename: "connectors.js" });
-    return { sandbox, doc, created, appended, HFConnectors: sandbox.HFConnectors };
-  };
-
-  const { sandbox, doc, created, appended, HFConnectors } = makeHarness({ color: "rgb(250, 250, 250)" });
-  assert.equal(typeof HFConnectors.draw, "function");
-
-  // The browser copy and the Node copy are one formula: the dump is checked by one, the unit
-  // test by the other, and drift between them would make the two disagree about a render.
-  const rects = { from: { x: 400, y: 200, w: 100, h: 60 }, to: { x: 700, y: 210, w: 100, h: 40 } };
-  // A vm object has another realm's prototype, so the comparison is over the data.
-  const plain = (value) => JSON.parse(JSON.stringify(value));
-  assert.deepEqual(plain(HFConnectors._geometry(rects, { head: true })), connectorGeometry(rects, { head: true }));
-  const vertical = { from: { x: 10, y: 10, w: 20, h: 20 }, to: { x: 10, y: 100, w: 20, h: 20 } };
-  assert.deepEqual(plain(HFConnectors._geometry(vertical, {})), connectorGeometry(vertical, {}));
-  const overlap = { from: rects.from, to: { x: 450, y: 220, w: 100, h: 60 } };
-  assert.equal(HFConnectors._geometry(overlap, {}).ok, false);
-  assert.equal(connectorGeometry(overlap, {}).ok, false);
-
-  // The overlay lives outside the composition, so the ink must come from the composition's own
-  // colour; `currentColor` there is the page's default (black) and would vanish on a dark scheme.
-  const drawn = HFConnectors.draw([{ id: "db-target", from: "db", to: "target" }], {});
-  assert.equal(drawn.ok, true);
-  assert.equal(drawn.drawn, 1);
-  const line = created.find((el) => el.attrs["data-connector"] === "db-target");
-  const head = created.find((el) => el.attrs["data-connector-head"] === "db-target");
-  assert.equal(line.attrs.stroke, "rgb(250, 250, 250)");
-  assert.equal(head.attrs.fill, "rgb(250, 250, 250)");
-  assert.equal(doc.documentElement.dataset.hfConnectors, "ok");
-  // An explicit stroke still wins over the composition's colour.
-  HFConnectors.draw([{ id: "custom", from: "db", to: "target" }], { stroke: "#f5f5f5" });
-  assert.equal(created.find((el) => el.attrs["data-connector"] === "custom").attrs.stroke, "#f5f5f5");
-
-  // No computed style at all: `currentColor` is the fallback, as before this change.
-  const bare = makeHarness();
-  bare.HFConnectors.draw([{ id: "bare", from: "db", to: "target" }], {});
-  assert.equal(bare.created.find((el) => el.attrs["data-connector"] === "bare").attrs.stroke, "currentColor");
-
-  // A declaration whose element is not in the page is recorded and the call returns: the
-  // composer's script must not die with the arrow.
-  const result = HFConnectors.draw([{ id: "f-w3", from: "#db", to: "kafka" }], {});
-  assert.equal(result.ok, false);
-  assert.equal(result.drawn, 0);
-  assert.deepEqual(Array.from(result.errors, (e) => e.id), ["f-w3"]);
-  assert.equal(doc.documentElement.dataset.hfConnectors, "error:f-w3");
-  assert.equal(sandbox.__hfConnectors.ok, false);
-  assert.equal(sandbox.__hfConnectors.drawn, 0);
-  assert.equal(sandbox.__hfConnectors.errors[0].id, "f-w3");
-  assert.equal(appended.length, 3, "the overlay is appended before the declarations are walked");
 });
 
 // ---------------------------------------------------------------------------

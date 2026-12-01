@@ -246,8 +246,12 @@ test("a shape or closing defect is a stated FAIL, not an unconditional violation
   assert.match(renderPostCodeChecks(hot), /Closing: HOT TAKE assigned.*FAIL/);
 });
 
-test("the attribution host fact folds the subdomain into the subject's own site", () => {
-  assert.equal(attributionHostFact("https://datahub-local.alvsanand.com/blog/x").own, true);
-  assert.equal(attributionHostFact("https://www.databricks.com/blog/x").own, false);
+test("the attribution host fact states the host class and leaves the consequence to the prompts", () => {
+  const own = attributionHostFact("https://datahub-local.alvsanand.com/blog/x");
+  assert.equal(own.own, true);
+  assert.equal(own.fact, "Attribution host: datahub-local.alvsanand.com is under alvsanand.com.");
+  const other = attributionHostFact("https://www.databricks.com/blog/x");
+  assert.equal(other.own, false);
+  assert.equal(other.fact, "Attribution host: www.databricks.com is not under alvsanand.com.");
   assert.match(attributionHostFact("").fact, /carries no URL/);
 });

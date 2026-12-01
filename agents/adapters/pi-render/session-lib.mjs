@@ -64,26 +64,19 @@ export function runDir(workspace, sessionId) {
 }
 
 // The assets the composition loads as siblings. An absolute /opt path 404s at render
-// time (hit live), so each is staged next to the composition. Two sources, because
-// they are different things: `vendor/` is third-party and never edited (`gsap.min.js`),
-// `runtime/` is this adapter's own browser code (`connectors.js`). Keeping them apart
-// is what stops a future "vendored" edit from rewriting our helper, or the reverse.
+// time (hit live), so each is staged next to the composition. `vendor/` is third-party
+// and never edited (`gsap.min.js`); nothing of ours is a browser asset.
 export const VENDOR_DIR = process.env.SYMPOZIUM_VENDOR_DIR || "/opt/hyperframes/vendor";
-export const RUNTIME_DIR = process.env.SYMPOZIUM_RUNTIME_DIR || "/opt/hyperframes/runtime";
 export const VENDOR_ASSETS = ["gsap.min.js"];
-export const RUNTIME_ASSETS = ["connectors.js"];
 
 // Copy the served assets into a run directory before the composer runs. Best effort:
 // a missing asset is a render-time failure the composer reports, not a reason to fail
 // the turn. Returns the names staged.
-export async function stageRunAssets(dir, vendorDir = VENDOR_DIR, runtimeDir = RUNTIME_DIR) {
+export async function stageRunAssets(dir, vendorDir = VENDOR_DIR) {
   const staged = [];
-  for (const [source, name] of [
-    ...VENDOR_ASSETS.map((n) => [vendorDir, n]),
-    ...RUNTIME_ASSETS.map((n) => [runtimeDir, n]),
-  ]) {
+  for (const name of VENDOR_ASSETS) {
     try {
-      await copyFile(join(source, name), join(dir, name));
+      await copyFile(join(vendorDir, name), join(dir, name));
       staged.push(name);
     } catch {
       // left out of staged; the composition fails loudly if it needs it
@@ -823,12 +816,15 @@ export function stillArgs({ format, runDir, width, height, durationSeconds, fps,
     // the page's clock before the capture and costs no wall time (measured: 3,886 bytes at
     // t=0 against 8,011 once a 3 s-delayed element had appeared).
     //
-    // An animated SVG is a timeline, so it gets the same shape a clip does -- the declared
-    // duration's offsets plus the settled frame. A deck's page is not a timeline: one
-    // settled shot is what there is to see.
+    // An animated SVG is a timeline, so it gets the same shape a clip does -- one still per
+    // scene plus the settled frame. The caller derives the scene starts from the file itself
+    // (`svgSampleTimes`); the declared quarters remain the fallback for a caller that read
+    // nothing. A deck's page is not a timeline: one settled shot is what there is to see.
     const budgets =
       f === "svg"
-        ? [0.25, 0.5, 0.75, 1].map((o) => Math.round(total * o * 1000))
+        ? Array.isArray(times) && times.length
+          ? times.map((t) => Math.round(Math.max(0, Number(t) || 0) * 1000))
+          : [0.25, 0.5, 0.75, 1].map((o) => Math.round(total * o * 1000))
         : [Math.max(3000, Math.round(total * 1000))];
     return budgets.map((ms, i) => ({
       command: "chromium",
@@ -1071,6 +1067,48 @@ function evenPick(list, count) {
 
 const roundTime = (t) => Math.round(t * 1000) / 1000;
 
+// The times to sample a standalone SVG at. There is no cut detector for one: its scene structure
+// is its own SMIL timeline, and the `begin` of each visibility animation is the only statement
+// of where a scene starts. Those starts are read and sampled exactly like a clip's cuts, one
+// midpoint per scene plus the settled frame. The quarters this replaced took a 24 s six-scene
+// artifact at 6/12/18/24 s and never showed two of its six scenes (18531), so the dangling
+// arrowhead and the detached heads in them reached a human instead of the critic.
+export function svgSampleTimes(svgText, durationSeconds, { max = 10 } = {}) {
+  const total = Number(durationSeconds);
+  const duration = Number.isFinite(total) && total > 0 ? total : 0;
+  const cap = Number.isFinite(Number(max)) && Number(max) > 0 ? Math.floor(Number(max)) : 10;
+  const text = String(svgText ?? "");
+  const starts = [];
+  for (const match of text.matchAll(/\bbegin\s*=\s*"([^"]+)"/g)) {
+    for (const part of match[1].split(";")) {
+      const time = /^\s*(\d+(?:\.\d+)?)\s*s?\s*$/.exec(part);
+      if (time) starts.push(roundTime(Number(time[1])));
+    }
+  }
+  const bounds = [];
+  // A scene's elements start within a few tenths of each other (a group at 3.2 s, its boxes at
+  // 3.4 and 3.6), so begins closer than half a second are one scene. Without this the midpoints
+  // between staggered entrances are 0.1 s apart and spend the still budget on near-copies.
+  for (const t of [...new Set(starts)].filter((t) => t >= 0 && (!duration || t < duration)).sort((a, b) => a - b)) {
+    if (!bounds.length || t - bounds[bounds.length - 1] >= 0.5) bounds.push(t);
+  }
+  const settled = duration ? roundTime(duration) : 0;
+  // No timeline to read (a static SVG, an unreadable file): cover it with a uniform grid rather
+  // than pretend the quarters are scenes.
+  if (bounds.length < 2) {
+    if (!duration) return settled ? [settled] : [];
+    const count = Math.min(Math.max(Math.ceil(duration / 2.5), 8), Math.max(1, cap - 1));
+    const grid = Array.from({ length: count }, (_, i) => roundTime(((i + 0.5) / count) * duration));
+    return [...grid, settled];
+  }
+  const midpoints = bounds.map((start, i) => {
+    const end = i + 1 < bounds.length ? bounds[i + 1] : duration || start;
+    return roundTime((start + end) / 2);
+  });
+  const kept = evenPick(midpoints, Math.max(1, cap - 1));
+  return [...new Set([...kept, settled])].sort((a, b) => a - b);
+}
+
 // The times to sample a clip at. Scene midpoints come first because they are the structure the
 // content has; the frames straddling a cut show the transition itself (where an arrow drifts or
 // a panel overlaps). Over the cap, midpoints are kept evenly and the straddles are dropped.
@@ -1111,104 +1149,4 @@ export function stillTimesFor(signals, durationSeconds, { max = 12, fps } = {}) 
   // Straddles can land on a midpoint (a very short scene); one frame is one still.
   const unique = [...new Set(times)].sort((a, b) => a - b);
   return { times: unique.slice(0, cap), scenesCovered: midpoints.length };
-}
-
-// The geometry of one connector, in composition pixels. The line leaves the facing edge of
-// `from` and lands on the facing edge of `to`, each inset by a gap, so the two boxes never
-// touch the stroke. The head is a triangle at the target end and the line stops at its base.
-//
-// The same arithmetic is inlined in runtime/connectors.js, which runs in the browser with no
-// imports; the two implementations are kept identical on purpose (the unit test checks this
-// one, the DOM dump checks the other).
-const CONNECTOR_GAP = 8;
-const CONNECTOR_HEAD_LENGTH = 14;
-const CONNECTOR_HEAD_WIDTH = 10;
-
-function rectBox(value) {
-  if (!value || typeof value !== "object") return null;
-  const box = { x: Number(value.x), y: Number(value.y), w: Number(value.w), h: Number(value.h) };
-  if (!Object.values(box).every(Number.isFinite) || box.w <= 0 || box.h <= 0) return null;
-  return box;
-}
-
-const round2 = (n) => Math.round(n * 100) / 100;
-
-export function connectorGeometry(rects, { from, to, head = true } = {}) {
-  const a = rectBox(rects?.from);
-  const b = rectBox(rects?.to);
-  if (!a) return { ok: false, reason: `the ${from || "from"} box is missing` };
-  if (!b) return { ok: false, reason: `the ${to || "to"} box is missing` };
-  // Overlap is the one case where "the facing edge" is not defined; the critic sees the
-  // overlap itself, and drawing a line across it would only add noise.
-  if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) {
-    return { ok: false, reason: `the ${from || "from"} box and the ${to || "to"} box overlap` };
-  }
-
-  const acx = a.x + a.w / 2;
-  const acy = a.y + a.h / 2;
-  const bcx = b.x + b.w / 2;
-  const bcy = b.y + b.h / 2;
-  const dx = bcx - acx;
-  const dy = bcy - acy;
-  let x1;
-  let y1;
-  let x2;
-  let y2;
-  let dirX = 0;
-  let dirY = 0;
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    dirX = dx >= 0 ? 1 : -1;
-    x1 = dirX > 0 ? a.x + a.w + CONNECTOR_GAP : a.x - CONNECTOR_GAP;
-    x2 = dirX > 0 ? b.x - CONNECTOR_GAP : b.x + b.w + CONNECTOR_GAP;
-    y1 = acy;
-    y2 = bcy;
-  } else {
-    dirY = dy >= 0 ? 1 : -1;
-    y1 = dirY > 0 ? a.y + a.h + CONNECTOR_GAP : a.y - CONNECTOR_GAP;
-    y2 = dirY > 0 ? b.y - CONNECTOR_GAP : b.y + b.h + CONNECTOR_GAP;
-    x1 = acx;
-    x2 = bcx;
-  }
-
-  const span = dirX ? dirX * (x2 - x1) : dirY * (y2 - y1);
-  // Two boxes closer than the two gaps leave no line: it collapses to the tip and the head
-  // still marks the target edge rather than pointing past it.
-  const back = head ? Math.min(CONNECTOR_HEAD_LENGTH, Math.max(0, span)) : 0;
-  const tipX = round2(x2);
-  const tipY = round2(y2);
-  const lineX = round2(x2 - dirX * back);
-  const lineY = round2(y2 - dirY * back);
-  const halfWidth = CONNECTOR_HEAD_WIDTH / 2;
-  const headPoints = head
-    ? {
-        points: [
-          [tipX, tipY],
-          [round2(lineX - dirY * halfWidth), round2(lineY - dirX * halfWidth)],
-          [round2(lineX + dirY * halfWidth), round2(lineY + dirX * halfWidth)],
-        ]
-          .map(([x, y]) => `${x},${y}`)
-          .join(" "),
-      }
-    : null;
-  return { x1: round2(x1), y1: round2(y1), x2: lineX, y2: lineY, head: headPoints, ok: true };
-}
-
-// The status the helper left on the document, and the lines it actually drew. A connector
-// declared but not drawn is the 17510 defect ("nine connectors never drew") in one number.
-export function connectorsVerification(domText, declarations) {
-  const declared = Array.isArray(declarations) ? declarations.length : 0;
-  const text = String(domText ?? "");
-  const status = /data-hf-connectors=(["'])([^"']*)\1/.exec(text);
-  const drawn = (text.match(/data-connector=(?:"[^"]*"|'[^']*')/g) ?? []).length;
-  if (!status) {
-    if (!declared) return { declared, drawn: 0, errors: [] };
-    return { declared, drawn: 0, errors: [{ id: "*", reason: "the connector helper did not run" }] };
-  }
-  const value = status[2].trim();
-  if (value === "ok") return { declared, drawn, errors: [] };
-  const ids = value.replace(/^error:?/, "").split(",").map((id) => id.trim()).filter(Boolean);
-  if (!ids.length) {
-    return { declared, drawn, errors: [{ id: "*", reason: "the connector helper reported an error without naming a declaration" }] };
-  }
-  return { declared, drawn, errors: ids.map((id) => ({ id, reason: "the connector's element was not found" })) };
 }

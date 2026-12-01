@@ -37,23 +37,23 @@
 
 ## 2. Connectors as data
 
-- [x] 2.1 `runtime/connectors.js`: `HFConnectors.draw(list, opts)` resolves ids, measures the live
+- [x] ~~2.1 `runtime/connectors.js`~~ **removed, §9**: `HFConnectors.draw(list, opts)` resolves ids, measures the live
       boxes, draws one overlay with `data-connector` / `data-connector-head`, and sets
       `data-hf-connectors` to `ok` or `error:<ids>`.
       **Landed.** Verified in the pod's Chromium: the resolved pair produced both tags, the
       missing target produced `data-hf-connectors="error:y"`. The stroke defaults to the
       composition's computed colour because the overlay sits outside it.
 
-- [x] 2.2 Stage `connectors.js` beside `gsap.min.js`.
+- [x] ~~2.2 Stage `connectors.js` beside `gsap.min.js`.~~ **removed, §9**
       **Landed.** `VENDOR_ASSETS` lists both; the Dockerfile copies both at the two places it
       staged gsap. A composer edit to the helper is overwritten each turn by design.
 
-- [x] 2.3 `validateConnectors` reads `connectors.json`, dumps the settled DOM and parses the
+- [x] ~~2.3 `validateConnectors` reads `connectors.json`~~ **removed, §9**, dumps the settled DOM and parses the
       status attribute and the drawn tags.
       **Landed.** The real helper produced `ok` / `error:y` in the pod; absent file →
       `{declared: 0, drawn: 0, errors: []}`.
 
-- [x] 2.4 `prompts/authoring.md`: the connector contract — declare in `connectors.json`, draw with
+- [x] ~~2.4 `prompts/authoring.md`: the connector contract~~ **removed, §9** — declare in `connectors.json`, draw with
       `HFConnectors.draw` after both endpoints exist, never hand-place a line or head.
       **Landed.** Read back; no test over the prompt (repository rule).
 
@@ -157,3 +157,61 @@
 - [x] 7.5 Update the Visual Studio section of `docs/agent/n8n.md`.
       **Landed.** The review subsection, the 17510 evidence, the check flags, the copy gate, the
       black threshold, the connector contract, the ledger and the approval are documented.
+
+## 8. What 18531 left open
+
+Execution 18531 is a six-scene, 24 s `svg_wide` diagram returned as `out.svg` and reviewed
+normally. Its stills showed 6/12/18/24 s, so two scenes were never seen; its arrows converged
+four heads on one point and one dashed head landed in the gap between two boxes; and its own
+`data-connectors` attribute declared arrows that nothing draws. Each has one cause.
+
+- [x] 8.1 `session-lib.mjs` / `session-server.mjs`: an SVG's stills are its own scene times.
+      `svgSampleTimes(svgText, duration)` reads the `begin` values of the file's SMIL animations,
+      takes one midpoint per scene and appends the settled frame; `makeStills` reads `out.svg`
+      and passes them as the virtual-time budgets. A file with no timeline falls back to a
+      uniform grid (`ceil(duration/2.5)`, 8 to 10), never the four quarters.
+      **Landed.** Tests cover the 18531 timeline (eight stills, 1.6 s → 24 s), a static file and
+      no duration.
+
+- [x] 8.2 `runtime/connectors.js` / `session-lib.mjs`: shared anchors take slots. `slotPools`
+      numbers the declarations that share a `from` and a `to`, and `slotFraction` gives each its
+      own point on the edge (1/(n+1) … n/(n+1), clamped to 0.15–0.85) instead of the midpoint;
+      a lone connector is unchanged, so nothing that already looked right moved.
+      **Landed.** Both copies identical; tests assert three landing points on one target edge and
+      three distinct head tips from the browser helper.
+
+- [x] 8.3 `parse_verdict`: `Xconnectors-none` is a finding only in a medium with a DOM.
+      An SVG or a still has no `connectors.json` channel, so the old check demanded a correction
+      the composer could not make; 18531 answered it with hand-placed geometry plus a
+      `data-connectors` label.
+      **Landed.** The requirement now covers `mp4|gif|webp|html`; `node --check` passes and both
+      graph copies are byte-identical.
+
+- [x] 8.4 Prompts: the critic names a fan that converges on one point as a knot; the motion
+      grammar requires distinct landing points and a head on the axis its line ends; the
+      authoring guide states that a standalone SVG runs no `connectors.js` and carries no
+      `data-connectors`.
+      **Landed.** No test over prompt text (repository rule); the eval corpus is the intended
+      gate.
+
+- [ ] 8.5 Add 18531's scene stills to `test/fixtures/review/` as a case the critic must fail on
+      the converged heads, and re-run `score_review.mjs` against it.
+      **Not landed.** The frames exist (four scenes rasterised from the artifact) but the
+      corpus takes the stills the critic actually received, and those were the four quarters;
+      adding the scene-correct set would measure the new sampler rather than the critic.
+
+## 9. Correction: the drawer is the model
+
+- [x] 9.1 Remove the connector helper and its gate. `runtime/connectors.js`,
+      `connectorGeometry`, `connectorsVerification`, `readConnectorDeclarations`,
+      `validateConnectors`, the `connectors` response field, the `connectors.json` contract and
+      the `Xconnectors-*` derived findings are gone; the staged GSAP is the only vendor asset.
+      **Owner direction, 2026-12-01.** A function that computes arrow geometry is a visual
+      decision in code: it is ours to maintain, it cannot see the composition, and it cannot run
+      where the composition is a standalone SVG — 18531 satisfied its declaration check with
+      hand-placed geometry and a `data-connectors` label that nothing drew. An arrow is the
+      composer's element, and the critic's arrow item judges it: a head in empty space, a shaft
+      and a head on different axes, four heads on one point are visible in a still.
+- [x] 9.2 Keep the two things that are not visual decisions: the critic's arrow rules (a model
+      judging a still) and the scene sampler (which frames the critic is shown).
+      **Landed.** This is the line §2 crossed; it is now the rule for the lane.

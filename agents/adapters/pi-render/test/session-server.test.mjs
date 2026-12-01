@@ -410,8 +410,6 @@ test("a turn reports the deterministic gate as data on the asset", async () => {
   assert.equal(typeof body.signals.scenesSeen, "number");
   assert.equal(typeof body.signals.scenesCovered, "number");
 
-  // No `connectors.json` was written, so no connector was declared and nothing failed.
-  assert.deepEqual(body.connectors, { declared: 0, drawn: 0, errors: [] });
 });
 
 test("a medium the engine cannot check says so instead of reporting clean", async () => {
@@ -432,7 +430,6 @@ test("a medium the engine cannot check says so instead of reporting clean", asyn
     findings: [],
   });
   assert.deepEqual(body.signals, { freeze: [], black: [], cuts: [], scenes: [], scenesSeen: 0, scenesCovered: 0 });
-  assert.deepEqual(body.connectors, { declared: 0, drawn: 0, errors: [] });
   assert.equal("sheet" in body, false, "an authored document has no clip to sheet");
 });
 
@@ -537,7 +534,7 @@ test("a plan turn returns the storyboard and writes no artifact", async () => {
   assert.equal(body.plan.scenes.length, 1);
   assert.ok(body.raw.includes('"form"'), "the raw answer is returned for diagnosis");
   assert.equal("error" in body, false, "a readable plan reports no error");
-  for (const field of ["stills", "conformance", "check", "signals", "connectors", "sheet"]) {
+  for (const field of ["stills", "conformance", "check", "signals", "sheet"]) {
     assert.equal(field in body, false, `a plan turn reported ${field}`);
   }
 
@@ -585,7 +582,7 @@ test("a forms turn returns the form options and writes no artifact", async () =>
   assert.deepEqual(body.forms.map((f) => f.form), ["launch", "story"]);
   assert.equal(body.forms[0].id, "launch");
   assert.equal("error" in body, false, "readable options report no error");
-  for (const field of ["plan", "plans", "stills", "conformance", "check", "signals", "connectors", "sheet"]) {
+  for (const field of ["plan", "plans", "stills", "conformance", "check", "signals", "sheet"]) {
     assert.equal(field in body, false, `a forms turn reported ${field}`);
   }
   const args = await readFile(join(workspace, "args.log"), "utf8");
@@ -617,7 +614,7 @@ test("a plans turn returns storyboards for the chosen form and writes no artifac
   assert.equal(body.plans[0].plan.form, "diagram");
   assert.equal(body.plans[1].plan.subject, "a second subject");
   assert.equal("error" in body, false);
-  for (const field of ["plan", "forms", "stills", "conformance", "check", "signals", "connectors", "sheet"]) {
+  for (const field of ["plan", "forms", "stills", "conformance", "check", "signals", "sheet"]) {
     assert.equal(field in body, false, `a plans turn reported ${field}`);
   }
   const args = await readFile(join(workspace, "args.log"), "utf8");

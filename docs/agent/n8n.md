@@ -521,16 +521,6 @@ other black span of 0.3 s or more (severity 2), and a freeze that reaches the en
 (severity 2). A mid-clip hold is not a finding: the motion rules let a scene hold long enough to
 read, and the 17510 session's clip has many 0.5-1.3 s holds.
 
-**A connector is declared and drawn from its endpoints.** A composition that draws an arrow writes
-`connectors.json` (`{id, from, to, head}`) and calls the staged `HFConnectors.draw`. The helper
-measures both boxes, draws the line and a head inside one overlay, and sets `data-hf-connectors` to
-`ok` or `error:<ids>`; the adapter reads that off the settled DOM. A `diagram` brief with no
-declaration, an unresolved endpoint, or a DOM with no status is a severity-1 finding, so the helper
-is not optional and the head cannot point at nothing. Verified live in the pod: the resolved pair
-produced a `data-connector` and a `data-connector-head`, the missing id produced `error:y`. This is
-the 17510 defect class made unrepresentable: that run's composer had hand-placed nine connectors,
-written their positions as quoted GSAP strings, and nine never drew.
-
 **The critic is a ledger, not a verdict.** `parse_verdict` carries findings across turns by id,
 with severity and a `seen` count. The critic is shown the open ids and answers `resolved` plus the
 findings it still sees; an id it neither resolves nor re-reports stays open, because silence is not
@@ -591,7 +581,12 @@ cap allows. The real 17510 clip is one continuous animation: `select=gt(scene,0.
 frames, so the fallback is a uniform grid of `ceil(duration/2.5)` samples (8 to 12), which is one
 still per 2.5 s instead of the old eight across 30 s. `SCENES_SEEN`/`SCENES_COVERED` record which
 path ran; a missing still is still absent rather than the previous turn's frame, and the settled
-frame is always one of them. A clip also carries one **contact sheet** at 1 frame per second, sent
+frame is always one of them. **A standalone SVG has no cut detector but does have a timeline**, so
+its `begin` values are read and sampled the same way: one midpoint per scene plus the settled
+frame. The quarters that took a 24 s six-scene artifact at 6/12/18/24 s (18531) never showed two of
+its scenes, so the fan whose heads landed in the gap between two boxes and the four heads stacked
+on one point were judged by a human instead of the critic.
+A clip also carries one **contact sheet** at 1 frame per second, sent
 before the detailed stills: it answers what plays between them for one image instead of thirty
 full stills (which would cost about 64k prompt tokens and dilute the call). The 12 s
 `sketch-16955` sheet shows a near-empty transition at t=2 s that no settled still contained; the
@@ -791,16 +786,25 @@ authoring path the composer cannot take (it writes HTML, not a PDF) and a publis
 installed LinkedIn node cannot take either; the timed equivalent is already `SCENES` on an
 animated type.
 
+**Arrows are composed, not computed.** An arrow is geometry the composer writes like any
+other element: it places the line and the head in the document it authors, and the critic's
+arrow item is what checks them. There is no `connectors.json`, no staged connector helper and
+no `data-hf-connectors` status. The helper existed to make 17510's nine undrawn connectors
+unrepresentable, but it moved a visual decision into code and a diagram SVG has no DOM to run
+it in — 18531 answered its declaration check with hand-placed geometry and a `data-connectors`
+label that nothing drew. The failure it guarded is the critic's: a head in empty space, a
+shaft and a head on different axes, four heads on one point are all visible in a still, and
+since a standalone SVG samples one still per scene, the critic now sees every scene it is
+asked to judge.
+
 **The composer's guide is sandbox facts; the brief is the work.**
 `agents/adapters/pi-render/prompts/authoring.md` states only what the brief cannot and the
 framework does not: the working directory, `hyperframes` on `PATH`, the skills path, the
-vendored GSAP and the adapter's staged connector helper, no network, how to run the render, and that the composer
+vendored GSAP, no network, how to run the render, and that the composer
 cannot see images.
 It must not regain a method section, a composition-contract restatement or a review
 checklist: the framework's own skills own the contract and `hyperframes lint`/`check` are
-the automated gate. It does carry the connector contract, because that is a fact of this
-sandbox (`connectors.js` is a sibling of `gsap.min.js`, and `connectors.json` is the
-declaration the adapter verifies), not a method. The **brief carries the motion grammar**, from the one committed copy
+the automated gate. The **brief carries the motion grammar**, from the one committed copy
 `agents/n8n/prompts/visual_motion_rules.md`, which `download_visual_rules` →
 `visual_rules` fetches the way `brand.json` is; changing the grammar is a prompt-file
 change, live on push, and it is not restated in the workflow. The brief also carries the
@@ -824,7 +828,8 @@ drawn shape, never an implied one or space where a box was meant to be — and i
 only once both are there, so an arrow drawn before its boxes have arrived is the same
 defect seen in an earlier still. A head in empty space, a line that stops short of its
 box, a reversed direction, or a link the sequence needs and never draws (owner,
-2026-11-21).
+2026-11-21). Several arrows into one shape land at distinct points along its edge: a fan
+that converges on one point is a knot, not a relationship (18531, 2026-12-01).
 The image **installs the engine from `package.json` and takes its contract from the
 binary**: the composer runs `hyperframes docs compositions|data-attributes|gsap|rendering`
 (and `troubleshooting` when a render fails), and `docker build` asserts those topics exist at

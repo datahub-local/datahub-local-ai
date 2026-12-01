@@ -61,7 +61,7 @@ import {
   parseCheckReport,
   parseMotionSignals,
   stillTimesFor,
-  connectorsVerification,
+  svgSampleTimes,
   checkArgs,
   MOTION_FILTER,
 } from "./session-lib.mjs";
@@ -457,12 +457,25 @@ function writeSSE(res, value) {
   if (!res.writableEnded) res.write(`data: ${JSON.stringify(value)}\n\n`);
 }
 
+// An artifact's own text, when it has one. A missing or unreadable file is no timeline to
+// read, which the caller handles as "sample it uniformly".
+async function readArtifact(dir, name) {
+  try {
+    return await readFile(join(dir, name), "utf8");
+  } catch {
+    return "";
+  }
+}
+
 // The stills of the render, produced here because the artifact is here and left in the run
 // directory for the studio to fetch. This server makes no model call: the review is the
 // workflow's, and all it needs from here is something to look at.
 async function makeStills(dir, { format, width, height, durationSeconds, fps, times }) {
   const f = safeFormat(format);
-  const jobs = stillArgs({ format: f, runDir: dir, width, height, durationSeconds, fps, times });
+  // An SVG carries its own scene times, and the artifact is here: read them rather than
+  // sample the declared quarters, which missed two scenes of a six-scene artifact.
+  const sampleTimes = f === "svg" ? svgSampleTimes(await readArtifact(dir, "out.svg"), durationSeconds) : times;
+  const jobs = stillArgs({ format: f, runDir: dir, width, height, durationSeconds, fps, times: sampleTimes });
   if (!jobs.length) {
     // A still png IS the still, and the launch card is one: nothing to sample.
     return [artifactName(f)];
@@ -479,9 +492,8 @@ async function makeStills(dir, { format, width, height, durationSeconds, fps, ti
 }
 
 // The deterministic gate over the artifact this server just produced. The engine and ffmpeg
-// decide the perceptual facts (overlap, contrast, freeze, black, cut structure) and Chromium
-// reports whether the connector helper resolved every declaration; the critic only decides
-// what none of them can. Each part fails to a reported absence, never to a pass.
+// decide the perceptual facts (overlap, contrast, freeze, black, cut structure); the critic
+// decides what none of them can. Each part fails to a reported absence, never to a pass.
 const EMPTY_SIGNALS = { freeze: [], black: [], cuts: [], scenes: [], scenesSeen: 0 };
 const NO_CHECK = (reason) => ({ ran: false, ok: false, reason, counts: { error: 0, warning: 0, info: 0 }, findings: [] });
 
@@ -531,50 +543,6 @@ async function runMotion(dir, format, durationSeconds) {
     }
   }
   return parseMotionSignals(stderr, durationSeconds);
-}
-
-// The declarations the composer wrote beside the composition. A missing or unreadable file is
-// no declarations, not a failure of the turn.
-async function readConnectorDeclarations(dir) {
-  try {
-    const parsed = JSON.parse(await readFile(join(dir, "connectors.json"), "utf8"));
-    return Array.isArray(parsed?.connectors) ? parsed.connectors : [];
-  } catch {
-    return [];
-  }
-}
-
-// Whether the helper ran and drew what was declared. Chromium dumps the settled DOM and the
-// helper's own status attribute is read off it; a pass that could not run is an error naming
-// the declaration count, so "no browser" never reads as "no arrows declared".
-async function validateConnectors(dir, { declarations, durationSeconds }) {
-  if (!declarations.length) return { declared: 0, drawn: 0, errors: [] };
-  const seconds = Number(durationSeconds);
-  const budget = Math.ceil((Number.isFinite(seconds) && seconds > 0 ? seconds : 3) * 1000) + 1000;
-  const browserPath = process.env.HYPERFRAMES_BROWSER_PATH || "chromium";
-  try {
-    const { stdout } = await runCommand(
-      browserPath,
-      [
-        "--headless=new",
-        "--no-sandbox",
-        "--disable-gpu",
-        "--hide-scrollbars",
-        `--virtual-time-budget=${budget}`,
-        "--dump-dom",
-        `file://${join(dir, "index.html")}`,
-      ],
-      dir,
-      { allowExit: true, maxStdout: 5_000_000, maxStderr: 20_000 }
-    );
-    return connectorsVerification(stdout, declarations);
-  } catch (err) {
-    return {
-      declared: declarations.length,
-      drawn: 0,
-      errors: [{ id: "*", reason: err instanceof Error ? err.message : "the DOM dump did not run" }],
-    };
-  }
 }
 
 // A clip's 1 fps contact sheet, made from the delivered artifact after the stills. It is one
@@ -769,14 +737,11 @@ http
       const conformance = conformanceNote({ opts: containerOpts, actual: engineContainer, conformed, reason });
 
       // The deterministic gate, before the stills: what the engine and ffmpeg can decide about
-      // the bytes just delivered, and what the connector helper left in the DOM. It is evidence
-      // for the review, not a verdict, and a part that could not run says so.
+      // the bytes just delivered. It is evidence for the review, not a verdict, and a part that
+      // could not run says so.
       const deliveredFps = outputFps({ frames, durationSeconds, fps });
       const check = await runCheck(dir, format);
       const signals = await runMotion(dir, format, durationSeconds);
-      const declarations =
-        safeFormat(format) === "svg" || safeFormat(format) === "png" ? [] : await readConnectorDeclarations(dir);
-      const connectors = await validateConnectors(dir, { declarations, durationSeconds });
       const { times, scenesCovered } = stillTimesFor(signals, durationSeconds, { fps: deliveredFps });
 
       // Then hand back stills of it. The studio's critic looks at these; the review, its
@@ -819,7 +784,6 @@ http
         conformance,
         check,
         signals: { ...signals, scenesCovered },
-        connectors,
         ...(sheet ? { sheet } : {}),
       });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(body) }).end(body);

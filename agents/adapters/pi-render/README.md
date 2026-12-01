@@ -336,7 +336,10 @@ run directory, and `plans` refuses a request with no known `form` rather than gu
 
 The same response carries `stills: [...]`, frames of the served artifact the workflow's
 critic fetches through the artifact route (`review-<n>.jpg` for a clip, `review-<n>.png`
-for an SVG or a deck; a still png IS an artifact, so it declares none). They are made
+for an SVG or a deck; a still png IS an artifact, so it declares none). A clip is sampled
+at its detected scenes; an SVG has no cut detector but does have a timeline, so its own
+SMIL `begin` times are read and sampled the same way — one midpoint per scene plus the
+settled frame. They are made
 after the conformance, so they show what the caller receives. Nothing here calls a model:
 the review, its bound and its verdict are the workflow's.
 
@@ -387,7 +390,7 @@ source, and the variable is honoured the day a passthrough exists.
 
 `prompts/authoring.md` names only what the brief cannot and the framework does not: the
 working directory, `hyperframes` on `PATH`, which `hyperframes docs` topics to read, the
-catalog's read tools, the vendored GSAP and the staged connector helper, no network at render, how to run the render, and
+catalog's read tools, the vendored GSAP, no network at render, how to run the render, and
 that the composer cannot see images. The composition contract, the motion method, the pacing numbers and the pre-render
 review were removed on 2026-10-11 (`openspec/changes/upgrade-visual-studio-authoring/`): they
 were our own harness competing with the framework's own guidance, and their pacing rules

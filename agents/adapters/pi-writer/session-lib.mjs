@@ -915,12 +915,12 @@ export function attributionHostFact(url) {
   if (!raw) return { host: "", own: false, fact: "The brief carries no URL; judge attribution from the content alone." };
   let host = raw.toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
   const own = host === "alvsanand.com" || host.endsWith(".alvsanand.com");
+  // The host class only: what follows from it (who may claim the work) is stated in
+  // linkedin_post_rules.md and linkedin_post_review.md, which both receive the URL.
   return {
     host,
     own,
-    fact: own
-      ? `Attribution host: ${host} is under alvsanand.com — the work is the subject's own and first person may claim it.`
-      : `Attribution host: ${host} is not under alvsanand.com — the source's work belongs to the organisation that runs it; the subject may claim only judgment.`,
+    fact: `Attribution host: ${host} is ${own ? "" : "not "}under alvsanand.com.`,
   };
 }
 

@@ -109,6 +109,28 @@ place" section and its capabilities. The studio never saw the article, so the fo
 could not offer that section. The source passthrough is the fix; the focus makes the choice
 explicit, and the human picks both the content and the shape on one card.
 
+### D12 — A retry keeps the form and focus (2026-12-01)
+
+A human retry corrects the asset it rejected. The retry cards now carry a `Form` choice:
+*Keep the current form and focus* (the default) or *Choose a new form or focus*. Keeping
+sends the rejected asset's `FORM` as `FORCE` and its `CONTENT_FOCUS` beside it, so the
+studio skips the form card and buys storyboards for the same form and focus. Choosing
+clears both, so the form stage runs and offers new candidates. A first authoring turn sends
+neither and behaves as before. The post lane reads the previous asset from
+`check_animation_result` through `build_retry_feedback`; the article lane records
+`FORM`/`CONTENT_FOCUS` on each asset in `split_assets` and `split_pending_types` pins the
+matching slot.
+
+The case is post lane 18400. Studio 18405 chose `story` for "the bottleneck moves to
+validation"; the owner rejected the render, and the retry 18449 re-ran the form stage and
+offered the shape again, then 18460 was waiting at `pick_form` for the next one. The form
+was already decided twice before; asking again costs a click on every correction and lets
+the shape drift when the person only meant to fix the copy.
+
+*Rejected:* skipping the card by leaving `FORM` empty on every retry. The single-plan path
+would then choose a new form and focus silently, which is the same drift with no click.
+The pin has to carry the previous decision, not drop it.
+
 ### D6 — The article text is untouched; its visuals get the plan options
 
 The article outline already offers three shapes with section lists. It is unchanged. The

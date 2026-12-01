@@ -177,3 +177,36 @@ article source and a content focus to every form option.
       content) and confirm the form card lists article focuses including "Your entire
       migration in one place", and the chosen focus reaches the plan and the video.
       `[UNVERIFIED] live`
+
+## 8. A retry keeps its form (2026-12-01)
+
+Post lane 18400 is the case: studio 18405 chose `story` for "the bottleneck moves to
+validation"; the render was rejected and retried as 18449, which re-ran the form stage and
+re-offered the shape, and the next retry (18460) sat at `pick_form` again. A retry is a
+correction of the asset it rejected, not a new brief, so it keeps the form and focus
+unless the person asks for new options.
+
+- [x] 8.1 Studio: `normalize_input` accepts `CONTENT_FOCUS`; `build_plan_brief` names the
+      kept focus in the single-plan fallback. A pinned `FORCE` already skips the form
+      stage, so no gate changed. Both copies, `node --check` green.
+- [x] 8.2 LinkedIn lane: `notification_retry_or_cancel_animation` gains a `Form` choice —
+      *Keep the current form and focus* (default) / *Choose a new form or focus*.
+      `build_retry_feedback` now emits `FEEDBACK`/`FORCE`/`CONTENT_FOCUS` from the rejected
+      asset's `check_animation_result` (falling back to the row's `FORM_PIN`), and
+      `switch_user_retry_animation`'s Retry routes through it instead of straight to the
+      studio. `execute_visual_studio` passes the pin and the focus, and keeps `FORM_PIN` for
+      a first run. Both copies, expressions and the node's `jsCode` syntax-checked.
+- [x] 8.3 Article lane: `split_assets` records `FORM`/`CONTENT_FOCUS`; `split_pending_types`
+      pins the previous round's asset for each pending slot unless the retry card asks for
+      new options; `execute_visual_studio` passes both. A first pass sends neither. Both
+      copies, a stub harness over keep/change/first-pass green.
+- [x] 8.4 Design D12, the spec deltas, `docs/agent/n8n.md`, and
+      `openspec validate add-visual-form-plan-options --strict`.
+- [x] 8.5 Applied the three graphs live 2026-12-01 with
+      `apply_workflow_changes.py --changes live-apply-retry.json --apply`: Visual Studio
+      `ea6fe97f…`, LinkedIn Post Sharing `3c7ad644…`, Article Content Writer `3eaa92a6…`,
+      all active. Re-read live against the exports: every node's parameters and position and
+      every connection matches (78/78, 54/54, 97/97 nodes).
+- [ ] 8.6 Retry one rejected LinkedIn asset with the default *Keep* and confirm the form card
+      does not appear, then one with *Choose a new form or focus* and confirm it does.
+      `[UNVERIFIED] live`

@@ -1,0 +1,505 @@
+[
+  {
+    "workflow": "Visual Studio",
+    "nodes": {
+      "normalize_input": {
+        "parameters.jsCode": "const raw = $input.first().json || {};\nconst src = Object.assign({}, raw.body || {}, raw.query || {}, raw);\nconst v = (k) => { const x = src[k]; return x == null ? '' : String(x).trim(); };\nconst content = v('CONTENT');\nif (!content) throw new Error('CONTENT is required');\n// FORCE pins the form; STYLE names a brand scheme and is resolved (and defaulted)\n// in brand_tokens, where the scheme names live, so an unknown value fails there.\nconst FORCES = ['auto', 'diagram', 'story', 'data', 'poster', 'code', 'chart', 'timeline', 'quote', 'ui', 'manga', 'retro', 'launch', 'tiles', 'sketch'];\nconst force = v('FORCE') || 'auto';\nif (!FORCES.includes(force)) throw new Error('unknown FORCE: ' + force + ' (expected one of ' + FORCES.join(', ') + ')');\n// An optional scene plan: a list-shaped article asks for one item per scene. A blank\n// or non-positive value leaves the scene count to the composer's own storyboard.\nconst scenesRaw = parseInt(v('SCENES'), 10);\nconst scenes = (isFinite(scenesRaw) && scenesRaw > 0) ? Math.min(scenesRaw, 12) : '';\n// How many review turns one asset may spend before it ships with its findings recorded.\nconst REVIEW_CYCLES = 3;\nreturn [{ json: {\n  REVIEW_ROUND: 0,\n    REVIEW_CYCLES,\n    RUN_ID: String($execution.id),\n  CONTENT: content,\n  SOURCE: v('SOURCE'),\n  // A retry pins the focus it chose; the form/focus card is the only thing that clears it.\n  CONTENT_FOCUS: v('CONTENT_FOCUS'),\n  ASSET_TYPES: v('ASSET_TYPES'),\n  FEEDBACK: v('FEEDBACK'),\n  // The person's feedback, kept apart from the critic's corrections so a review\n  // turn cannot lose it.\n  HUMAN_FEEDBACK: v('FEEDBACK'),\n  // Free text the caller owns, appended to the brief after the content and the\n  // rules. Never parsed.\n  EXTRA_PROMPT: v('EXTRA_PROMPT'),\n  // A session to continue, when the caller names one. Blank means this run is a\n  // first authoring, with an identifier scoped to the run so it stays isolated.\n  SESSION_ID: v('SESSION_ID'),\n  FORCE: force,\n  SCENES: scenes,\n  // The post writer's form and scene count are hints for the form stage, never a\n  // force: a row pin arrives as FORCE and wins.\n  SUGGESTED_FORM: v('SUGGESTED_FORM'),\n  SUGGESTED_SCENES: v('SUGGESTED_SCENES'),\n  STYLE: v('STYLE'),\n} }];\n"
+      },
+      "build_plan_brief": {
+        "parameters.jsCode": "// The plan turn asks the same session for the storyboard before it authors. The brief is the\n// authoring brief, with the person's feedback already at the top and a previous plan round's\n// findings appended. The container fields ride along because the session validates them; the\n// plan turn ignores them and writes and renders nothing.\nconst a = $input.first().json || {};\nlet body = {};\ntry { body = JSON.parse(String(a.AUTHOR_BODY || '{}')); } catch (e) { body = {}; }\nconst first = ((body.messages || [])[0] || {}).content;\nif (!first) throw new Error('the plan turn has no authoring brief to plan from');\nconst feedback = String(a.PLAN_FEEDBACK || '').trim();\n// A fallback from the form stage still carries its chosen form, so the single plan is\n// planned for that form instead of choosing one the authoring turn will then overrule.\nconst chosen = String(a.FORM || '').trim().toLowerCase();\nconst formLine = a.FORM_OPTIONS && chosen\n  ? '\\n\\n---\\n\\nThe form chosen for this visual is `' + chosen + '`. Plan that form; do not substitute another.'\n  : '';\n// A retry carries the focus it kept, so a plan staged by the single-plan fallback shows\n// the same part of the source as the asset the person rejected.\nconst focus = String(a.CONTENT_FOCUS || '').trim();\nconst focusLine = focus\n  ? '\\n\\n---\\n\\nThe part of the source to show: ' + focus + '. Plan that focus; do not substitute another section.'\n  : '';\nconst content = (feedback\n  ? first + '\\n\\n---\\n\\nThis plan is a revision. The plan review named these problems; fix them and return the whole plan again:\\n' + feedback\n  : first) + formLine + focusLine;\nreturn [{ json: {\n  ...a,\n  PLAN_ROUND: Math.max(0, Number(a.PLAN_ROUND || 0)),\n  PLAN_FEEDBACK: feedback,\n  PLAN_BODY: JSON.stringify({ ...body, task: 'plan', messages: [{ role: 'user', content }] }),\n} }];\n"
+      }
+    }
+  },
+  {
+    "workflow": "LinkedIn Post Sharing",
+    "nodes": {
+      "execute_visual_studio": {
+        "parameters.workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "CONTENT": "={{ $('execute_post_creator').item.json.text + \"\\n\\nSource: \" + String($('select_article_to_post').item.json.URL || '').replace(/^https?:\\/\\/(www\\.)?/i, '').split('/')[0] }}",
+            "ASSET_TYPES": "animation_linkedin_video",
+            "FEEDBACK": "={{ $('build_retry_feedback').isExecuted ? $('build_retry_feedback').last().json.FEEDBACK : '' }}",
+            "FORCE": "={{ $('build_retry_feedback').isExecuted ? $('build_retry_feedback').last().json.FORCE : ($('build_hook_columns').first().json.FORM_PIN || 'auto') }}",
+            "SCENES": "={{ String($('build_hook_columns').first().json.SCENES_PIN || '') }}",
+            "SESSION_ID": "={{ $('build_hook_columns').first().json.STUDIO_SESSION_ID }}",
+            "EXTRA_PROMPT": "={{ $('select_article_to_post').item.json.EXTRA_PROMPT || '' }}",
+            "SUGGESTED_FORM": "={{ $('build_hook_columns').first().json.SUGGESTED_FORM || '' }}",
+            "SUGGESTED_SCENES": "={{ String($('build_hook_columns').first().json.SUGGESTED_SCENES || '') }}",
+            "SOURCE": "={{ String($('download_content').item.json.contentMkdown || $('download_content').item.json.textContent || '') }}",
+            "CONTENT_FOCUS": "={{ $('build_retry_feedback').isExecuted ? $('build_retry_feedback').last().json.CONTENT_FOCUS : '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "CONTENT",
+              "displayName": "CONTENT",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "SOURCE",
+              "displayName": "SOURCE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ASSET_TYPES",
+              "displayName": "ASSET_TYPES",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "FEEDBACK",
+              "displayName": "FEEDBACK",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "FORCE",
+              "displayName": "FORCE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "CONTENT_FOCUS",
+              "displayName": "CONTENT_FOCUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "SCENES",
+              "displayName": "SCENES",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "SESSION_ID",
+              "displayName": "SESSION_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "EXTRA_PROMPT",
+              "displayName": "EXTRA_PROMPT",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "SUGGESTED_FORM",
+              "displayName": "SUGGESTED_FORM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "SUGGESTED_SCENES",
+              "displayName": "SUGGESTED_SCENES",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "position": [
+          448,
+          768
+        ]
+      },
+      "notification_retry_or_cancel_animation": {
+        "parameters.formFields": {
+          "values": [
+            {
+              "fieldLabel": "Action",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Retry"
+                  },
+                  {
+                    "option": "Cancel"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Directive",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Too much text"
+                  },
+                  {
+                    "option": "Shapes overlap"
+                  },
+                  {
+                    "option": "Arrow wrong or missing"
+                  },
+                  {
+                    "option": "Hard to read"
+                  },
+                  {
+                    "option": "Wrong focus"
+                  },
+                  {
+                    "option": "Adds a claim not in the text"
+                  },
+                  {
+                    "option": "Off-brand"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Form",
+              "fieldType": "dropdown",
+              "defaultValue": "Keep the current form and focus",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Keep the current form and focus"
+                  },
+                  {
+                    "option": "Choose a new form or focus"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Feedback",
+              "fieldType": "textarea",
+              "placeholder": "What must change in the next animation. Leave empty to regenerate unchanged."
+            }
+          ]
+        },
+        "position": [
+          2464,
+          576
+        ]
+      },
+      "build_retry_feedback": {
+        "parameters.jsCode": "// The asset's own failure reason is the whole of this retry: it is what the\n// composer must author against. A reviewer's note is added when the form carried\n// one. The latest check is read rather than the first, so a second failure carries\n// its own reason and not the previous one's.\n// A retry keeps the form and focus the rejected asset used, so the studio's form\n// card does not run again; the card's Form answer is the only way to ask for new\n// options, and it clears both.\nconst data = $input.first().json.data || {};\nconst prev = (() => {\n  try { return $('check_animation_result').last().json || {}; } catch (e) { return {}; }\n})();\nconst change = String(data.Form || '').trim() === 'Choose a new form or focus';\nconst reason = String(prev.ERROR || '').trim();\nconst directive = String(data.Directive || '').trim();\nconst prefix = directive && directive !== 'Other' ? '[' + directive + '] ' : '';\nconst note = prefix + String(data.Feedback || '').trim();\nconst feedback = [note, reason && ('the previous attempt failed: ' + reason)]\n  .filter(Boolean)\n  .join(' | ');\n// An asset that never reached a form still has the row's human pin, which a retry keeps.\nconst pinned = (() => {\n  try { return String($('build_hook_columns').first().json.FORM_PIN || '').trim(); } catch (e) { return ''; }\n})();\nconst form = change ? '' : (String(prev.FORM || '').trim() || pinned).toLowerCase();\nreturn [{ json: {\n  FEEDBACK: feedback,\n  FORCE: form || 'auto',\n  CONTENT_FOCUS: change ? '' : String(prev.CONTENT_FOCUS || '').trim(),\n} }];\n",
+        "position": [
+          2912,
+          576
+        ]
+      },
+      "check_subworkflow_error": {
+        "position": [
+          1344,
+          192
+        ]
+      },
+      "execute_post_creator": {
+        "position": [
+          1120,
+          192
+        ]
+      },
+      "notification_accept_image": {
+        "position": [
+          2464,
+          384
+        ]
+      },
+      "switch_user_accept_image": {
+        "position": [
+          2688,
+          384
+        ]
+      },
+      "check_animation_result": {
+        "position": [
+          672,
+          768
+        ]
+      },
+      "if_animation_ok": {
+        "position": [
+          896,
+          768
+        ]
+      },
+      "switch_user_retry_animation": {
+        "position": [
+          2688,
+          576
+        ]
+      },
+      "if_video_publish": {
+        "position": [
+          2912,
+          0
+        ]
+      },
+      "presign_animation": {
+        "position": [
+          1120,
+          384
+        ]
+      },
+      "animation_url": {
+        "position": [
+          1344,
+          384
+        ]
+      }
+    },
+    "connections": {
+      "switch_user_retry_animation": [
+        [
+          {
+            "node": "build_retry_feedback",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "update_status_cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "workflow": "Article Content Writer",
+    "nodes": {
+      "execute_visual_studio": {
+        "parameters.workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "CONTENT": "={{ $('read_draft_for_assets').first().json.ARTICLE_TEXT }}",
+            "ASSET_TYPES": "={{ $json.ASSET_TYPE }}",
+            "FEEDBACK": "={{ $('notification_retry_or_cancel_asset').isExecuted && $('notification_retry_or_cancel_asset').last().json.data ? ((String($('notification_retry_or_cancel_asset').last().json.data.Directive || '').trim() && String($('notification_retry_or_cancel_asset').last().json.data.Directive || '').trim() !== 'Other') ? '[' + String($('notification_retry_or_cancel_asset').last().json.data.Directive || '').trim() + '] ' : '') + String($('notification_retry_or_cancel_asset').last().json.data.Feedback || '') : '' }}",
+            "EXTRA_PROMPT": "={{ $json.EXTRA_PROMPT || '' }}",
+            "SESSION_ID": "={{ $json.SESSION_ID || ('blog-' + $json.ENTRY_ID) }}",
+            "FORCE": "={{ $json.FORCE || '' }}",
+            "CONTENT_FOCUS": "={{ $json.CONTENT_FOCUS || '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "CONTENT",
+              "displayName": "CONTENT",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ASSET_TYPES",
+              "displayName": "ASSET_TYPES",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "FEEDBACK",
+              "displayName": "FEEDBACK",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "FORCE",
+              "displayName": "FORCE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "CONTENT_FOCUS",
+              "displayName": "CONTENT_FOCUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "STYLE",
+              "displayName": "STYLE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "SCENES",
+              "displayName": "SCENES",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "EXTRA_PROMPT",
+              "displayName": "EXTRA_PROMPT",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "SESSION_ID",
+              "displayName": "SESSION_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        }
+      },
+      "split_assets": {
+        "parameters.jsCode": "// One item per asset the studio answered with, paired with the slot its own call asked for.\n// The run STATUS is deliberately not what is branched on: it is PARTIAL whenever any requested\n// type is unavailable, so an unavailable type would take the whole set with it. Each asset's\n// own STATUS is the decision, and a type the registry does not declare arrives here as an asset\n// carrying its reason.\n//\n// Every response item is read, not the first: the studio answers with one item per asset\n// branch because its own merge runs once per branch, so a two-type request arrives as two\n// items carrying one asset each. Reading only the first of them is how the svg was\n// authored, rendered and then dropped -- the asset rows never saw it and the publish gate found it\n// MISSING (execution 13705, 2026-10-17).\n//\n// The slot is read per response, not once for the node: a hero and a figure pending in the same\n// run are two studio calls, and the first call's slot (empty for a hero) applied to both stored\n// the figure under the hero's type. The item link back to `split_pending_types` is what keeps\n// each image its own asset, whatever order the answers arrive in.\nconst inputs = $input.all();\nconst responses = inputs.map((i) => i.json || {});\nconst row = $('select_article_to_queue').first().json;\nconst out = [];\ninputs.forEach((item, i) => {\n  const resp = item.json || {};\n  // A figure is requested as the registry type `figure`, once per slot: the row's type is the\n  // slot (`figure_2`), which is what keeps its own review state, S3 key and committed path.\n  const slot = String($('split_pending_types').itemMatching(i).json.SLOT || '').trim();\n  const assets = Array.isArray(resp.ASSETS) ? resp.ASSETS : [];\n  assets.forEach((a) => out.push({\n    pairedItem: { item: i },\n    json: {\n      ...row,\n      ROUND: Number(row.ARTICLE_ROUND || 0) + 1,\n      RUN_ID: resp.RUN_ID || '',\n      SESSION_ID: resp.SESSION_ID || '',\n      ASSET_TYPE: slot || a.ASSET_TYPE || '',\n      // The chosen form and focus ride to the retry path, where they replace the form card.\n      FORM: a.FORM || '',\n      CONTENT_FOCUS: a.CONTENT_FOCUS || '',\n      ASSET_STATUS: a.STATUS || '',\n      ERROR: a.ERROR || '',\n      CONTENT_TYPE: a.CONTENT_TYPE || '',\n      FORMAT: a.FORMAT || '',\n      S3_KEY: a.S3_KEY || '',\n      S3_BYTES: a.S3_BYTES || 0,\n      IMAGE: a.IMAGE || '',\n    },\n  }));\n});\nif (!out.length) throw new Error('the studio returned no asset at all (runs '\n  + responses.map((r) => r.RUN_ID || '?').join(',') + ', status ' + ((responses[0] || {}).STATUS || '?') + ')');\nreturn out;\n"
+      },
+      "notification_retry_or_cancel_asset": {
+        "parameters.formFields": {
+          "values": [
+            {
+              "fieldLabel": "Action",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Retry"
+                  },
+                  {
+                    "option": "Cancel"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Directive",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Too much text"
+                  },
+                  {
+                    "option": "Shapes overlap"
+                  },
+                  {
+                    "option": "Arrow wrong or missing"
+                  },
+                  {
+                    "option": "Hard to read"
+                  },
+                  {
+                    "option": "Wrong focus"
+                  },
+                  {
+                    "option": "Adds a claim not in the text"
+                  },
+                  {
+                    "option": "Off-brand"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Form",
+              "fieldType": "dropdown",
+              "defaultValue": "Keep the current form and focus",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Keep the current form and focus"
+                  },
+                  {
+                    "option": "Choose a new form or focus"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Feedback",
+              "fieldType": "textarea",
+              "placeholder": "What must change in this asset. It edits the composition the rejection named rather than starting a new one."
+            }
+          ]
+        }
+      },
+      "split_pending_types": {
+        "parameters.jsCode": "// One studio call per pending slot: the declared hero types, then each figure the approved\n// draft carries. A figure is requested as the registry type `figure` and stored under its own\n// slot (`figure_1`...), with the brief the plan derived for its section, so five figures\n// are five sections rather than five takes on the opening. mode: each on the studio node means one\n// execution per item; the studio's normalize_input reads $input.first().\nconst plan = $('derive_asset_plan').first().json;\nconst row = $('select_article_to_queue').first().json;\nconst draft = $('read_draft_for_assets').first().json;\n// The plan was derived before this run approved anything, so an approval made here (the review\n// turns) must still drop out when a retry re-enters this node. read_asset_rows_for_entry is not\n// used: it is the run-start read, taken before a re-approved article retired its figure rows.\nconst read = (node) => {\n  try { return $(node).all().map((i) => i.json); } catch (e) { return []; }\n};\nconst accepted = new Set(read('mark_asset_approved')\n  .filter((r) => ['APPROVED', 'COMMITTED'].includes(String(r.STATUS || '').toUpperCase()))\n  .map((r) => String(r.ASSET_TYPE || '')));\nconst pending = String(plan.PENDING_ASSETS || '').split(',').map((s) => s.trim()).filter(Boolean)\n  .filter((slot) => !accepted.has(slot));\nif (!pending.length) throw new Error('every requested asset is already approved for row ' + row.row_number);\nconst planned = new Map((Array.isArray(plan.ASSETS) ? plan.ASSETS : []).map((a) => [a.SLOT, a]));\nconst extra = String(row.EXTRA_PROMPT || '');\n// A retry keeps the form and focus of the asset it rejected, so the studio's form card\n// does not run again; the retry card's Form answer is the only way to ask for new options.\n// The previous round's assets are matched by slot; the first pass has none.\nconst retry = (() => {\n  try { return $('notification_retry_or_cancel_asset').last().json.data || {}; } catch (e) { return {}; }\n})();\nconst changeForm = String(retry.Form || '').trim() === 'Choose a new form or focus';\nconst previous = new Map();\nfor (const item of read('split_assets')) {\n  const j = item || {};\n  const type = String(j.ASSET_TYPE || '').trim();\n  if (!type || !String(j.FORM || '').trim()) continue;\n  previous.set(type, j);\n}\nreturn pending.map((slot) => {\n  const asset = planned.get(slot);\n  if (!asset) throw new Error('the plan names no asset for slot ' + slot);\n  const inline = asset.PLACEMENT === 'inline';\n  const prev = changeForm ? null : previous.get(slot);\n  return { json: {\n    ...row,\n    ...draft,\n    ASSET_TYPE: inline ? 'figure' : slot,\n    SLOT: inline ? slot : '',\n    FORCE: prev ? String(prev.FORM || '') : '',\n    CONTENT_FOCUS: prev ? String(prev.CONTENT_FOCUS || '') : '',\n    // A figure gets its own studio session: the render adapter edits in place when the\n    // session directory exists, so sharing `blog-<entry>` would make figure_2 a correction\n    // of figure_1 rather than its own section.\n    SESSION_ID: inline ? 'blog-' + row.ENTRY_ID + '-' + slot : 'blog-' + row.ENTRY_ID,\n    EXTRA_PROMPT: inline\n      ? 'Illustrate only this section of the article; do not illustrate the whole article. The page\\'s lead image already carries the article\\'s thesis, so this figure shows only this section\\'s own mechanics - its flow, its step, its comparison row - and never a second overview of the thesis. It is read inline at 80% of the text column: give it one idea, keep every label legible at that width, and use no code text as imagery.\\n\\n## '\n        + asset.HEADING + '\\n\\n' + asset.SECTION + (extra ? '\\n\\n' + extra : '')\n      : extra,\n    ROUND: Number(row.ARTICLE_ROUND || 0) + 1,\n  } };\n});\n"
+      }
+    }
+  }
+]

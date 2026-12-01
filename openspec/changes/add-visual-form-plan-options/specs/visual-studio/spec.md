@@ -191,3 +191,25 @@ form.
 #### Scenario: The chosen plan is authored
 - **WHEN** the critic names a valid plan option
 - **THEN** `PLAN_APPROVED` is true, the plan and form are on the brief, and the render starts
+
+### Requirement: A retry keeps the chosen form and focus
+
+A retry of a rejected asset SHALL reuse that asset's chosen form and content focus and SHALL
+NOT run the form stage, unless the retry asks for new options. The retry card SHALL offer
+that choice, with keeping as the default. A kept form SHALL arrive as the request's `FORCE`
+and a kept focus as `CONTENT_FOCUS`, so the plan stage writes to the same focus; a retry
+that asks for new options SHALL clear both so the form stage runs. A first authoring turn
+SHALL send neither and keep the existing behaviour.
+
+#### Scenario: A retry keeps the shape
+- **WHEN** a rejected asset is retried without asking for a new form
+- **THEN** the form stage does not run
+- **AND** the composer authors the same form and focus with the person's correction
+
+#### Scenario: A retry asks for a new form
+- **WHEN** the retry card's Form answer asks for new options
+- **THEN** the form stage runs and offers new forms and focuses
+
+#### Scenario: A first authoring turn
+- **WHEN** an asset is authored for the first time
+- **THEN** no retry pin is sent and the form stage is unchanged

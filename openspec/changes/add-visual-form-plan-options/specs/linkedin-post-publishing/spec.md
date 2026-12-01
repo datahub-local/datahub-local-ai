@@ -123,3 +123,19 @@ supported type for an explicit poster request.
 #### Scenario: A one-claim poster is wanted
 - **WHEN** a caller explicitly requests `poster_gif`
 - **THEN** the 6-second poster remains available and its declared `poster` form is used
+
+### Requirement: The retry card offers to keep the form
+
+The animated media retry card SHALL carry a Form choice between keeping the rejected
+asset's form and focus (the default) and choosing new options. The kept form and focus
+SHALL be sent to Visual Studio; the studio SHALL skip its form card. A retry that asks for
+new options SHALL run the form stage and offer candidates.
+
+#### Scenario: Retry after a copy or motion correction
+- **WHEN** a person retries a rejected animation without asking for a new form
+- **THEN** the form card does not appear
+- **AND** the same form and focus are authored with the correction
+
+#### Scenario: Retry after a wrong shape
+- **WHEN** a person retries and asks for a new form
+- **THEN** the studio posts the form card with new candidates

@@ -706,6 +706,21 @@ turn, an approved plan or an exhausted plan skips the plan gate and goes straigh
 authoring. So the article's `svg_wide`/`figure` diagrams get multiple storyboards with
 their declared form, and the form stage still never runs for them.
 
+**A retry keeps the form and focus it had.** A human retry corrects the asset it rejected,
+not the brief, so the retry cards carry a `Form` choice: *Keep the current form and focus*
+(the default) or *Choose a new form or focus*. Keeping passes the rejected asset's `FORM` as
+`FORCE` and its `CONTENT_FOCUS` beside it; the studio skips the form card and the
+plan-options stage writes storyboards for the same form and focus, which is what
+`if_plan_options_start` already does for a pin. Choosing clears both, so the form stage
+runs and offers candidates. A first authoring turn sends neither and behaves as before.
+The post lane reads the previous asset from `check_animation_result` and sends the pair
+through `build_retry_feedback`; an asset that never reached a form falls back to the row's
+`FORM_PIN`. The article lane records `FORM`/`CONTENT_FOCUS` on each asset in `split_assets`,
+and `split_pending_types` pins the matching slot from the previous round. The evidence is post lane 18400: studio 18405 chose `story` for the bottleneck
+argument, retry 18449 re-ran the form stage and re-offered the shape, and 18460 was waiting
+at `pick_form` for the next one, so every correction cost a form click and let the shape
+drift.
+
 **A stage that cannot decide falls back, and says so.** An unreadable composer answer, a
 critic that names no valid option, or an answer whose every option is invalid leaves the
 first valid option as the result and sets `OPTIONS_FALLBACK=true`; the media approval names

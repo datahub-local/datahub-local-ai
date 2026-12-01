@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "c53ee12c-70a9-44e7-b785-fe5a27352a8f",
+    "versionId": "4605e241-583e-4180-bac3-6621e2200d17",
     "workflowId": "2pSrRNmYR2jkX1JG",
     "nodes": [
       {
@@ -1658,13 +1658,13 @@
       {
         "id": "10f1afc1-386f-4daa-a282-7114bbf9a982",
         "name": "execute_forms",
+        "notes": "The form-options turn: the same session, no tools. A failed call is data, because a stage that cannot decide falls back to the single-plan path; see parse_form_choice.",
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "retryOnFail": true,
         "maxTries": 2,
         "waitBetweenTries": 20000,
         "onError": "continueRegularOutput",
-        "notes": "The form-options turn: the same session, no tools. A failed call is data, because a stage that cannot decide falls back to the single-plan path; see parse_form_choice.",
         "position": [
           4704,
           192
@@ -1701,10 +1701,10 @@
       {
         "id": "ba543190-1f22-4fbb-91b4-c7a03bb28339",
         "name": "review_forms",
+        "notes": "The form critic is text only, on the plan critic's gateway and model. A call that errors or answers nothing leaves the first valid option to parse_form_choice.",
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "onError": "continueRegularOutput",
-        "notes": "The form critic is text only, on the plan critic's gateway and model. A call that errors or answers nothing leaves the first valid option to parse_form_choice.",
         "position": [
           5152,
           384
@@ -1870,13 +1870,13 @@
       {
         "id": "af513189-be0d-4b1e-82e3-465467b7bfb0",
         "name": "execute_plans",
+        "notes": "The plan-options turn: the same session, no tools. A failed call is data, because a stage that cannot decide falls back to the single-plan path; see parse_plan_choice.",
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "retryOnFail": true,
         "maxTries": 2,
         "waitBetweenTries": 20000,
         "onError": "continueRegularOutput",
-        "notes": "The plan-options turn: the same session, no tools. A failed call is data, because a stage that cannot decide falls back to the single-plan path; see parse_plan_choice.",
         "position": [
           6048,
           0
@@ -1913,10 +1913,10 @@
       {
         "id": "9541bd30-ea50-485a-b9c9-adbcde4b5782",
         "name": "review_plans",
+        "notes": "The plan-options critic is text only, on the plan critic's gateway and model. A call that errors or answers nothing leaves the first valid option to parse_plan_choice.",
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "onError": "continueRegularOutput",
-        "notes": "The plan-options critic is text only, on the plan critic's gateway and model. A call that errors or answers nothing leaves the first valid option to parse_plan_choice.",
         "position": [
           6496,
           0
@@ -2078,6 +2078,7 @@
       {
         "id": "916c68b0-7e3d-4915-be92-08dc266ded45",
         "name": "pick_form",
+        "webhookId": "14beae6a-e809-4801-b116-6585db4baa22",
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
@@ -3107,10 +3108,10 @@
     "name": null,
     "description": null,
     "autosaved": false,
-    "createdAt": "2026-11-29T18:15:22.088Z",
-    "updatedAt": "2026-11-29T18:15:22.088Z"
+    "createdAt": "2026-11-30T21:03:53.297Z",
+    "updatedAt": "2026-11-30T21:03:53.297Z"
   },
-  "activeVersionId": "c53ee12c-70a9-44e7-b785-fe5a27352a8f",
+  "activeVersionId": "4605e241-583e-4180-bac3-6621e2200d17",
   "connections": {
     "main_trigger": {
       "main": [
@@ -5735,13 +5736,13 @@
     {
       "id": "10f1afc1-386f-4daa-a282-7114bbf9a982",
       "name": "execute_forms",
+      "notes": "The form-options turn: the same session, no tools. A failed call is data, because a stage that cannot decide falls back to the single-plan path; see parse_form_choice.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 20000,
       "onError": "continueRegularOutput",
-      "notes": "The form-options turn: the same session, no tools. A failed call is data, because a stage that cannot decide falls back to the single-plan path; see parse_form_choice.",
       "position": [
         4704,
         192
@@ -5778,10 +5779,10 @@
     {
       "id": "ba543190-1f22-4fbb-91b4-c7a03bb28339",
       "name": "review_forms",
+      "notes": "The form critic is text only, on the plan critic's gateway and model. A call that errors or answers nothing leaves the first valid option to parse_form_choice.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "onError": "continueRegularOutput",
-      "notes": "The form critic is text only, on the plan critic's gateway and model. A call that errors or answers nothing leaves the first valid option to parse_form_choice.",
       "position": [
         5152,
         384
@@ -5947,13 +5948,13 @@
     {
       "id": "af513189-be0d-4b1e-82e3-465467b7bfb0",
       "name": "execute_plans",
+      "notes": "The plan-options turn: the same session, no tools. A failed call is data, because a stage that cannot decide falls back to the single-plan path; see parse_plan_choice.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 20000,
       "onError": "continueRegularOutput",
-      "notes": "The plan-options turn: the same session, no tools. A failed call is data, because a stage that cannot decide falls back to the single-plan path; see parse_plan_choice.",
       "position": [
         6048,
         0
@@ -5990,10 +5991,10 @@
     {
       "id": "9541bd30-ea50-485a-b9c9-adbcde4b5782",
       "name": "review_plans",
+      "notes": "The plan-options critic is text only, on the plan critic's gateway and model. A call that errors or answers nothing leaves the first valid option to parse_plan_choice.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "onError": "continueRegularOutput",
-      "notes": "The plan-options critic is text only, on the plan critic's gateway and model. A call that errors or answers nothing leaves the first valid option to parse_plan_choice.",
       "position": [
         6496,
         0
@@ -6155,6 +6156,7 @@
     {
       "id": "916c68b0-7e3d-4915-be92-08dc266ded45",
       "name": "pick_form",
+      "webhookId": "14beae6a-e809-4801-b116-6585db4baa22",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
@@ -6239,6 +6241,6 @@
   "staticData": null,
   "tags": [],
   "triggerCount": 2,
-  "updatedAt": "2026-11-29T18:15:22.084Z",
-  "versionId": "c53ee12c-70a9-44e7-b785-fe5a27352a8f"
+  "updatedAt": "2026-11-30T21:03:53.291Z",
+  "versionId": "4605e241-583e-4180-bac3-6621e2200d17"
 }

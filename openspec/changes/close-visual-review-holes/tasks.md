@@ -147,8 +147,8 @@
       **Not landed.** No deploy was made. The order is fixed by the image being multi-arch and
       published by CI: (1) commit and push to `main`, which runs `Test Agents` then
       `publish-images.yaml` and pins the new digest in `agents/sympozium/values/*.gotmpl`;
-      (2) roll the Sympozium session so the pod carries `runtime/connectors.js` and the new
-      parsers; (3) apply both workflow exports with `scripts/apply_workflow_changes.py`, then
+      (2) roll the Sympozium session so the pod carries the new parsers and the scene
+      sampler; (3) apply both workflow exports with `scripts/apply_workflow_changes.py`, then
       re-activate and re-read `activeVersion`; (4) run one `animation_linkedin_video` request.
       The local image was built and inspected (the runtime split is present), but it is amd64-only
       and the agent nodes are arm64, so a local push is not a deploy. Applying the workflows before
@@ -177,22 +177,20 @@ four heads on one point and one dashed head landed in the gap between two boxes;
       numbers the declarations that share a `from` and a `to`, and `slotFraction` gives each its
       own point on the edge (1/(n+1) … n/(n+1), clamped to 0.15–0.85) instead of the midpoint;
       a lone connector is unchanged, so nothing that already looked right moved.
-      **Landed.** Both copies identical; tests assert three landing points on one target edge and
-      three distinct head tips from the browser helper.
+      **Landed, then removed in §9.** Both copies were identical; the tests went with the helper.
 
 - [x] 8.3 `parse_verdict`: `Xconnectors-none` is a finding only in a medium with a DOM.
       An SVG or a still has no `connectors.json` channel, so the old check demanded a correction
       the composer could not make; 18531 answered it with hand-placed geometry plus a
       `data-connectors` label.
-      **Landed.** The requirement now covers `mp4|gif|webp|html`; `node --check` passes and both
-      graph copies are byte-identical.
+      **Landed, then removed in §9.** The gate itself is gone, so the medium check went with it.
 
 - [x] 8.4 Prompts: the critic names a fan that converges on one point as a knot; the motion
       grammar requires distinct landing points and a head on the axis its line ends; the
       authoring guide states that a standalone SVG runs no `connectors.js` and carries no
       `data-connectors`.
-      **Landed.** No test over prompt text (repository rule); the eval corpus is the intended
-      gate.
+      **Partly superseded in §9.** The critic's knot rule and the motion grammar stay; the
+      authoring guide's connector sentence went with the helper.
 
 - [ ] 8.5 Add 18531's scene stills to `test/fixtures/review/` as a case the critic must fail on
       the converged heads, and re-run `score_review.mjs` against it.

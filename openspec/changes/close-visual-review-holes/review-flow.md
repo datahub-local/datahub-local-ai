@@ -65,6 +65,8 @@ correction turn, so it stops spending cycles and goes to a person instead of rou
 
 ## Connectors as data
 
+> **Superseded 2026-12-01 (tasks §9).** This path was removed; arrows are the model's.
+
 ```mermaid
 flowchart LR
     D["connectors.json<br/>id, from, to, head"] --> H["HFConnectors.draw()"]

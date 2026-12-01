@@ -40,7 +40,8 @@ that the workflow never reads.
   run is recorded, not read as clean.
 - **Stills are sampled by scene, not by uniform offsets.** Cut detection gives scene intervals;
   each scene contributes a still, so a seven-scene clip can no longer be seen in three moments.
-- **Connectors are declared data, not hand-placed geometry.** A composition declares
+- **Connectors are declared data, not hand-placed geometry.** *(Superseded 2026-12-01, tasks §9:
+  the helper and the declaration were removed; the model draws and the critic judges.)* A composition declares
   `connectors.json` (`{id, from, to}`) and draws each with the staged `connectors.js` helper,
   which computes endpoints from the live boxes and always draws the head. The adapter verifies
   the helper ran clean; a hand-drawn arrow with no declaration is a defect for every `diagram`

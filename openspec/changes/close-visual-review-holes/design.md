@@ -101,6 +101,11 @@ structure the content actually has.
 
 ### D6 — Connectors as data
 
+> **Superseded 2026-12-01 (tasks §9).** The helper, `connectors.json` and the DOM check were
+> removed: they moved a visual decision into code and cannot run where the composition is a
+> standalone SVG. Arrows are the model's, judged by the critic. Kept here as the rejected design.
+
+
 `connectors.json` beside the composition:
 
 ```json

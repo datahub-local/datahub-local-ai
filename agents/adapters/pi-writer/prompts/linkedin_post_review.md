@@ -10,6 +10,24 @@ Always follow it with `<explanation>your reasoning here</explanation>`, kept sho
 
 {{ CODE_CHECKS }}
 
+## The take and the reader
+
+The take the draft answered (empty when it declared none):
+
+<take>{{ TAKE }}</take> ({{ TAKE_WORDS }} words)
+
+A take over twelve words, one that names the topic rather than the claim, or one that restates the opening is a failure: name the line and the claim it should state. A missing take is not a failure: the studio states one in its plan, and the recall is judged against the claim the post's opening makes.
+
+A reader who saw only the post — not the URL, the article, the hook, the directives or the feedback — answered this before seeing the take:
+
+<recall>
+{{ RECALL }}
+</recall>
+
+The post fails when the recall cannot state the post's claim, or states a claim the take does not: name the post's line and the fix. A recall that only parrots the take is not evidence: name the line the recall rests on. The reader is {{ AUDIENCE }}; {{ ROLE }}. Do not ask for an explanation that level already assumes.
+
+{{ AUDIENCES }}
+
 ## Checks
 
 - Professional yet authentic — not motivational, not polished sales copy.

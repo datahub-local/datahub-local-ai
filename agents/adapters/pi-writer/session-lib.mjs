@@ -1207,6 +1207,10 @@ export function articleTurnInstruction({ isIteration } = {}) {
 // directives the drafter was given. A swept session draws a fresh set.
 export const POST_DIRECTIVES_NAME = "directives.json";
 
+// The post's one-line claim, stored beside the run so the gate can judge the title the
+// studio will build from it. It is a decision, not part of the post body.
+export const POST_TAKE_NAME = "take.txt";
+
 // The post lane's variety draw. The option sets are the adapter's own prompt file, and the
 // draw is code: a weight duplicates an option in the pool, the length band is a point inside
 // the requested range rather than a share of the maximum, and the hook opening is the row's
@@ -1349,6 +1353,16 @@ export function parsePostForm(answer, { forms = [], assigned = "" } = {}) {
   const id = tagged[1].toLowerCase();
   if (!offered.includes(id)) return { form: "", error: "" };
   return { form: id, error: "" };
+}
+
+// The post's one-line claim, read from the tag beside the hook and the form. A missing tag
+// is allowed: the studio states a take in its plan when the row carries none. The count is
+// returned so the review can fail an over-long line without counting it again.
+export function parsePostTake(answer) {
+  const tagged = /<take>\s*([\s\S]*?)<\/take>/i.exec(String(answer ?? ""));
+  const take = tagged ? tagged[1].replace(/\s+/g, " ").trim() : "";
+  const words = take ? take.split(/\s+/).filter(Boolean).length : 0;
+  return { take, words };
 }
 
 // The gate reads the directives the drafter was given, so a hook chosen on the draft turn

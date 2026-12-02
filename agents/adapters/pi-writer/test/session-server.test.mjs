@@ -35,6 +35,12 @@ const arg = (name) => {
 fs.writeFileSync("prompt.txt", prompt);
 fs.writeFileSync("args.txt", process.argv.slice(2).join(" "));
 fs.writeFileSync("env.log", process.env.HTTPS_PROXY || "none");
+// Every invocation, in order: the session and model the server chose, and the prompt it
+// built. prompt.txt holds only the last call, so a turn made of two calls is read here.
+fs.appendFileSync(
+  "calls.log",
+  JSON.stringify({ session: arg("--session-id"), model: arg("--model"), prompt }) + "\\n"
+);
 // A turn that takes measurable time, for the concurrency test: two sessions must overlap,
 // and two turns of one session must not.
 if (prompt.includes("SLEEP_PROBE")) {
@@ -95,17 +101,52 @@ if (prompt.includes("You are a writing assistant for creating LinkedIn posts."))
         : "";
   // The form choice is written beside the hook, from the argument the stub was handed.
   const formTag = prompt.includes("PROBE_FORM_STORY") ? "\\n<form>STORY</form>" : "";
-  process.stdout.write("<output>PROBE_POST_BODY\\n\\nSource here: SOME_URL\\n\\n#Probe</output>" + tag + formTag);
+  // The take is a claim, not the post: the server strips it from the body and stores it.
+  const takeTag = prompt.includes("PROBE_POST_TAKE")
+    ? "\\n<take>PROBE_TAKE_CLAIM  OF_THE_POST</take>"
+    : "";
+  process.stdout.write("<output>PROBE_POST_BODY\\n\\nSource here: SOME_URL\\n\\n#Probe</output>" + tag + formTag + takeTag);
+  process.exit(0);
+}
+if (prompt.includes("You read one LinkedIn post cold.")) {
+  // The blind recall. PROBE_RECALL_DOUBTS makes it answer a claim the take does not, so the
+  // review stub can fail the post as a reader failure rather than a formatting one.
+  process.stdout.write(
+    prompt.includes("PROBE_RECALL_DOUBTS")
+      ? "PROBE_RECALL_CONTRADICTS_TAKE: it argues the queue is not the problem"
+      : "PROBE_POST_RECALL: it argues the probe is the point"
+  );
   process.exit(0);
 }
 if (prompt.includes("You review a LinkedIn post for formatting, tone and compliance.")) {
   // The gate's own verdict: the caller maps these two tags into its retry switch, so a
   // rejection has to carry the explanation the next attempt receives.
+  if (prompt.includes("PROBE_RECALL_CONTRADICTS_TAKE")) {
+    process.stdout.write("<output>false</output><explanation>the recall states a claim the take does not</explanation>");
+    process.exit(0);
+  }
   if (prompt.includes("PROBE_REJECT_POST")) {
     process.stdout.write("<output>false</output><explanation>PROBE_POST_REASON: the hook is missing</explanation>");
     process.exit(0);
   }
   process.stdout.write("<output>true</output><explanation>the post passed</explanation>");
+  process.exit(0);
+}
+if (prompt.includes("You read one article draft cold.")) {
+  // The article reader's blind turn; it writes nothing. PROBE_READER_CRASH is a turn that
+  // cannot answer at all, which the pass must record without stopping the other aspects.
+  if (prompt.includes("PROBE_READER_CRASH")) process.exit(1);
+  process.stdout.write("PROBE_ARTICLE_RECALL: the draft is about the probe");
+  process.exit(0);
+}
+if (prompt.includes("You compare one cold reader's recall with what the draft meant to say.")) {
+  // The comparison is the aspect's answer; the recall it was handed is in the prompt. An
+  // answer with no findings block is readable prose the server records as no findings.
+  process.stdout.write(
+    prompt.includes("PROBE_READER_UNREADABLE")
+      ? "I could not compare the draft."
+      : "<findings>1. opening: PROBE_READER - say what the probe adds</findings>"
+  );
   process.exit(0);
 }
 if (prompt.includes("You review one article draft")) {
@@ -258,6 +299,16 @@ const turn = (body) =>
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
+
+// One entry per Pi invocation: the session, the model and the prompt the server built.
+// prompt.txt holds the last call only, so a task made of two calls is read from here.
+async function readCalls(workspaceRoot, sessionId) {
+  const text = await readFile(join(workspaceRoot, "runs", sessionId, "calls.log"), "utf8");
+  return text
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+}
 
 test("a fence with no ledger entry is named in the answer", async () => {
   const res = await turn({
@@ -598,18 +649,82 @@ test("the aspect pass answers one findings block per aspect", async () => {
   const res = await turn({
     task: "aspects",
     session_id: "article-aspects",
-    brief: { topic: "Probe", audience: "LOW", max_words: 900, asset_types: "image_wide" },
+    brief: {
+      topic: "PROBE_TOPIC",
+      description: "PROBE_DESCRIPTION",
+      audience: "LOW",
+      role: "solutions architect",
+      max_words: 900,
+      asset_types: "image_wide",
+      feedback: "PROBE_FEEDBACK",
+    },
     article: { title: "Probe", text: "## Install\n\nUse it." },
   });
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.equal(body.findings.length, 3);
-  assert.deepEqual(body.findings.map((finding) => finding.aspect).sort(), ["clarity", "flow", "structure"]);
+  assert.equal(body.findings.length, 4);
+  assert.deepEqual(body.findings.map((finding) => finding.aspect).sort(), ["clarity", "flow", "reader", "structure"]);
   for (const finding of body.findings) {
     assert.equal(finding.count, 1);
     assert.match(finding.text, new RegExp(`PROBE_${finding.aspect.toUpperCase()}`));
     assert.equal(finding.error, "");
   }
+
+  // The reader is two turns of its own: the registry's order puts them after the other three.
+  const calls = await readCalls(workspace, "article-aspects");
+  assert.equal(calls.length, 5);
+  for (const call of calls.slice(0, 3)) assert.equal(call.session, "article-aspects");
+  const recall = calls[3];
+  const comparison = calls[4];
+  assert.match(recall.session, /^article-aspects-reader-[a-f0-9]{8}$/);
+  assert.equal(comparison.session, recall.session);
+  // The recall is blind: the draft and the level, never the entry's topic, description or
+  // the person's feedback. The comparison receives all three, and the recall itself.
+  assert.ok(recall.prompt.includes("## Install"), "the recall did not receive the draft");
+  assert.ok(recall.prompt.includes("solutions architect"), "the recall did not receive the role");
+  for (const absent of ["PROBE_TOPIC", "PROBE_DESCRIPTION", "PROBE_FEEDBACK"]) {
+    assert.ok(!recall.prompt.includes(absent), `the recall carries ${absent}`);
+  }
+  assert.ok(comparison.prompt.includes("PROBE_ARTICLE_RECALL"), "the comparison did not receive the recall");
+  for (const present of ["PROBE_TOPIC", "PROBE_DESCRIPTION", "PROBE_FEEDBACK", "solutions architect"]) {
+    assert.ok(comparison.prompt.includes(present), `the comparison did not receive ${present}`);
+  }
+  for (const call of [recall, comparison]) {
+    assert.ok(!/\{\{\s*[A-Z_]+\s*\}\}/.test(call.prompt), "a reader placeholder was left unrendered");
+  }
+});
+
+test("a reader answer that cannot be read adds no findings and the other aspects still run", async () => {
+  const brief = { topic: "Probe", audience: "LOW", max_words: 900 };
+  const others = (body) =>
+    body.findings.filter((finding) => finding.aspect !== "reader").map((finding) => finding.count);
+
+  const unreadable = await turn({
+    task: "aspects",
+    session_id: "article-reader-unreadable",
+    brief,
+    article: { title: "Probe", text: "## Install\n\nPROBE_READER_UNREADABLE Use it." },
+  });
+  assert.equal(unreadable.status, 200);
+  const prose = await unreadable.json();
+  const reader = prose.findings.find((finding) => finding.aspect === "reader");
+  // Prose with no findings block is no findings, not a pass and not a failed pass.
+  assert.deepEqual({ text: reader.text, count: reader.count, error: reader.error }, { text: "", count: 0, error: "" });
+  assert.deepEqual(others(prose), [1, 1, 1]);
+
+  const crashed = await turn({
+    task: "aspects",
+    session_id: "article-reader-crashed",
+    brief,
+    article: { title: "Probe", text: "## Install\n\nPROBE_READER_CRASH Use it." },
+  });
+  assert.equal(crashed.status, 200);
+  const failed = await crashed.json();
+  const broken = failed.findings.find((finding) => finding.aspect === "reader");
+  // A reader turn that cannot answer is recorded with its cause, and the pass continues.
+  assert.equal(broken.count, 0);
+  assert.match(broken.error, /Pi exited 1/);
+  assert.deepEqual(others(failed), [1, 1, 1]);
 });
 
 test("an outline turn plans in the same session, with no tools and no artifact", async () => {
@@ -853,7 +968,7 @@ test("a post draft is one writer turn and answers in the block the caller parses
     lane: "post",
     task: "draft",
     session_id: "post-1",
-    brief: postBrief,
+    brief: { ...postBrief, audience: "LOW", role: "solutions architect" },
   });
   assert.equal(res.status, 200);
   const body = await res.json();
@@ -867,7 +982,7 @@ test("a post draft is one writer turn and answers in the block the caller parses
 
   // The prompt is the adapter's: the entry's values reach it and no placeholder survives.
   const prompt = await readFile(join(workspace, "runs", "post-1", "prompt.txt"), "utf8");
-  for (const value of ["PROBE_POST_CONTENT", "PROBE_POST_EXTRA", "PROBE_POST_FEEDBACK", "- Format — ", "TRADE_OFF: open by framing"]) {
+  for (const value of ["PROBE_POST_CONTENT", "PROBE_POST_EXTRA", "PROBE_POST_FEEDBACK", "- Format — ", "TRADE_OFF: open by framing", "solutions architect", "## LOW"]) {
     assert.ok(prompt.includes(value), `${value} did not reach the post prompt`);
   }
   assert.ok(!/\{\{\s*[A-Z_]+\s*\}\}/.test(prompt), "a post placeholder was left unrendered");
@@ -988,6 +1103,76 @@ test("a rejected post carries the gate's reason in the verdict the retry reads",
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.post.text, "<output>false</output><explanation>PROBE_POST_REASON: the hook is missing</explanation>");
+});
+
+test("a post's take is stored, stripped from the body and judged in a fresh reader session", async () => {
+  const draft = await turn({
+    lane: "post",
+    task: "draft",
+    session_id: "post-take",
+    brief: { ...postBrief, extra_prompt: "PROBE_POST_TAKE" },
+  });
+  assert.equal(draft.status, 200);
+  const drafted = await draft.json();
+  assert.equal(drafted.post.take, "PROBE_TAKE_CLAIM OF_THE_POST");
+  assert.ok(!/<take>/.test(drafted.post.text), drafted.post.text);
+  assert.equal(
+    await readFile(join(workspace, "runs", "post-take", "take.txt"), "utf8"),
+    "PROBE_TAKE_CLAIM OF_THE_POST\n"
+  );
+
+  const review = await turn({
+    lane: "post",
+    task: "review",
+    session_id: "post-take",
+    brief: { ...reviewBrief, audience: "LOW", role: "solutions architect" },
+    post: { text: COMPLIANT_PROBE_POST },
+  });
+  assert.equal(review.status, 200);
+  const reviewed = await review.json();
+  assert.match(reviewed.post.text, /^<output>true<\/output>/);
+  assert.equal(reviewed.post.reader.take, "PROBE_TAKE_CLAIM OF_THE_POST");
+  assert.match(reviewed.post.reader.recall, /PROBE_POST_RECALL/);
+  assert.equal(reviewed.post.reader.findings, "", "a pass carries no findings");
+
+  const calls = await readCalls(workspace, "post-take");
+  // The draft is one turn of the post's session; the recall and the review are two more,
+  // in one fresh session of their own.
+  assert.equal(calls.length, 3);
+  assert.equal(calls[0].session, "post-take");
+  assert.match(calls[1].session, /^post-take-reader-[a-f0-9]{8}$/);
+  assert.equal(calls[2].session, calls[1].session);
+  assert.ok(calls[2].prompt.includes("PROBE_TAKE_CLAIM OF_THE_POST"), "the take did not reach the review");
+  assert.ok(calls[2].prompt.includes("PROBE_POST_RECALL"), "the recall did not reach the review");
+  assert.ok(!/\{\{\s*[A-Z_]+\s*\}\}/.test(calls[2].prompt), "a review placeholder was left unrendered");
+  // The recall sees the post and the profile only: no URL, feedback, directives or take.
+  assert.ok(calls[1].prompt.includes("A probe lead sentence."), "the recall did not receive the post");
+  assert.ok(calls[1].prompt.includes("LOW"));
+  assert.ok(calls[1].prompt.includes("solutions architect"));
+  assert.ok(!/\{\{\s*[A-Z_]+\s*\}\}/.test(calls[1].prompt), "a recall placeholder was left unrendered");
+  for (const absent of ["example.com/probe-post", "PROBE_POST_FEEDBACK", "PROBE_TAKE_CLAIM", "open by framing the trade-off", "- Format — "]) {
+    assert.ok(!calls[1].prompt.includes(absent), `the recall carries ${absent}`);
+  }
+});
+
+test("a recall that contradicts the take fails the post, and its findings ride on the answer", async () => {
+  await seedReviewSession("post-reader-fail");
+  await writeFile(join(workspace, "runs", "post-reader-fail", "take.txt"), "the take the post must state\n");
+  const text = COMPLIANT_PROBE_POST.replace("A probe lead sentence.", "A probe lead sentence PROBE_RECALL_DOUBTS.");
+  const res = await turn({
+    lane: "post",
+    task: "review",
+    session_id: "post-reader-fail",
+    brief: reviewBrief,
+    post: { text },
+  });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.match(body.post.text, /^<output>false<\/output>/);
+  assert.match(body.post.text, /the recall states a claim the take does not/);
+  assert.match(body.post.reader.recall, /PROBE_RECALL_CONTRADICTS_TAKE/);
+  assert.equal(body.post.reader.take, "the take the post must state");
+  assert.match(body.post.reader.findings, /the recall states a claim the take does not/);
 });
 
 test("an unconditional code violation fails the post whatever the gate concluded", async () => {
@@ -1246,6 +1431,29 @@ test("the role models split authoring from judging, and default to MODEL_NAME", 
     assert.equal(review.status, 200);
     assert.match(await readFile(join(workspace2, "runs", "model-draft", "args.txt"), "utf8"), /--model stub-main --thinking/);
     assert.match(await readFile(join(workspace2, "runs", "model-review", "args.txt"), "utf8"), /--model stub-review --thinking/);
+
+    // The post review's two turns are one fresh session on the reviewer seat, not the draft's.
+    const reviewCalls = await readCalls(workspace2, "model-review");
+    assert.equal(reviewCalls.length, 2);
+    assert.match(reviewCalls[0].session, /^model-review-reader-[a-f0-9]{8}$/);
+    assert.equal(reviewCalls[1].session, reviewCalls[0].session);
+    for (const call of reviewCalls) assert.equal(call.model, "stub-review");
+
+    // The reader aspect's two turns ride the reviewer seat too, in a session of their own;
+    // the other aspects stay in the entry's session.
+    const aspects = await turn2({
+      task: "aspects",
+      session_id: "model-aspects",
+      brief: { topic: "Probe", audience: "LOW", max_words: 900 },
+      article: { title: "Probe", text: "## Install\n\nUse it." },
+    });
+    assert.equal(aspects.status, 200);
+    const aspectCalls = await readCalls(workspace2, "model-aspects");
+    assert.equal(aspectCalls.length, 5);
+    for (const call of aspectCalls.slice(0, 3)) assert.equal(call.session, "model-aspects");
+    assert.match(aspectCalls[3].session, /^model-aspects-reader-[a-f0-9]{8}$/);
+    assert.equal(aspectCalls[4].session, aspectCalls[3].session);
+    for (const call of aspectCalls.slice(3)) assert.equal(call.model, "stub-review");
   } finally {
     child2.kill("SIGTERM");
   }

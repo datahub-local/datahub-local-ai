@@ -13,6 +13,7 @@ before it pays for the render.
       "id": "mechanism",
       "plan": {
         "form": "diagram",
+        "take": "the post's claim, one line, at most twelve words",
         "subject": "what the visual is about, in one line",
         "question": "the question the opening scene asks the viewer",
         "scenes": [],
@@ -28,6 +29,8 @@ before it pays for the render.
 
 - `id` is a short, unique name for the option, so a critic can name it back.
 - `plan` is the whole plan object the plan method defines; it is not a summary of one.
+- Every option states its own claim: its plan's `take` is one line of at most twelve words,
+  the claim that option's title scene prints.
 - Every option uses the form the caller chose. An option that plans another form is not an
   option for this request.
 - Every option shows the focus the caller named. The plan's `subject` and scenes are about

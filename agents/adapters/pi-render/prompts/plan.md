@@ -8,6 +8,7 @@ caller can review the storyboard before the turn that builds it.
 ```json
 {
   "form": "diagram",
+  "take": "the post's claim, one line, at most twelve words",
   "subject": "what the visual is about, in one line",
   "question": "the question the opening scene asks the viewer",
   "scenes": [
@@ -30,6 +31,8 @@ caller can review the storyboard before the turn that builds it.
 - `form` is one of `diagram`, `story`, `data`, `chart`, `code`, `timeline`, `quote`,
   `poster`, `ui`, `manga`, `retro`, `launch`, `tiles`, `sketch` - the vocabulary file
   defines each. Choose it from the brief's argument, not its topic.
+- `take` is the claim the title scene will print, in at most twelve words - not the topic,
+  not a question, and not the opening question restated.
 - `subject` names the company, product, technology or claim the brief is actually about.
 - `question` is what the first scene asks, in the viewer's words. It is the reason to
   keep watching, so it must be a question the rest of the plan answers.

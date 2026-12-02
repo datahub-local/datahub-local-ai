@@ -241,6 +241,7 @@ export function parsePlan(answer) {
     if (blank(plan.close[field])) return { plan: null, error: `the close carries no ${field}` };
   }
   plan.close.source = String(plan.close.source ?? "").trim();
+  if (typeof plan.take === "string") plan.take = plan.take.trim().replace(/\s+/g, " ");
   return { plan, error: "" };
 }
 
@@ -253,6 +254,7 @@ export function planInstruction({ format, isIteration } = {}) {
     "This is a plan turn: write no file, run no render, and call no tool.",
     "Answer with one JSON object and nothing else - no prose around it and no code fence.",
     "One idea per scene: name the intro question the first scene asks, the conclusion the close settles, and the Source the brief cites.",
+    "State the post's take in `take`, one line of at most twelve words: the claim the title scene prints.",
     isIteration
       ? "This session already holds an authored artifact; plan the change the brief asks for, not a fresh piece."
       : "Plan the storyboard the brief calls for, from the beginning.",
@@ -387,7 +389,7 @@ export function planOptionsInstruction({ format, form = "", count = 3 } = {}) {
     `Plan the ${safeFormat(format)} visual as ${chosen ? `the ${chosen} form` : "the form the content needs"}, before it is authored.`,
     "This is a plan-options turn: write no file, run no render, and call no tool.",
     "Answer with one JSON object and nothing else - no prose around it and no code fence.",
-    `Return up to ${n} options, each {"id","plan"}, where plan carries the fields the plan method defines: form, subject, question, scenes, close and arc.`,
+    `Return up to ${n} options, each {"id","plan"}, where plan carries the fields the plan method defines: form, take, subject, question, scenes, close and arc.`,
     chosen ? `Every option uses the ${chosen} form.` : "Choose the form from the brief for each option.",
     "The brief names the chosen focus; every option shows that focus and does not substitute another section.",
     "The options are different storyboards of the same focus, not paraphrases of one.",

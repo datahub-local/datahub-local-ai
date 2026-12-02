@@ -575,6 +575,28 @@ the critic's evidence, so a technically clean scene that does not make its point
 17579/17587 rounds are the gate: the critic asked for the Source alone and a fade before the Source
 after the person had asked for both, and the human rejected both renders.
 
+**The reader is a second ledger, not a second opinion.** Comprehension is checked by a cold
+reader, not by the critic. It is two stateless calls with no composer session: a recall that
+sees only the artifact — the plan's on-screen lines in play order, or the stills — and answers
+what it understood, and a text-only comparison that gets that recall, the take, the profile and
+the person's requirements and returns findings. The take is the post's claim: the writer answers
+`<take>` beside `<hook>`/`<form>`, the post creator writes `TAKE` only after the post text is
+approved, and the studio uses it for the title scene; a request without one makes the composer
+state it in the plan. Every content scene now carries a required meaning line as its title (a
+figure or a number is never alone), the title is subject + take, and the close is the take's
+outcome + Source.
+
+The reader keeps its own `R*` ledger and its own bound (`READER_CYCLES`, default 3, 1–5),
+separate from the craft critic's three. Both critics read the same render and the correction
+turn carries the union; an id neither resolved nor re-reported stays open, a finding seen twice
+stops spending a turn, and a bound ends in `NEEDS_REVIEW` with the loop, the profile, the recall
+and the comparison in the approval. The plan gate runs the same two turns on the chosen plan and
+shares the single revision. The writer lanes use the same reader: the post review runs recall +
+review in a fresh session on the reviewer seat, and the article `reader` aspect does the same on
+the draft; the automatic article lane stays one authoring turn. The prompts are
+`visual_review_reader_recall.md` / `_compare.md`, `linkedin_post_reader_recall.md` and
+`article_aspect_reader*.md`.
+
 **Stills follow the cuts, when there are any.** The clip's own cut structure from `scdet` gives
 scene intervals; each contributes a still at its midpoint, with frames straddling the cut when the
 cap allows. The real 17510 clip is one continuous animation: `select=gt(scene,0.3)` selects zero

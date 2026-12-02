@@ -63,8 +63,8 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          -13984,
-          -1024
+          0,
+          384
         ]
       },
       {
@@ -86,8 +86,8 @@
         "type": "n8n-nodes-base.set",
         "typeVersion": 3.4,
         "position": [
-          -13760,
-          -832
+          224,
+          576
         ]
       },
       {
@@ -134,8 +134,8 @@
         "type": "n8n-nodes-base.set",
         "typeVersion": 3.4,
         "position": [
-          -17120,
-          -848
+          224,
+          0
         ]
       },
       {
@@ -171,6 +171,12 @@
                 "name": "SCENES",
                 "value": "={{ $('parse_llm_output').item.json.SCENES }}",
                 "type": "string"
+              },
+              {
+                "id": "3f17d2c4-0001-4a10-9a11-000000000004",
+                "name": "TAKE",
+                "value": "={{ $('parse_llm_output').item.json.TAKE }}",
+                "type": "string"
               }
             ]
           },
@@ -181,8 +187,8 @@
         "type": "n8n-nodes-base.set",
         "typeVersion": 3.4,
         "position": [
-          -13760,
-          -1024
+          2464,
+          384
         ]
       },
       {
@@ -227,6 +233,12 @@
               },
               {
                 "name": "SCENES"
+              },
+              {
+                "name": "AUDIENCE"
+              },
+              {
+                "name": "READER_ROLE"
               }
             ]
           }
@@ -236,8 +248,8 @@
         "type": "n8n-nodes-base.executeWorkflowTrigger",
         "typeVersion": 1.1,
         "position": [
-          -17344,
-          -848
+          0,
+          192
         ]
       },
       {
@@ -249,8 +261,8 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -14208,
-          -1008
+          3136,
+          192
         ]
       },
       {
@@ -284,21 +296,21 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          -15104,
-          -928
+          2240,
+          192
         ]
       },
       {
         "parameters": {
-          "jsCode": "// n8n Code node — mode: \"Run Once for Each Item\"\n\nconst url = $('set_workflow_vars').item.json.URL;\nconst text = $json.text;\n\n// Pull the <output>...</output> block; fall back to the whole text if absent\nconst match = /<output>([\\s\\S]*?)<\\/output>/.exec(text);\nlet result = match ? match[1].trim() : text;\n\n// The gate demands the exact placeholder, so it gets the line before any URL is rendered;\n// substituting here first made every draft fail for the URL it had just been handed.\nconst review_text = result.replace(/^Source here:.*$/gm, 'Source here: SOME_URL');\nresult = review_text\n  .replace(/(Source here: )SOME_URL/g, (m, p1) => p1 + url)\n  .replace(/(.*): SOME_URL/g,   (m, p1) => p1 + ': ' + url);\n\n// The hook, classified once per post. The row's HOOK wins; otherwise this turn's answer\n// carries the writer's choice - as the adapter's recorded `hook`, or as the\n// <hook>ID</hook> tag beside the block - and it is validated here against the one\n// registry. The registry's visual defaults ride with it, so the media branches and the\n// still fallback read the row exactly as they did when the curator chose.\nconst byId = $('parse_hook_registry').first().json.byId || {};\nconst assigned = String($('set_workflow_vars').item.json.HOOK || '').trim().toUpperCase();\nconst tagged = (/<hook>\\s*([A-Za-z0-9_]+)\\s*<\\/hook>/i.exec(text) || [])[1] || '';\nconst hook = assigned || String($json.hook || tagged || '').trim().toUpperCase();\nif (!hook) throw new Error('no hook: the row carries none and the writer answered no <hook> tag');\nconst entry = byId[hook];\nif (!entry) throw new Error('the answer chose hook ' + hook + ', which datasets/hook_types.json does not carry');\nconst visual = entry.visual || {};\n// The row may pin the form or the scene count; an empty cell takes the hook's default.\n// Without this the documented \"a human may set the form by editing the row\" was false:\n// the hook always overwrote it, so an architecture article could not be told to be a story.\nconst vars = $('set_workflow_vars').item.json;\nconst rowForm = String(vars.VISUAL_FORM || '').trim().toLowerCase();\nconst writerForm = String($json.form || '').trim().toLowerCase();\nconst hookForm = String(visual.form || '').trim().toLowerCase();\n// A row value that is only the hook default is the auto-write, not a human pin, so the\n// writer's answer wins. A row value that differs from the default is the pin.\nconst rowPinned = Boolean(rowForm) && rowForm !== hookForm;\nconst rowScenes = String(vars.SCENES == null ? '' : vars.SCENES).trim();\n\nreturn { json: { ...$json, review_text, result,\n  HOOK: hook,\n  VISUAL_FORM: rowPinned ? rowForm : (writerForm || hookForm),\n  SCENES: rowScenes !== '' ? rowScenes : String(visual.scenes == null ? 0 : visual.scenes) } };\n"
+          "jsCode": "// n8n Code node — mode: \"Run Once for Each Item\"\n\nconst url = $('set_workflow_vars').item.json.URL;\nconst text = $json.text;\n\n// Pull the <output>...</output> block; fall back to the whole text if absent\nconst match = /<output>([\\s\\S]*?)<\\/output>/.exec(text);\nlet result = match ? match[1].trim() : text;\n\n// The gate demands the exact placeholder, so it gets the line before any URL is rendered;\n// substituting here first made every draft fail for the URL it had just been handed.\nconst review_text = result.replace(/^Source here:.*$/gm, 'Source here: SOME_URL');\nresult = review_text\n  .replace(/(Source here: )SOME_URL/g, (m, p1) => p1 + url)\n  .replace(/(.*): SOME_URL/g,   (m, p1) => p1 + ': ' + url);\n\n// The hook, classified once per post. The row's HOOK wins; otherwise this turn's answer\n// carries the writer's choice - as the adapter's recorded `hook`, or as the\n// <hook>ID</hook> tag beside the block - and it is validated here against the one\n// registry. The registry's visual defaults ride with it, so the media branches and the\n// still fallback read the row exactly as they did when the curator chose.\nconst byId = $('parse_hook_registry').first().json.byId || {};\nconst assigned = String($('set_workflow_vars').item.json.HOOK || '').trim().toUpperCase();\nconst tagged = (/<hook>\\s*([A-Za-z0-9_]+)\\s*<\\/hook>/i.exec(text) || [])[1] || '';\nconst hook = assigned || String($json.hook || tagged || '').trim().toUpperCase();\nif (!hook) throw new Error('no hook: the row carries none and the writer answered no <hook> tag');\nconst entry = byId[hook];\nif (!entry) throw new Error('the answer chose hook ' + hook + ', which datasets/hook_types.json does not carry');\nconst visual = entry.visual || {};\n// The row may pin the form or the scene count; an empty cell takes the hook's default.\n// Without this the documented \"a human may set the form by editing the row\" was false:\n// the hook always overwrote it, so an architecture article could not be told to be a story.\nconst vars = $('set_workflow_vars').item.json;\nconst rowForm = String(vars.VISUAL_FORM || '').trim().toLowerCase();\nconst writerForm = String($json.form || '').trim().toLowerCase();\nconst hookForm = String(visual.form || '').trim().toLowerCase();\n// A row value that is only the hook default is the auto-write, not a human pin, so the\n// writer's answer wins. A row value that differs from the default is the pin.\nconst rowPinned = Boolean(rowForm) && rowForm !== hookForm;\nconst rowScenes = String(vars.SCENES == null ? '' : vars.SCENES).trim();\n// The writer's take is the post's claim. Its bound - twelve words, not the topic and not the\n// opening restated - is the review's to enforce, so this node only normalises the answer.\nconst take = String($json.take || '').replace(/\\s+/g, ' ').trim();\n\nreturn { json: { ...$json, review_text, result,\n  HOOK: hook,\n  TAKE: take,\n  VISUAL_FORM: rowPinned ? rowForm : (writerForm || hookForm),\n  SCENES: rowScenes !== '' ? rowScenes : String(visual.scenes == null ? 0 : visual.scenes) } };\n"
         },
         "id": "b45f5127-085e-46b8-9243-225837a738cb",
         "name": "parse_llm_output",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -15328,
-          -928
+          2016,
+          192
         ]
       },
       {
@@ -347,8 +359,8 @@
         "type": "n8n-nodes-base.executeWorkflow",
         "typeVersion": 1.2,
         "position": [
-          -16896,
-          -848
+          448,
+          0
         ]
       },
       {
@@ -360,21 +372,21 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -16672,
-          -848
+          672,
+          0
         ]
       },
       {
         "parameters": {
-          "jsCode": "// The post session is keyed on the article URL, not the sheet position: expiring rows\n// renumbers the sheet, and a row number reused by a later article continued that\n// article's session and its directives. The URL keeps a retry on the same article in\n// one session and draws fresh directives for a new one.\nconst vars = $('main_trigger').first().json;\nconst url = String(vars.URL || '').trim();\nif (!url) throw new Error('URL is required: the session id is derived from it');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the post session cannot be reached');\nlet h = 2166136261;\nfor (const ch of url) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'post-' + (h >>> 0).toString(36);\n// On a retry this node is fed by switch_check_rules_llm's retry output, so $json carries\n// the gate's explanation; on the first attempt it carries the hook registry.\nconst explanation = String(($json && $json.explanation) || '').trim();\nconst feedback = [\n  String(vars.FEEDBACK || '').trim(),\n  explanation ? 'Internal review rejected the previous draft with: ' + explanation : '',\n].filter(Boolean).join('\\n');\n// The row's HOOK is a decision already taken - a human edit, a row queued before the\n// writer classified, or a retry whose session chose - so it is resolved to its opening\n// shape and the writer writes to it. A blank row is the normal pre-draft state: the brief\n// carries the eligibility list and the writer classifies on the draft turn.\nconst byId = $('parse_hook_registry').first().json.byId || {};\nconst hookId = String(vars.HOOK || '').trim().toUpperCase();\nconst entry = byId[hookId] || null;\nconst brief = {\n  content: String(vars.CONTENT || ''),\n  url: String(vars.URL || 'https://www.alvsanand.com'),\n  post_type: String(vars.POST_TYPE || 'LinkedIn Post'),\n  min_words: Number(vars.MIN_WORDS) || 150,\n  max_words: Number(vars.MAX_WORDS) || 200,\n  extra_prompt: String(vars.EXTRA_PROMPT || ''),\n  feedback,\n  previous_post: String(vars.PREVIOUS_POST || '').trim(),\n  hook: hookId,\n  hook_opening: entry ? String(entry.opening || '') : '',\n};\n// The row may pin the form; an empty cell lets the writer choose from the vocabulary.\n// A cell that only repeats the chosen hook's default is the auto-write from the last\n// turn, not a human pin: it must not stop the writer re-choosing after a rejected one-card\n// poster (row 49, 2026-11-25). A value that differs from the default stays a pin.\nconst hookForm = String((entry && entry.visual && entry.visual.form) || '').trim().toLowerCase();\nconst rowForm = String(vars.VISUAL_FORM || '').trim().toLowerCase();\nif (!rowForm || rowForm === hookForm) {\n  const forms = $('parse_visual_forms').first().json.forms || [];\n  if (forms.length) {\n    brief.forms = forms;\n    brief.form_rules = String($('parse_visual_forms').first().json.form_rules || '');\n  }\n}\nif (!hookId) {\n  brief.hooks = Object.keys(byId).map((id) => ({\n    id,\n    when: String(byId[id].when || ''),\n    opening: String(byId[id].opening || ''),\n  }));\n}\nreturn [{ json: {\n  SESSION_ID: sessionId,\n  ATTEMPT: $runIndex + 1,\n  POST_URL: base + '/v1/chat/completions',\n  BRIEF: brief,\n  POST_BODY: JSON.stringify({ lane: 'post', task: 'draft', session_id: sessionId, attempt: $runIndex + 1, brief }),\n} }];\n"
+          "jsCode": "// The post session is keyed on the article URL, not the sheet position: expiring rows\n// renumbers the sheet, and a row number reused by a later article continued that\n// article's session and its directives. The URL keeps a retry on the same article in\n// one session and draws fresh directives for a new one.\nconst vars = $('main_trigger').first().json;\nconst url = String(vars.URL || '').trim();\nif (!url) throw new Error('URL is required: the session id is derived from it');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the post session cannot be reached');\nlet h = 2166136261;\nfor (const ch of url) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'post-' + (h >>> 0).toString(36);\n// On a retry this node is fed by switch_check_rules_llm's retry output, so $json carries\n// the gate's explanation; on the first attempt it carries the hook registry.\nconst explanation = String(($json && $json.explanation) || '').trim();\nconst feedback = [\n  String(vars.FEEDBACK || '').trim(),\n  explanation ? 'Internal review rejected the previous draft with: ' + explanation : '',\n].filter(Boolean).join('\\n');\n// The row's HOOK is a decision already taken - a human edit, a row queued before the\n// writer classified, or a retry whose session chose - so it is resolved to its opening\n// shape and the writer writes to it. A blank row is the normal pre-draft state: the brief\n// carries the eligibility list and the writer classifies on the draft turn.\nconst byId = $('parse_hook_registry').first().json.byId || {};\nconst hookId = String(vars.HOOK || '').trim().toUpperCase();\nconst entry = byId[hookId] || null;\nconst brief = {\n  content: String(vars.CONTENT || ''),\n  url: String(vars.URL || 'https://www.alvsanand.com'),\n  post_type: String(vars.POST_TYPE || 'LinkedIn Post'),\n  min_words: Number(vars.MIN_WORDS) || 150,\n  max_words: Number(vars.MAX_WORDS) || 200,\n  extra_prompt: String(vars.EXTRA_PROMPT || ''),\n  feedback,\n  previous_post: String(vars.PREVIOUS_POST || '').trim(),\n  hook: hookId,\n  hook_opening: entry ? String(entry.opening || '') : '',\n  // The row's reader profile rides on the drafting and the review briefs; the adapter reads\n  // a blank level as MEDIUM, so the graph forwards the cell rather than inventing a default.\n  audience: String(vars.AUDIENCE || '').trim(),\n  role: String(vars.READER_ROLE || '').trim(),\n};\n// The row may pin the form; an empty cell lets the writer choose from the vocabulary.\n// A cell that only repeats the chosen hook's default is the auto-write from the last\n// turn, not a human pin: it must not stop the writer re-choosing after a rejected one-card\n// poster (row 49, 2026-11-25). A value that differs from the default stays a pin.\nconst hookForm = String((entry && entry.visual && entry.visual.form) || '').trim().toLowerCase();\nconst rowForm = String(vars.VISUAL_FORM || '').trim().toLowerCase();\nif (!rowForm || rowForm === hookForm) {\n  const forms = $('parse_visual_forms').first().json.forms || [];\n  if (forms.length) {\n    brief.forms = forms;\n    brief.form_rules = String($('parse_visual_forms').first().json.form_rules || '');\n  }\n}\nif (!hookId) {\n  brief.hooks = Object.keys(byId).map((id) => ({\n    id,\n    when: String(byId[id].when || ''),\n    opening: String(byId[id].opening || ''),\n  }));\n}\nreturn [{ json: {\n  SESSION_ID: sessionId,\n  ATTEMPT: $runIndex + 1,\n  POST_URL: base + '/v1/chat/completions',\n  BRIEF: brief,\n  POST_BODY: JSON.stringify({ lane: 'post', task: 'draft', session_id: sessionId, attempt: $runIndex + 1, brief }),\n} }];\n"
         },
         "id": "c1355bb7-d688-4659-b8a6-d0f92dc2aa41",
         "name": "build_post_request",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -16000,
-          -848
+          1344,
+          192
         ],
         "notes": "The entry as values; the prompt, the variety draw and the rules live in the pi-writer adapter."
       },
@@ -401,22 +413,22 @@
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "position": [
-          -15776,
-          -928
+          1568,
+          192
         ],
         "notes": "A refused turn is data: neverError keeps its message for read_post_answer to name."
       },
       {
         "parameters": {
-          "jsCode": "// The adapter answers {statusCode, body}; a refused turn is named here rather than parsed\n// as an empty draft, and the text is rebuilt in the shape the two Code nodes below read.\n// `hook` is the classification the adapter recorded on the turn, when it classified.\nconst res = $input.first().json;\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : {};\nif (status >= 400) {\n  const message = String((body.error && body.error.message) || body.error || body.message || '').trim();\n  throw new Error('the post session refused the turn: HTTP ' + status + (message ? ': ' + message : ''));\n}\nconst text = body && body.post && typeof body.post.text === 'string' ? body.post.text : '';\nif (!text.trim()) throw new Error('the post session returned no post text');\nconst hook = String((body.post && body.post.hook) || '').trim().toUpperCase();\nconst form = String((body.post && body.post.form) || '').trim().toLowerCase();\nreturn [{ json: { ...res, text, hook, form } }];\n"
+          "jsCode": "// The adapter answers {statusCode, body}; a refused turn is named here rather than parsed\n// as an empty draft, and the text is rebuilt in the shape the two Code nodes below read.\n// `hook` is the classification the adapter recorded on the turn, when it classified.\nconst res = $input.first().json;\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : {};\nif (status >= 400) {\n  const message = String((body.error && body.error.message) || body.error || body.message || '').trim();\n  throw new Error('the post session refused the turn: HTTP ' + status + (message ? ': ' + message : ''));\n}\nconst text = body && body.post && typeof body.post.text === 'string' ? body.post.text : '';\nif (!text.trim()) throw new Error('the post session returned no post text');\nconst hook = String((body.post && body.post.hook) || '').trim().toUpperCase();\nconst form = String((body.post && body.post.form) || '').trim().toLowerCase();\n// The take is the claim the clip's title prints. A current adapter returns it on `post.take`;\n// an older one has no such field and leaves the tag in the raw answer, so it is read there\n// only then. A missing take is an empty value, never a refused post.\nconst hasTake = Boolean(body.post) && Object.prototype.hasOwnProperty.call(body.post, 'take');\nconst rawAnswer = (body.choices && body.choices[0] && body.choices[0].message\n  ? String(body.choices[0].message.content || '')\n  : '') || text;\nconst tag = (/<take>([\\s\\S]*?)<\\/take>/i.exec(rawAnswer) || [])[1] || '';\nconst take = (hasTake ? String(body.post.take || '') : tag).replace(/\\s+/g, ' ').trim();\nreturn [{ json: { ...res, text, hook, form, take } }];\n"
         },
         "id": "5b2bae6b-7a2d-4491-936d-9f4f35411150",
         "name": "read_post_answer",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -15552,
-          -928
+          1792,
+          192
         ],
         "notes": "HTTP answer -> {text}, the item shape parse_llm_output reads."
       },
@@ -429,8 +441,8 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -14880,
-          -1008
+          2464,
+          192
         ],
         "notes": "The draft of record plus the session id; the gate prompt stays in the adapter."
       },
@@ -457,8 +469,8 @@
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "position": [
-          -14656,
-          -1008
+          2688,
+          192
         ],
         "notes": "The gate turn: a refused review is data for read_check_answer to name."
       },
@@ -471,8 +483,8 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -14432,
-          -1008
+          2912,
+          192
         ],
         "notes": "HTTP answer -> {text}; the verdict tags are rebuilt by the adapter."
       },
@@ -522,8 +534,8 @@
         "type": "n8n-nodes-base.executeWorkflow",
         "typeVersion": 1.2,
         "position": [
-          -16448,
-          -848
+          896,
+          0
         ]
       },
       {
@@ -535,8 +547,8 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -16224,
-          -848
+          1120,
+          0
         ]
       }
     ],
@@ -1015,8 +1027,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        -13984,
-        -1024
+        0,
+        384
       ]
     },
     {
@@ -1038,8 +1050,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -13760,
-        -832
+        224,
+        576
       ]
     },
     {
@@ -1086,8 +1098,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -17120,
-        -848
+        224,
+        0
       ]
     },
     {
@@ -1123,6 +1135,12 @@
               "name": "SCENES",
               "value": "={{ $('parse_llm_output').item.json.SCENES }}",
               "type": "string"
+            },
+            {
+              "id": "3f17d2c4-0001-4a10-9a11-000000000004",
+              "name": "TAKE",
+              "value": "={{ $('parse_llm_output').item.json.TAKE }}",
+              "type": "string"
             }
           ]
         },
@@ -1133,8 +1151,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -13760,
-        -1024
+        2464,
+        384
       ]
     },
     {
@@ -1179,6 +1197,12 @@
             },
             {
               "name": "SCENES"
+            },
+            {
+              "name": "AUDIENCE"
+            },
+            {
+              "name": "READER_ROLE"
             }
           ]
         }
@@ -1188,8 +1212,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        -17344,
-        -848
+        0,
+        192
       ]
     },
     {
@@ -1201,8 +1225,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -14208,
-        -1008
+        3136,
+        192
       ]
     },
     {
@@ -1236,21 +1260,21 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -15104,
-        -928
+        2240,
+        192
       ]
     },
     {
       "parameters": {
-        "jsCode": "// n8n Code node — mode: \"Run Once for Each Item\"\n\nconst url = $('set_workflow_vars').item.json.URL;\nconst text = $json.text;\n\n// Pull the <output>...</output> block; fall back to the whole text if absent\nconst match = /<output>([\\s\\S]*?)<\\/output>/.exec(text);\nlet result = match ? match[1].trim() : text;\n\n// The gate demands the exact placeholder, so it gets the line before any URL is rendered;\n// substituting here first made every draft fail for the URL it had just been handed.\nconst review_text = result.replace(/^Source here:.*$/gm, 'Source here: SOME_URL');\nresult = review_text\n  .replace(/(Source here: )SOME_URL/g, (m, p1) => p1 + url)\n  .replace(/(.*): SOME_URL/g,   (m, p1) => p1 + ': ' + url);\n\n// The hook, classified once per post. The row's HOOK wins; otherwise this turn's answer\n// carries the writer's choice - as the adapter's recorded `hook`, or as the\n// <hook>ID</hook> tag beside the block - and it is validated here against the one\n// registry. The registry's visual defaults ride with it, so the media branches and the\n// still fallback read the row exactly as they did when the curator chose.\nconst byId = $('parse_hook_registry').first().json.byId || {};\nconst assigned = String($('set_workflow_vars').item.json.HOOK || '').trim().toUpperCase();\nconst tagged = (/<hook>\\s*([A-Za-z0-9_]+)\\s*<\\/hook>/i.exec(text) || [])[1] || '';\nconst hook = assigned || String($json.hook || tagged || '').trim().toUpperCase();\nif (!hook) throw new Error('no hook: the row carries none and the writer answered no <hook> tag');\nconst entry = byId[hook];\nif (!entry) throw new Error('the answer chose hook ' + hook + ', which datasets/hook_types.json does not carry');\nconst visual = entry.visual || {};\n// The row may pin the form or the scene count; an empty cell takes the hook's default.\n// Without this the documented \"a human may set the form by editing the row\" was false:\n// the hook always overwrote it, so an architecture article could not be told to be a story.\nconst vars = $('set_workflow_vars').item.json;\nconst rowForm = String(vars.VISUAL_FORM || '').trim().toLowerCase();\nconst writerForm = String($json.form || '').trim().toLowerCase();\nconst hookForm = String(visual.form || '').trim().toLowerCase();\n// A row value that is only the hook default is the auto-write, not a human pin, so the\n// writer's answer wins. A row value that differs from the default is the pin.\nconst rowPinned = Boolean(rowForm) && rowForm !== hookForm;\nconst rowScenes = String(vars.SCENES == null ? '' : vars.SCENES).trim();\n\nreturn { json: { ...$json, review_text, result,\n  HOOK: hook,\n  VISUAL_FORM: rowPinned ? rowForm : (writerForm || hookForm),\n  SCENES: rowScenes !== '' ? rowScenes : String(visual.scenes == null ? 0 : visual.scenes) } };\n"
+        "jsCode": "// n8n Code node — mode: \"Run Once for Each Item\"\n\nconst url = $('set_workflow_vars').item.json.URL;\nconst text = $json.text;\n\n// Pull the <output>...</output> block; fall back to the whole text if absent\nconst match = /<output>([\\s\\S]*?)<\\/output>/.exec(text);\nlet result = match ? match[1].trim() : text;\n\n// The gate demands the exact placeholder, so it gets the line before any URL is rendered;\n// substituting here first made every draft fail for the URL it had just been handed.\nconst review_text = result.replace(/^Source here:.*$/gm, 'Source here: SOME_URL');\nresult = review_text\n  .replace(/(Source here: )SOME_URL/g, (m, p1) => p1 + url)\n  .replace(/(.*): SOME_URL/g,   (m, p1) => p1 + ': ' + url);\n\n// The hook, classified once per post. The row's HOOK wins; otherwise this turn's answer\n// carries the writer's choice - as the adapter's recorded `hook`, or as the\n// <hook>ID</hook> tag beside the block - and it is validated here against the one\n// registry. The registry's visual defaults ride with it, so the media branches and the\n// still fallback read the row exactly as they did when the curator chose.\nconst byId = $('parse_hook_registry').first().json.byId || {};\nconst assigned = String($('set_workflow_vars').item.json.HOOK || '').trim().toUpperCase();\nconst tagged = (/<hook>\\s*([A-Za-z0-9_]+)\\s*<\\/hook>/i.exec(text) || [])[1] || '';\nconst hook = assigned || String($json.hook || tagged || '').trim().toUpperCase();\nif (!hook) throw new Error('no hook: the row carries none and the writer answered no <hook> tag');\nconst entry = byId[hook];\nif (!entry) throw new Error('the answer chose hook ' + hook + ', which datasets/hook_types.json does not carry');\nconst visual = entry.visual || {};\n// The row may pin the form or the scene count; an empty cell takes the hook's default.\n// Without this the documented \"a human may set the form by editing the row\" was false:\n// the hook always overwrote it, so an architecture article could not be told to be a story.\nconst vars = $('set_workflow_vars').item.json;\nconst rowForm = String(vars.VISUAL_FORM || '').trim().toLowerCase();\nconst writerForm = String($json.form || '').trim().toLowerCase();\nconst hookForm = String(visual.form || '').trim().toLowerCase();\n// A row value that is only the hook default is the auto-write, not a human pin, so the\n// writer's answer wins. A row value that differs from the default is the pin.\nconst rowPinned = Boolean(rowForm) && rowForm !== hookForm;\nconst rowScenes = String(vars.SCENES == null ? '' : vars.SCENES).trim();\n// The writer's take is the post's claim. Its bound - twelve words, not the topic and not the\n// opening restated - is the review's to enforce, so this node only normalises the answer.\nconst take = String($json.take || '').replace(/\\s+/g, ' ').trim();\n\nreturn { json: { ...$json, review_text, result,\n  HOOK: hook,\n  TAKE: take,\n  VISUAL_FORM: rowPinned ? rowForm : (writerForm || hookForm),\n  SCENES: rowScenes !== '' ? rowScenes : String(visual.scenes == null ? 0 : visual.scenes) } };\n"
       },
       "id": "b45f5127-085e-46b8-9243-225837a738cb",
       "name": "parse_llm_output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -15328,
-        -928
+        2016,
+        192
       ]
     },
     {
@@ -1299,8 +1323,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        -16896,
-        -848
+        448,
+        0
       ]
     },
     {
@@ -1312,21 +1336,21 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -16672,
-        -848
+        672,
+        0
       ]
     },
     {
       "parameters": {
-        "jsCode": "// The post session is keyed on the article URL, not the sheet position: expiring rows\n// renumbers the sheet, and a row number reused by a later article continued that\n// article's session and its directives. The URL keeps a retry on the same article in\n// one session and draws fresh directives for a new one.\nconst vars = $('main_trigger').first().json;\nconst url = String(vars.URL || '').trim();\nif (!url) throw new Error('URL is required: the session id is derived from it');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the post session cannot be reached');\nlet h = 2166136261;\nfor (const ch of url) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'post-' + (h >>> 0).toString(36);\n// On a retry this node is fed by switch_check_rules_llm's retry output, so $json carries\n// the gate's explanation; on the first attempt it carries the hook registry.\nconst explanation = String(($json && $json.explanation) || '').trim();\nconst feedback = [\n  String(vars.FEEDBACK || '').trim(),\n  explanation ? 'Internal review rejected the previous draft with: ' + explanation : '',\n].filter(Boolean).join('\\n');\n// The row's HOOK is a decision already taken - a human edit, a row queued before the\n// writer classified, or a retry whose session chose - so it is resolved to its opening\n// shape and the writer writes to it. A blank row is the normal pre-draft state: the brief\n// carries the eligibility list and the writer classifies on the draft turn.\nconst byId = $('parse_hook_registry').first().json.byId || {};\nconst hookId = String(vars.HOOK || '').trim().toUpperCase();\nconst entry = byId[hookId] || null;\nconst brief = {\n  content: String(vars.CONTENT || ''),\n  url: String(vars.URL || 'https://www.alvsanand.com'),\n  post_type: String(vars.POST_TYPE || 'LinkedIn Post'),\n  min_words: Number(vars.MIN_WORDS) || 150,\n  max_words: Number(vars.MAX_WORDS) || 200,\n  extra_prompt: String(vars.EXTRA_PROMPT || ''),\n  feedback,\n  previous_post: String(vars.PREVIOUS_POST || '').trim(),\n  hook: hookId,\n  hook_opening: entry ? String(entry.opening || '') : '',\n};\n// The row may pin the form; an empty cell lets the writer choose from the vocabulary.\n// A cell that only repeats the chosen hook's default is the auto-write from the last\n// turn, not a human pin: it must not stop the writer re-choosing after a rejected one-card\n// poster (row 49, 2026-11-25). A value that differs from the default stays a pin.\nconst hookForm = String((entry && entry.visual && entry.visual.form) || '').trim().toLowerCase();\nconst rowForm = String(vars.VISUAL_FORM || '').trim().toLowerCase();\nif (!rowForm || rowForm === hookForm) {\n  const forms = $('parse_visual_forms').first().json.forms || [];\n  if (forms.length) {\n    brief.forms = forms;\n    brief.form_rules = String($('parse_visual_forms').first().json.form_rules || '');\n  }\n}\nif (!hookId) {\n  brief.hooks = Object.keys(byId).map((id) => ({\n    id,\n    when: String(byId[id].when || ''),\n    opening: String(byId[id].opening || ''),\n  }));\n}\nreturn [{ json: {\n  SESSION_ID: sessionId,\n  ATTEMPT: $runIndex + 1,\n  POST_URL: base + '/v1/chat/completions',\n  BRIEF: brief,\n  POST_BODY: JSON.stringify({ lane: 'post', task: 'draft', session_id: sessionId, attempt: $runIndex + 1, brief }),\n} }];\n"
+        "jsCode": "// The post session is keyed on the article URL, not the sheet position: expiring rows\n// renumbers the sheet, and a row number reused by a later article continued that\n// article's session and its directives. The URL keeps a retry on the same article in\n// one session and draws fresh directives for a new one.\nconst vars = $('main_trigger').first().json;\nconst url = String(vars.URL || '').trim();\nif (!url) throw new Error('URL is required: the session id is derived from it');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the post session cannot be reached');\nlet h = 2166136261;\nfor (const ch of url) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'post-' + (h >>> 0).toString(36);\n// On a retry this node is fed by switch_check_rules_llm's retry output, so $json carries\n// the gate's explanation; on the first attempt it carries the hook registry.\nconst explanation = String(($json && $json.explanation) || '').trim();\nconst feedback = [\n  String(vars.FEEDBACK || '').trim(),\n  explanation ? 'Internal review rejected the previous draft with: ' + explanation : '',\n].filter(Boolean).join('\\n');\n// The row's HOOK is a decision already taken - a human edit, a row queued before the\n// writer classified, or a retry whose session chose - so it is resolved to its opening\n// shape and the writer writes to it. A blank row is the normal pre-draft state: the brief\n// carries the eligibility list and the writer classifies on the draft turn.\nconst byId = $('parse_hook_registry').first().json.byId || {};\nconst hookId = String(vars.HOOK || '').trim().toUpperCase();\nconst entry = byId[hookId] || null;\nconst brief = {\n  content: String(vars.CONTENT || ''),\n  url: String(vars.URL || 'https://www.alvsanand.com'),\n  post_type: String(vars.POST_TYPE || 'LinkedIn Post'),\n  min_words: Number(vars.MIN_WORDS) || 150,\n  max_words: Number(vars.MAX_WORDS) || 200,\n  extra_prompt: String(vars.EXTRA_PROMPT || ''),\n  feedback,\n  previous_post: String(vars.PREVIOUS_POST || '').trim(),\n  hook: hookId,\n  hook_opening: entry ? String(entry.opening || '') : '',\n  // The row's reader profile rides on the drafting and the review briefs; the adapter reads\n  // a blank level as MEDIUM, so the graph forwards the cell rather than inventing a default.\n  audience: String(vars.AUDIENCE || '').trim(),\n  role: String(vars.READER_ROLE || '').trim(),\n};\n// The row may pin the form; an empty cell lets the writer choose from the vocabulary.\n// A cell that only repeats the chosen hook's default is the auto-write from the last\n// turn, not a human pin: it must not stop the writer re-choosing after a rejected one-card\n// poster (row 49, 2026-11-25). A value that differs from the default stays a pin.\nconst hookForm = String((entry && entry.visual && entry.visual.form) || '').trim().toLowerCase();\nconst rowForm = String(vars.VISUAL_FORM || '').trim().toLowerCase();\nif (!rowForm || rowForm === hookForm) {\n  const forms = $('parse_visual_forms').first().json.forms || [];\n  if (forms.length) {\n    brief.forms = forms;\n    brief.form_rules = String($('parse_visual_forms').first().json.form_rules || '');\n  }\n}\nif (!hookId) {\n  brief.hooks = Object.keys(byId).map((id) => ({\n    id,\n    when: String(byId[id].when || ''),\n    opening: String(byId[id].opening || ''),\n  }));\n}\nreturn [{ json: {\n  SESSION_ID: sessionId,\n  ATTEMPT: $runIndex + 1,\n  POST_URL: base + '/v1/chat/completions',\n  BRIEF: brief,\n  POST_BODY: JSON.stringify({ lane: 'post', task: 'draft', session_id: sessionId, attempt: $runIndex + 1, brief }),\n} }];\n"
       },
       "id": "c1355bb7-d688-4659-b8a6-d0f92dc2aa41",
       "name": "build_post_request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -16000,
-        -848
+        1344,
+        192
       ],
       "notes": "The entry as values; the prompt, the variety draw and the rules live in the pi-writer adapter."
     },
@@ -1353,22 +1377,22 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -15776,
-        -928
+        1568,
+        192
       ],
       "notes": "A refused turn is data: neverError keeps its message for read_post_answer to name."
     },
     {
       "parameters": {
-        "jsCode": "// The adapter answers {statusCode, body}; a refused turn is named here rather than parsed\n// as an empty draft, and the text is rebuilt in the shape the two Code nodes below read.\n// `hook` is the classification the adapter recorded on the turn, when it classified.\nconst res = $input.first().json;\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : {};\nif (status >= 400) {\n  const message = String((body.error && body.error.message) || body.error || body.message || '').trim();\n  throw new Error('the post session refused the turn: HTTP ' + status + (message ? ': ' + message : ''));\n}\nconst text = body && body.post && typeof body.post.text === 'string' ? body.post.text : '';\nif (!text.trim()) throw new Error('the post session returned no post text');\nconst hook = String((body.post && body.post.hook) || '').trim().toUpperCase();\nconst form = String((body.post && body.post.form) || '').trim().toLowerCase();\nreturn [{ json: { ...res, text, hook, form } }];\n"
+        "jsCode": "// The adapter answers {statusCode, body}; a refused turn is named here rather than parsed\n// as an empty draft, and the text is rebuilt in the shape the two Code nodes below read.\n// `hook` is the classification the adapter recorded on the turn, when it classified.\nconst res = $input.first().json;\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : {};\nif (status >= 400) {\n  const message = String((body.error && body.error.message) || body.error || body.message || '').trim();\n  throw new Error('the post session refused the turn: HTTP ' + status + (message ? ': ' + message : ''));\n}\nconst text = body && body.post && typeof body.post.text === 'string' ? body.post.text : '';\nif (!text.trim()) throw new Error('the post session returned no post text');\nconst hook = String((body.post && body.post.hook) || '').trim().toUpperCase();\nconst form = String((body.post && body.post.form) || '').trim().toLowerCase();\n// The take is the claim the clip's title prints. A current adapter returns it on `post.take`;\n// an older one has no such field and leaves the tag in the raw answer, so it is read there\n// only then. A missing take is an empty value, never a refused post.\nconst hasTake = Boolean(body.post) && Object.prototype.hasOwnProperty.call(body.post, 'take');\nconst rawAnswer = (body.choices && body.choices[0] && body.choices[0].message\n  ? String(body.choices[0].message.content || '')\n  : '') || text;\nconst tag = (/<take>([\\s\\S]*?)<\\/take>/i.exec(rawAnswer) || [])[1] || '';\nconst take = (hasTake ? String(body.post.take || '') : tag).replace(/\\s+/g, ' ').trim();\nreturn [{ json: { ...res, text, hook, form, take } }];\n"
       },
       "id": "5b2bae6b-7a2d-4491-936d-9f4f35411150",
       "name": "read_post_answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -15552,
-        -928
+        1792,
+        192
       ],
       "notes": "HTTP answer -> {text}, the item shape parse_llm_output reads."
     },
@@ -1381,8 +1405,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -14880,
-        -1008
+        2464,
+        192
       ],
       "notes": "The draft of record plus the session id; the gate prompt stays in the adapter."
     },
@@ -1409,8 +1433,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -14656,
-        -1008
+        2688,
+        192
       ],
       "notes": "The gate turn: a refused review is data for read_check_answer to name."
     },
@@ -1423,8 +1447,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -14432,
-        -1008
+        2912,
+        192
       ],
       "notes": "HTTP answer -> {text}; the verdict tags are rebuilt by the adapter."
     },
@@ -1474,8 +1498,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        -16448,
-        -848
+        896,
+        0
       ]
     },
     {
@@ -1487,8 +1511,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -16224,
-        -848
+        1120,
+        0
       ]
     }
   ],

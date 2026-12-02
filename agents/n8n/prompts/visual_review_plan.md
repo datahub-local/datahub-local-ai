@@ -12,12 +12,12 @@ The clip makes one argument. It is not a summary of the article, and it does not
 
 A `poster` is one page, not one number: it may carry the post's headline, up to three figures, up to four short points and the Source in one card. A poster that carries the whole argument is valid; a poster that carries only the headline figure, or drops the mechanism or the residual risk, is a finding. A poster's motion is ambient - a line, a shape or a light moving on the page - not a sequence of scenes. For a video or story form, a one-scene plan for a post with a sequence, a mechanism, a before and after, a failure mode, or more than one number is a finding: the clip has to show the argument's beats. Name the dropped beat and the form the post needs. A plan with one scene per figure or quote recites the article's evidence, not its argument: the figures belong in the scene whose claim they prove. Name the merge.
 
-### 2. The arc
+### 2. The take, the title and the close
 
-- The intro names the subject, states the post's take and asks the question the clip answers. A title that only names the subject, or asks a question without the take, is not an intro.
+- The plan states `take`: one line, at most twelve words, the post's claim. Judge it against the post's opening and content; the plan's question is the question that take answers. A take that names the topic, restates the opening, asks a question or could head any post on the subject is a finding. Name the claim the post argues.
+- The intro names the subject and states that take. The title line is the subject plus the take. A title that only names the subject, asks a question in place of the take, or lifts a sentence from the content is a finding.
+- The close states the outcome the take leads to and prints the Source. A close that restates the title, lifts an unrelated body sentence or would fit any clip is a finding. When the content states no outcome, the Source stands alone.
 - The middle explains the mechanism or the trade-off in an order a viewer can follow: cause before effect, the state before the change, the failure after the design.
-- The conclusion answers the intro's question with the content's own outcome. It is not a summary and not a generic closer. A close that states the topic without answering the question is a finding.
-- The Source closes. When there is a conclusion, the conclusion and the Source share the closing frame.
 
 A missing, repeated or misplaced beat is a finding. A video of more than five content scenes has not found its argument: name the two beats that merge.
 
@@ -39,7 +39,7 @@ The form follows the post's argument, not the article's topic. A sequence, a mec
 
 ### 6. Copy
 
-Each scene's line is the point, not a label soup. The budget is a ceiling: one claim line, up to three labels and one figure. When a scene is over, a label is cut before the line that states the point; one explanatory line of eight words or fewer is allowed when the shapes alone do not make the idea. A line the person required is never excess.
+Every content scene carries its meaning line: what the scene shows and what follows from it. A scene with labels only is a finding. So is a line that is a label ("Kafka", "3x") or a fragment. Content scenes are one line of six words at most, up to three labels and one figure; the title and close may run to twelve words and carry no labels. When a scene is over, a label is cut before the meaning line. A line the person required is never excess.
 
 ### 7. Fidelity
 

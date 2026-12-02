@@ -74,10 +74,12 @@ import {
   parsePostHook,
   renderHookList,
   parsePostForm,
+  parsePostTake,
   renderFormList,
   ARTICLE_NAME,
   LEDGER_NAME,
   POST_DIRECTIVES_NAME,
+  POST_TAKE_NAME,
 } from "./session-lib.mjs";
 
 const port = Number(process.env.SYMPOZIUM_SESSION_PORT || "8080");
@@ -482,6 +484,7 @@ async function loadAspects() {
     .map((aspect) => ({
       id: String((aspect && aspect.id) || "").trim(),
       prompt: String((aspect && aspect.prompt) || "").trim(),
+      recall: String((aspect && aspect.recall) || "").trim(),
       focus: String((aspect && aspect.focus) || "").trim(),
     }))
     .filter((aspect) => aspect.id && aspect.prompt);
@@ -489,7 +492,7 @@ async function loadAspects() {
   return aspects;
 }
 
-async function aspectPrompt(aspect, { brief, article }) {
+async function aspectPrompt(aspect, { brief, article, recall = "" }) {
   const [template, audiences, structures] = await Promise.all([
     readPrompt(aspect.prompt),
     readAudiences(),
@@ -500,9 +503,25 @@ async function aspectPrompt(aspect, { brief, article }) {
     DRAFT: article.text,
     TOPIC: brief.topic ?? "",
     DESCRIPTION: brief.description ?? "",
+    FEEDBACK: brief.feedback ?? "",
     AUDIENCE: brief.audience ?? "NONE",
+    ROLE: brief.role || "no role named",
     AUDIENCES: audiences,
     STRUCTURES: structures,
+    RECALL: recall,
+  });
+}
+
+// The reader aspect's first turn: the draft and the profile only. The topic, the description,
+// the source link and the feedback belong to the comparison turn, not this one.
+async function aspectRecallPrompt({ prompt, article, level, role }) {
+  const [template, audiences] = await Promise.all([readPrompt(prompt), readAudiences()]);
+  return fillTemplate(template, {
+    TITLE: article.title,
+    DRAFT: article.text,
+    AUDIENCE: level || "NONE",
+    ROLE: role || "no role named",
+    AUDIENCES: audiences,
   });
 }
 
@@ -563,6 +582,7 @@ async function postPrompts(brief) {
 
 async function postDraftPrompt({ brief, directives, assignedHook = "" }) {
   const { system, post, rules } = await postPrompts(brief);
+  const audiences = await readAudiences();
   // The list is only an offer: a row that already carries a hook (or a session whose
   // directives already chose one) is told the shape through the directives instead.
   const text = fillTemplate(post, {
@@ -575,12 +595,16 @@ async function postDraftPrompt({ brief, directives, assignedHook = "" }) {
     VARIETY_DIRECTIVES: directives,
     FEEDBACK: brief.feedback ?? "",
     PREVIOUS_POST: brief.previous_post ?? "",
+    AUDIENCE: brief.audience || "MEDIUM",
+    ROLE: brief.role || "no role named",
+    AUDIENCES: audiences,
   });
   return `${system}\n\n---\n\n${text}`;
 }
 
-async function postReviewPrompt({ brief, text, directives, codeChecks }) {
+async function postReviewPrompt({ brief, text, directives, codeChecks, take, takeWords, recall }) {
   const { review, rules } = await postPrompts(brief);
+  const audiences = await readAudiences();
   return fillTemplate(review, {
     RULES: rules,
     EXTRA_PROMPT: brief.extra_prompt ?? "",
@@ -592,6 +616,28 @@ async function postReviewPrompt({ brief, text, directives, codeChecks }) {
     // and the verdicts the server holds, and told not to recount or re-derive them.
     CODE_CHECKS: renderPostCodeChecks(codeChecks),
     TEXT: text,
+    TAKE: take,
+    TAKE_WORDS: String(takeWords || 0),
+    RECALL: recall,
+    AUDIENCE: brief.audience || "MEDIUM",
+    ROLE: brief.role || "no role named",
+    AUDIENCES: audiences,
+  });
+}
+
+// The reader's first turn: the post and the profile only. The URL, the article, the hook,
+// the directives and the feedback are deliberately absent; the caller's take and the gate's
+// rules reach the comparison turn, not this one.
+async function postRecallPrompt({ text, audience, role }) {
+  const [template, audiences] = await Promise.all([
+    readPrompt("linkedin_post_reader_recall.md"),
+    readAudiences(),
+  ]);
+  return fillTemplate(template, {
+    TEXT: text,
+    AUDIENCE: audience || "MEDIUM",
+    ROLE: role || "no role named",
+    AUDIENCES: audiences,
   });
 }
 
@@ -631,6 +677,7 @@ function postDraftAnswer(response) {
   const text = (block ? block[1] : raw)
     .replace(/<hook>[\s\S]*?<\/hook>/gi, "")
     .replace(/<form>[\s\S]*?<\/form>/gi, "")
+    .replace(/<take>[\s\S]*?<\/take>/gi, "")
     .trim();
   if (!text) throw new Error("the post turn returned no text");
   return `<output>${text}</output>`;
@@ -1251,12 +1298,18 @@ http
               // falling back to the hook's default when the argument is a different shape.
               const form = parsePostForm(response, { forms: direct.forms });
               if (form.error) throw new Error(form.error);
+              // The take is the claim the studio builds the title from; it is stored beside
+              // the directives so the gate reads it in a fresh session.
+              const take = parsePostTake(response);
+              const answer = postDraftAnswer(response);
+              await writeFile(join(dir, POST_TAKE_NAME), take.take ? `${take.take}\n` : "");
               return {
                 response,
                 post: {
-                  text: postDraftAnswer(response),
+                  text: answer,
                   hook: stored.hook_id || parsed.hook,
                   form: form.form,
+                  take: take.take,
                   directives: stored.directives,
                 },
               };
@@ -1275,13 +1328,26 @@ http
               lengthTarget: keys.lengthTarget,
               url: direct.url,
             });
+            // The reader's two turns run in one fresh session, on the reviewer seat: the
+            // recall sees the post only, and the review gets the recall, the take, the
+            // directives and the rules as data. The post's own session is not read.
+            const take = (await readFile(join(dir, POST_TAKE_NAME), "utf8").catch(() => "")).trim();
+            const readerSession = safeSessionId(`${sessionID.slice(0, 55)}-reader-${randomUUID().slice(0, 8)}`);
+            const recallPrompt = await postRecallPrompt({ text, audience: direct.audience, role: direct.role });
+            const recall = await runPi(recallPrompt, readerSession, undefined, cancellation.signal, dir, {
+              noTools: true,
+              model,
+            });
             const prompt = await postReviewPrompt({
               brief: direct,
               text,
               directives: chosen.directives,
               codeChecks,
+              take,
+              takeWords: take ? take.split(/\s+/).filter(Boolean).length : 0,
+              recall,
             });
-            const response = await runPi(prompt, sessionID, undefined, cancellation.signal, dir, {
+            const response = await runPi(prompt, readerSession, undefined, cancellation.signal, dir, {
               noTools: true,
               model,
             });
@@ -1296,7 +1362,12 @@ http
               : verdict.explanation;
             return {
               response,
-              post: { text: `<output>${pass}</output><explanation>${explanation}</explanation>` },
+              post: {
+                text: `<output>${pass}</output><explanation>${explanation}</explanation>`,
+                // What the reader understood before it saw the take, and the review's findings
+                // when it failed — the same text the retry receives as feedback.
+                reader: { recall, take, findings: pass ? "" : explanation },
+              },
             };
           }
 
@@ -1409,8 +1480,30 @@ http
               let text = "";
               let error = "";
               try {
-                const prompt = await aspectPrompt(aspect, { brief: brief || {}, article });
-                text = await runPi(prompt, sessionID, undefined, cancellation.signal, dir, { noTools: true, model });
+                // The reader takes a fresh session, on the reviewer seat: the recall sees the
+                // draft only, and the comparison gets the brief and the recall. Its two turns
+                // are the exception to the entry-session rule; the other aspects stay in it.
+                const readerSession = aspect.recall
+                  ? safeSessionId(`${sessionID.slice(0, 55)}-reader-${randomUUID().slice(0, 8)}`)
+                  : "";
+                let recall = "";
+                if (aspect.recall) {
+                  const recallPrompt = await aspectRecallPrompt({
+                    prompt: aspect.recall,
+                    article,
+                    level: brief?.audience ?? "NONE",
+                    role: brief?.role,
+                  });
+                  recall = await runPi(recallPrompt, readerSession, undefined, cancellation.signal, dir, {
+                    noTools: true,
+                    model,
+                  });
+                }
+                const prompt = await aspectPrompt(aspect, { brief: brief || {}, article, recall });
+                text = await runPi(prompt, readerSession || sessionID, undefined, cancellation.signal, dir, {
+                  noTools: true,
+                  model,
+                });
               } catch (err) {
                 // One reviewer that cannot answer records no findings and the rest run,
                 // because its findings are advice to the edit, not a gate.

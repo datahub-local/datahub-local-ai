@@ -807,6 +807,7 @@ test("a render with more scenes than the cap keeps the midpoints evenly", () => 
 
 const PLAN = {
   form: "diagram",
+  take: "The log earns its place when its lag is visible.",
   subject: "Kafka between the database and the lakehouse",
   question: "Where does an agent read the balance it acts on?",
   scenes: [
@@ -824,6 +825,18 @@ test("a plan is read from a clean JSON object", () => {
   assert.equal(plan.scenes.length, 2);
   assert.deepEqual(plan.close, PLAN.close);
   assert.equal(parsePlan(JSON.stringify({ ...PLAN, form: "Poster" })).plan.form, "poster", "the id is normalized");
+});
+
+test("a plan keeps its take when present and does not require one", () => {
+  const withTake = parsePlan(JSON.stringify({ ...PLAN, take: "  The log   earns its place\nwhen lag is visible. " }));
+  assert.equal(withTake.error, "");
+  assert.equal(withTake.plan.take, "The log earns its place when lag is visible.");
+
+  const noTake = { ...PLAN };
+  delete noTake.take;
+  const without = parsePlan(JSON.stringify(noTake));
+  assert.equal(without.error, "", "a brief that asks for no take still yields a plan");
+  assert.equal("take" in without.plan, false, "an absent take is not invented");
 });
 
 test("a plan is read through a code fence and the prose around it", () => {
@@ -944,6 +957,7 @@ test("plan options are read and each plan is validated", () => {
   assert.equal(error, "");
   assert.equal(plans.length, 2);
   assert.equal(plans[1].plan.subject, "another subject");
+  assert.equal(plans[0].plan.take, PLAN.take);
   // A plan for another form is not an option for the form the caller chose.
   const wrong = parsePlanOptions(JSON.stringify({ options: [{ id: "a", plan: { ...PLAN, form: "poster" } }] }), { form: "diagram" });
   assert.deepEqual(wrong.plans, []);

@@ -1,6 +1,6 @@
 # Audiences
 
-Every article is written for one reader, named by its row's `AUDIENCE`. The level fixes what the article may assume; it never changes the writing rules or the length budget. A blank cell reads as `NONE`.
+Every piece is written for one reader, named by its row's `AUDIENCE`. The level fixes what the writing may assume; it never changes the writing rules or the length budget. A blank cell reads as `NONE` in the article lane and as `MEDIUM` for a post.
 
 ## NONE
 
@@ -17,3 +17,12 @@ Your reader is a practitioner in the subject's area: they work in this space, no
 ## ADVANCED
 
 Your reader works with this daily: they know the vocabulary, the defaults and the usual failure modes. No orientation at all — no definition, no "what is X", no introduction to the category. Spend the article on the depth: the trade-offs, the internals, the numbers, and the parts that still surprise someone who uses it every day.
+
+## Roles
+
+A level says what the reader may be assumed to know. A role says the angle they read from; it is named on top of a level, never instead of it. Use it to decide which part of the draft the reader cares about, not to change what the level assumes. A role that is not listed is read the same way: the angle the name states.
+
+- data engineer: builds and runs pipelines; cares about the data, the schema and the failure modes.
+- platform SRE: runs the cluster; cares about the failure, the rollback and the operational cost.
+- analytics lead: owns the models and the dashboard; cares about the decision the number supports, not the query.
+- engineering manager: cares about the cost, the risk and the team's time; the mechanism only as far as it changes those.

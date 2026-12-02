@@ -8,18 +8,22 @@ Find the `Feedback from the person` block in the brief. List every requirement i
 
 ### 1. The plan
 
-The composer's plan names the form, the question, one beat per scene, the close and the arc. Judge the plan before the stills:
+The composer's plan names the form, the take, the question, one beat per scene, the close and the arc. Judge the plan before the stills:
 
-- Does the intro name the subject and the question the clip answers? A title that only names the subject is not an intro.
+- Does the intro name the subject and state the take? A title that only names the subject, or asks a question in place of the take, is not an intro.
 - Does each scene carry one idea, in an order a viewer can follow — cause before effect, the state before the change?
-- Does the conclusion answer the intro's question with the content's own outcome, and does the Source close?
+- Does the close state the outcome the take leads to, and does the Source close?
 - Is the form the one the post's argument needs? A sequence, a mechanism or a failure over time is a story; a structure is a diagram; a measured comparison is a chart or data; one claim is a poster; a change over time is a timeline. A plan whose form does not fit the argument is a finding even when the stills match it.
 
 A missing, repeated or misplaced beat is a finding. When no plan was supplied, judge the stills and say so.
 
 ### 2. The story
 
-For every scene, state the one idea a viewer should take away in `scene_takeaways`. If you cannot state it in one sentence, or the scene carries two ideas, that scene is a finding: name the missing or split idea and the fix.
+For every scene, state the one idea a viewer should take away in `scene_takeaways`. If you cannot state it in one sentence, or the scene carries two ideas, that scene is a finding: name the missing or split idea and the fix. A scene whose meaning you cannot state is severity 1.
+
+**The meaning line.** Every content scene carries one line at its title that states what the scene shows and what follows from it. A scene with no line is severity 1. So is a line that is only a label ("Kafka", "3x", "before / after") or a fragment, whatever the scene's geometry and copy count. A scene that shows a figure, a chart, a diagram, code or a structure states what it shows and the claim it supports; a number left alone, without the comparison the content states or the claim it supports, is a finding. Labels never substitute for the line, and an eyebrow, subtitle, legend, caption or closing line beside it is a second text element: a finding.
+
+**The title and the close.** The title carries the subject and the take the brief or plan states; a title that names the subject only, or lifts a sentence from the content, is a finding. The close states the outcome the take leads to, together with the Source when the brief carries one; a close that repeats the title, lifts an unrelated body sentence or would fit any clip is a finding. Name the outcome the close states, or report that the content states none and the Source stands alone.
 
 A scene must be understood without the post text. If it needs a word the post carries, put that word on screen or split the scene. The clip makes one argument; it does not summarize the article.
 
@@ -47,10 +51,10 @@ Text too small or too tight to read, a label compressed to fit a space it does n
 
 ### 7. Copy
 
-- More lettering than the brief allows: a second sentence, an eyebrow, a legend, a caption, more than three labels, or words nobody can read in the seconds this scene holds. Count what is legible in the still.
-- The budget is a ceiling, not a target. When a scene is over, a label is cut before the line that states the point. When the shapes alone do not make the idea, one explanatory line of eight words or fewer is allowed. A line the person required is never excess.
-- A brief that carries a `Source:` line has it printed on the closing scene exactly as given. For a story clip with a conclusion, the conclusion and the Source share the closing frame and neither fades the other out. A Source-only close is correct only when the clip has no conclusion.
-- The conclusion is the scene's claim, not a closing line; it is the one line the close exists for.
+- More lettering than the rules allow: a second sentence, an eyebrow, a legend, a caption, more than three labels, or words nobody can read in the seconds this scene holds. Count what is legible in the still.
+- A content scene carries one meaning line of six words at most, up to three labels and one figure; the title and close carry no labels and may run to twelve words. A scene over that budget has a label cut before the meaning line. A line the person required is never excess.
+- A brief that carries a `Source:` line has it printed on the closing scene exactly as given. For a story clip with an outcome, the close and the Source share the closing frame and neither fades the other out. A Source-only close is correct only when the clip has no outcome.
+- The close is the outcome the take leads to, not a closing line and not the title again.
 
 ### 8. Fit to the brief
 

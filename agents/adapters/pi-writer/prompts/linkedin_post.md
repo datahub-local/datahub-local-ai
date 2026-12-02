@@ -22,6 +22,17 @@ When the block is empty, a hook is already assigned in the Variety Directives: w
 When the block lists forms, choose exactly one whose shape fits this post's argument, using the mapping: a sequence, a mechanism or a failure over time is `story`; a structure is `diagram`; a measured comparison is `chart` or `data`; one claim is `poster`; a change over time is `timeline`. The hook's default is only a fallback, never the reason to choose. Answer `<form>ID</form>` on the line after the `</output>` block, beside `<hook>`.
 When the block is empty, answer no `<form>` tag.
 
+## Take
+
+State the post's claim in one line and answer `<take>...</take>` on the line after the `</output>` block, beside `<hook>` and `<form>`. The take is what the post argues, in the post's own terms: at most twelve words, not the topic, not a question, not the opening restated. It is the line the visual's title scene will carry, so it must be the post's point, not a label.
+When the post has no single claim to state, answer no `<take>` tag.
+
+## Reader
+
+The row's audience level is {{ AUDIENCE }}; the angle is {{ ROLE }}. Write every sentence at that level: a term the level does not assume is explained where it first appears, and one it assumes is not explained. The role says which part of the argument the reader cares about, not what the reader already knows.
+
+{{ AUDIENCES }}
+
 ## Variety Directives For This Post
 
 MANDATORY, and they override any pattern in the examples below:

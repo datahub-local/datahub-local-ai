@@ -11,18 +11,33 @@ read. Scenes play in the order the storyboard names.
 - A scene has no fixed length; give each the time its idea needs to read, and keep the
   composition's total to the declared duration.
 
+## The meaning line
+
+Every content scene carries one meaning line at the scene's title: what the scene shows and
+what follows from it. The line is a readable sentence, not a label, a technical designation
+or a fragment.
+
+- A scene that shows a figure, a chart, a diagram, code or a structure states what it shows
+  and the claim it supports. A number sits with the comparison the content states, or with
+  the claim it supports when the content states none, never alone.
+- Labels name elements under the line. They are optional and never substitute for it.
+- The line is the scene's one claim line, not a second text element. Do not add an eyebrow,
+  subtitle, legend, caption or closing line beside it.
+
 ## The story
 
 The clip makes one argument, not a summary of the article.
 
-- The intro names the subject and the question the clip answers. A title card that only
-  names the subject is not an intro.
+- The intro names the subject and states the take. Its line is the subject plus the take,
+  not the close again, a sentence selected from the content or a topic label. A title card
+  that only names the subject, or asks a question in place of the take, is not an intro.
 - Each scene carries one idea. If you cannot state the scene's takeaway in one sentence, or
   it carries two ideas, split it or cut it.
 - The middle explains the mechanism or the trade-off in an order a viewer can follow: cause
   before effect, the state before the change, the failure after the design.
-- The conclusion answers the intro's question with the content's own outcome. It is not a
-  summary and not a generic closer.
+- The close states the outcome the take leads to and prints the Source the brief carries,
+  never a summary, a generic closer, a topic label, a restatement of the title or a sentence
+  from the content.
 - A scene must be understood without the post text. If it needs a word the post carries,
   put that word on screen or split the scene.
 
@@ -70,18 +85,20 @@ finishes a sentence, so the words must land in the time it has.
 
 The person's feedback is a requirement, not advice. A line it asks for stays even where
 the budget below says otherwise; so does a line added because the feedback says a scene
-does not make its point. Make room by cutting another label, never by dropping either
-line. An internal review finding that conflicts with the feedback is resolved without
-losing what the feedback asked for.
+does not make its point. Make room by cutting another label, never by dropping a line the
+feedback asked for or the meaning line. An internal review finding that conflicts with the
+feedback is resolved without losing what the feedback asked for.
 
-- Everything visible counts against one budget: one line of six words at most, up to
-  three labels of one or two words naming what is shown, and one figure when the idea is
-  a number. No eyebrow, subtitle, legend, caption or closing line adds to it. At the ten
-  seconds a LinkedIn scene holds, that is what fits; a shorter scene carries less, and a
-  scene that needs more is two scenes or copy that gets cut — a smaller font never fits it.
-- The budget is a ceiling, not a target. When a scene is over, cut a label before the line
-  that states the point. When the shapes alone do not make the idea, one explanatory line
-  of eight words or fewer is allowed; prefer cutting a label to cutting that line.
+- A content scene carries one line of six words at most — the meaning line, set as the
+  scene's title — up to three labels of one or two words naming what is shown, and one
+  figure when the idea is a number. The title and closing scenes may run to twelve words,
+  because they carry no labels. No eyebrow, subtitle, legend, caption or closing line adds
+  to the budget.
+  At the ten seconds a LinkedIn scene holds, that is what fits; a shorter scene carries
+  less, and a scene that needs more is two scenes or copy that gets cut — a smaller font
+  never fits it.
+- When a scene is over, cut a label before the meaning line. A scene that still needs more
+  is two scenes.
 - A poster is one page, not a scene: it may carry the headline, up to three figures, up to
   four short points and the Source on one card. It is still one argument, not a summary;
   every line must earn its place. Animate the page with a few moving lines, shapes or
@@ -91,12 +108,11 @@ losing what the feedback asked for.
 - Type is the message. Size the line to be read at phone width in the first second, and
   give the rest of the frame to the subject and its motion.
 - A label names a thing that moves or a part that matters; it is never a caption and
-  never a second sentence.
+  never a second sentence. A label never stands in for the meaning line.
 - When the brief ends with a `Source:` line, the closing scene prints that line exactly as
   it is given: no rewording and no placeholder. A story clip whose content states an
   outcome carries that outcome and the Source on the closing frame together, separated,
-  and neither fades the other out. The Source is alone only when the clip has no
-  conclusion to close on. The conclusion is the scene's claim, not a closing line; it is
-  the one line the close exists for.
+  and neither fades the other out. When the clip has no outcome, the Source stands alone.
+  The close is the outcome the take leads to, not a closing line and not the title again.
 - These govern what plays: a video, a GIF and a deck's rendered video. A slide the reader
   clicks through may carry its supporting points, and an SVG on a page may carry a label.

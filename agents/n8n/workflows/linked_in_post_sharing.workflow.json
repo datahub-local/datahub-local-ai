@@ -73,7 +73,7 @@
         "type": "n8n-nodes-base.set",
         "typeVersion": 3.4,
         "position": [
-          3584,
+          4256,
           576
         ],
         "parameters": {
@@ -97,7 +97,7 @@
         "typeVersion": 1.2,
         "position": [
           896,
-          384
+          768
         ],
         "parameters": {
           "workflowId": {
@@ -141,7 +141,7 @@
         "typeVersion": 3.2,
         "position": [
           1344,
-          192
+          576
         ],
         "parameters": {
           "rules": {
@@ -184,7 +184,7 @@
         "typeVersion": 1.2,
         "position": [
           1120,
-          192
+          576
         ],
         "parameters": {
           "workflowId": {
@@ -207,7 +207,9 @@
               "PREVIOUS_POST": "={{ $('execute_post_creator').isExecuted ? ($('execute_post_creator').last().json.text || '') : '' }}",
               "ROW_NUMBER": "={{ $('select_article_to_post').item.json.row_number }}",
               "VISUAL_FORM": "={{ $('select_article_to_post').item.json.VISUAL_FORM || '' }}",
-              "SCENES": "={{ String($('select_article_to_post').item.json.SCENES || '') }}"
+              "SCENES": "={{ String($('select_article_to_post').item.json.SCENES || '') }}",
+              "AUDIENCE": "={{ $('select_article_to_post').item.json.AUDIENCE || '' }}",
+              "READER_ROLE": "={{ $('select_article_to_post').item.json.READER_ROLE || '' }}"
             },
             "matchingColumns": [],
             "schema": [
@@ -330,6 +332,26 @@
                 "canBeUsedToMatch": true,
                 "type": "string",
                 "removed": false
+              },
+              {
+                "id": "AUDIENCE",
+                "displayName": "AUDIENCE",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "READER_ROLE",
+                "displayName": "READER_ROLE",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
               }
             ],
             "attemptToConvertTypes": false,
@@ -349,7 +371,7 @@
         "maxTries": 3,
         "position": [
           224,
-          384
+          576
         ],
         "parameters": {
           "documentId": {
@@ -387,7 +409,7 @@
         "typeVersion": 2,
         "position": [
           448,
-          384
+          576
         ],
         "parameters": {
           "jsCode": "// Pick the one article this run publishes, out of the curator's backlog.\n//\n// Topic rotation, added when content_queue became a durable backlog: the curator used to\n// hand over a fresh five-item slate whose diversity caps were fought over inside a single\n// run, and the four it did not publish were expired. Now it just tops the backlog up, and\n// variety is decided here instead - where it can be guaranteed across a week rather than\n// inside one slate. Skipping the topics of the last AVOID_LAST published posts is enough:\n// it is deterministic, needs no state of its own, and costs nothing.\n//\n// Deliberately NOT random. Random selection would throw away the ranking the curator paid\n// an LLM to produce, and it only pays for itself as exploration - which needs a reward\n// signal. Nothing reads LinkedIn engagement back into this sheet yet, so there is nothing\n// to explore against. Revisit if that changes.\n// AVOID_LAST must leave at least one category eligible, or rotation becomes a strict\n// round-robin that overrides the ranking entirely. It was 2 while the curator ran five\n// categories; the curator now runs two (Data/AI), so 1 leaves exactly one eligible\n// category and PRIORITY still chooses within it. At 1 the same topic can never go out\n// twice in a row - which is the whole point.\nconst AVOID_LAST = 1;\n\nconst priorityOrder = {\n  VERY_HIGH: 0,\n  HIGH: 1,\n  MEDIUM: 2,\n  LOW: 3\n};\nconst topicOf = (r) => String(r.TOPIC || '').trim();\nconst byPriorityThenRow = (a, b) => {\n  const aPriority = priorityOrder[a.PRIORITY] ?? 4;\n  const bPriority = priorityOrder[b.PRIORITY] ?? 4;\n  if (aPriority !== bPriority) {\n    return aPriority - bPriority; // sort by priority\n  }\n  return a.row_number - b.row_number; // sort by row_number ascending\n};\n\nconst rows = $input.all().map((item) => item.json).filter((item) => item && item.URL);\n\n// Most recently published first. RELEASE_DATE is written by update_status_published_a;\n// rows that predate it fall back to UPDATE_DATE so the rotation still sees them.\nconst recentTopics = rows\n  .filter((r) => /^PUBLISHED$/.test(String(r.STATUS || '').trim()))\n  .map((r) => ({ topic: topicOf(r), at: Date.parse(r.RELEASE_DATE || '') || Date.parse(r.UPDATE_DATE || '') || 0 }))\n  .filter((r) => r.topic && r.at)\n  .sort((a, b) => b.at - a.at)\n  .slice(0, AVOID_LAST)\n  .map((r) => r.topic);\n\nconst queue = rows.filter((item) => /^(QUEUE)$/.test(item.STATUS)).toSorted(byPriorityThenRow);\nconst rotated = queue.filter((r) => !recentTopics.includes(topicOf(r)));\n\n// Rotation must never be the reason nothing gets published: if every queued row is on a\n// topic we just covered, publish the best one anyway rather than skipping the slot.\nconst pool = rotated.length ? rotated : queue;\nconsole.log(\n  'select_article_to_post: ' + queue.length + ' queued, avoiding [' + recentTopics.join(', ') + '], ' +\n    rotated.length + ' on a fresh topic' + (rotated.length ? '' : ' - rotation relaxed to fill the slot')\n);\n\nreturn pool.slice(0, 1);\n"
@@ -400,7 +422,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          3808,
+          4480,
           576
         ],
         "parameters": {
@@ -577,7 +599,7 @@
         "typeVersion": 2.3,
         "position": [
           2240,
-          0
+          192
         ],
         "parameters": {
           "operation": "sendAndWait",
@@ -614,7 +636,7 @@
         "maxTries": 3,
         "position": [
           2016,
-          0
+          192
         ],
         "parameters": {
           "operation": "update",
@@ -853,7 +875,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          3360,
+          4032,
           576
         ],
         "parameters": {
@@ -1095,7 +1117,7 @@
         "maxTries": 3,
         "position": [
           672,
-          384
+          768
         ],
         "parameters": {
           "operation": "update",
@@ -1387,8 +1409,8 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          2016,
-          768
+          2688,
+          576
         ],
         "parameters": {
           "operation": "update",
@@ -1627,7 +1649,7 @@
         "type": "n8n-nodes-base.linkedIn",
         "typeVersion": 1,
         "position": [
-          3136,
+          3808,
           0
         ],
         "parameters": {
@@ -1653,7 +1675,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          4480,
+          5152,
           384
         ],
         "parameters": {
@@ -1684,7 +1706,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          4704,
+          5376,
           384
         ],
         "parameters": {
@@ -1925,8 +1947,8 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          1792,
-          576
+          2464,
+          384
         ],
         "parameters": {
           "rules": {
@@ -1968,7 +1990,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          2464,
+          3136,
           384
         ],
         "parameters": {
@@ -1980,7 +2002,7 @@
             "mode": "list",
             "cachedResultName": "workflows"
           },
-          "message": "=Waiting for final approval of the image for a LinkedIn Post...\n\n## IMAGE PROMPT USED ##\n{{ $('execute_image_creator').item.json.prompt || \"NONE\" }}",
+          "message": "=Waiting for final approval of the image for a LinkedIn Post...\n\n## IMAGE PROMPT USED ##\n{{ $('execute_image_creator').item.json.prompt || \"NONE\" }}\n{{ (function () { const r = $('execute_image_creator').item.json || {}; let rowTake = ''; try { rowTake = String($('build_take_column').first().json.TAKE || '').trim(); } catch (e) {} const profile = String(r.READER_PROFILE || '').trim(); const take = String(r.TAKE || rowTake || '').trim(); const recall = String(r.READER_RECALL || '').trim(); const compare = String(r.READER_COMPARE || '').trim(); const lines = []; if (profile) lines.push('Reader profile: ' + profile); if (take) lines.push('The writer meant: ' + take); if (recall) lines.push('The reader understood: ' + recall); if (compare) lines.push('The comparison: ' + compare); return lines.length ? '\\n\\n' + lines.join('\\n') : ''; })() }}",
           "approvalOptions": {
             "values": {
               "approvalType": "double"
@@ -2003,7 +2025,7 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          2688,
+          3360,
           384
         ],
         "parameters": {
@@ -2067,7 +2089,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          2912,
+          3584,
           768
         ],
         "parameters": {
@@ -2157,7 +2179,7 @@
         "type": "n8n-nodes-base.executeWorkflow",
         "typeVersion": 1.3,
         "position": [
-          1568,
+          2240,
           576
         ],
         "parameters": {
@@ -2253,7 +2275,7 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          3136,
+          3808,
           768
         ],
         "parameters": {
@@ -2315,8 +2337,8 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          2240,
-          576
+          2912,
+          384
         ],
         "parameters": {
           "resource": "file",
@@ -2338,8 +2360,8 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          2016,
-          576
+          2688,
+          384
         ],
         "parameters": {
           "jsCode": "const data = JSON.parse($input.first().json[\"omImage \"]);\nconst base64Data = data.url.split(',')[1];\nconst buffer = Buffer.from(base64Data, 'base64');\n\nreturn  [{\n  json: {},\n  binary: {\n    data: {\n      mimeType: 'image/png',\n      fileName: 'ai_image.png',\n      fileExtension: 'png',\n      data: buffer,\n    }\n  }\n}];"
@@ -2351,7 +2373,7 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          224,
+          896,
           576
         ],
         "parameters": {
@@ -2386,7 +2408,7 @@
         "typeVersion": 1.3,
         "alwaysOutputData": true,
         "position": [
-          448,
+          1120,
           768
         ],
         "parameters": {
@@ -2410,7 +2432,10 @@
               "SUGGESTED_FORM": "={{ $('build_hook_columns').first().json.SUGGESTED_FORM || '' }}",
               "SUGGESTED_SCENES": "={{ String($('build_hook_columns').first().json.SUGGESTED_SCENES || '') }}",
               "SOURCE": "={{ String($('download_content').item.json.contentMkdown || $('download_content').item.json.textContent || '') }}",
-              "CONTENT_FOCUS": "={{ $('build_retry_feedback').isExecuted ? $('build_retry_feedback').last().json.CONTENT_FOCUS : '' }}"
+              "CONTENT_FOCUS": "={{ $('build_retry_feedback').isExecuted ? $('build_retry_feedback').last().json.CONTENT_FOCUS : '' }}",
+              "TAKE": "={{ $('build_take_column').first().json.TAKE || '' }}",
+              "AUDIENCE": "={{ $('select_article_to_post').item.json.AUDIENCE || '' }}",
+              "ROLE": "={{ $('select_article_to_post').item.json.READER_ROLE || '' }}"
             },
             "matchingColumns": [],
             "schema": [
@@ -2523,6 +2548,36 @@
                 "canBeUsedToMatch": true,
                 "type": "string",
                 "removed": false
+              },
+              {
+                "id": "TAKE",
+                "displayName": "TAKE",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "AUDIENCE",
+                "displayName": "AUDIENCE",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "ROLE",
+                "displayName": "ROLE",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
               }
             ],
             "attemptToConvertTypes": false,
@@ -2539,11 +2594,11 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          672,
+          1344,
           768
         ],
         "parameters": {
-          "jsCode": "// The studio's own run STATUS is PARTIAL whenever a requested type is unavailable, so the\n// asset's status is what this branches on. The LinkedIn branch asks the studio for the\n// composer-authored video type; both animated opt-ins (ANIMATED, AGENT) share it.\n// `poster_gif` is still accepted, because a caller may request it explicitly.\n// The asset is located by its object key rather than by a data URL: the studio stores\n// the render in the temp bucket through the utils MCP server and never carries its\n// bytes, which is what keeps a 60 MB asset out of the studio's execution record.\nconst r = $input.first().json || {};\nconst assets = r.ASSETS || [];\nconst want = ['animation_linkedin_video', 'poster_gif'];\nconst expected = 'animation_linkedin_video';\nconst a = assets.find((x) => want.includes(x.ASSET_TYPE)) || null;\nconst ok = Boolean(a && a.STATUS === 'RENDERED' && a.S3_KEY);\nconst planError = String((a && a.PLAN_ERROR) || '').trim();\n// The review's own state, so the approval can name what is still open instead of presenting a\n// `fix` asset as one the review passed.\nconst open = (() => {\n  try {\n    const parsed = JSON.parse(String((a && a.OPEN_FINDINGS) || '[]'));\n    return Array.isArray(parsed) ? parsed : [];\n  } catch (e) { return []; }\n})();\n// The stage records ride on the asset so the approval can name the chosen form and plan,\n// and say when a stage could not decide and fell back to the first valid option.\nconst fallback = a ? a.OPTIONS_FALLBACK === true : false;\n// The single-plan path has no FORM_CHOICE: its form is inside PLAN, and the approval\n// names it rather than reporting no form.\nconst planForm = (() => {\n  try {\n    const plan = JSON.parse(String((a && a.PLAN) || '{}'));\n    return plan && typeof plan.form === 'string' ? plan.form : '';\n  } catch (e) { return ''; }\n})();\nreturn [{ json: {\n  RUN_ID: r.RUN_ID || '',\n  RUN_STATUS: r.STATUS || '',\n  ASSET_TYPE: a ? a.ASSET_TYPE : '',\n  ASSET_STATUS: a ? a.STATUS : 'MISSING',\n  CONTENT_TYPE: a ? (a.CONTENT_TYPE || '') : '',\n  S3_KEY: a && a.S3_KEY ? a.S3_KEY : '',\n  DURATION_MS: a ? (a.DURATION_MS || '') : '',\n  FRAME_COUNT: a ? (a.FRAME_COUNT || '') : '',\n  VERDICT: a ? (a.VERDICT || '') : '',\n  // The fallback is named separately on OPTIONS_FALLBACK; NEEDS_REVIEW stays the review's\n  // own state, so a stage that merely fell back is not reported as an unreviewed render.\n  NEEDS_REVIEW: (a ? a.NEEDS_REVIEW === true : false) || Boolean(planError),\n  OPEN_COUNT: open.length,\n  OPEN_FINDINGS: a ? (a.OPEN_FINDINGS || '[]') : '[]',\n  STALLED: a ? (a.STALLED || '[]') : '[]',\n  CHECK_OK: a ? a.CHECK_OK === true : false,\n  CHECK_REASON: a ? (a.CHECK_REASON || '') : '',\n  PLAN_APPROVED: a ? a.PLAN_APPROVED === true : false,\n  PLAN_ERROR: planError,\n  FORM: a ? (a.FORM || planForm) : '',\n  FORM_CHOICE: a ? (a.FORM_CHOICE || '') : '',\n  CONTENT_FOCUS: a ? (a.CONTENT_FOCUS || '') : '',\n  PLAN_CHOICE: a ? (a.PLAN_CHOICE || '') : '',\n  OPTIONS_FALLBACK: fallback,\n  ERROR: ok ? '' : ('animated media unavailable (expected ' + expected + '): ' + ((a && (a.ERROR || a.STATUS)) || 'no asset returned')),\n} }];\n"
+          "jsCode": "// The studio's own run STATUS is PARTIAL whenever a requested type is unavailable, so the\n// asset's status is what this branches on. The LinkedIn branch asks the studio for the\n// composer-authored video type; both animated opt-ins (ANIMATED, AGENT) share it.\n// `poster_gif` is still accepted, because a caller may request it explicitly.\n// The asset is located by its object key rather than by a data URL: the studio stores\n// the render in the temp bucket through the utils MCP server and never carries its\n// bytes, which is what keeps a 60 MB asset out of the studio's execution record.\nconst r = $input.first().json || {};\nconst assets = r.ASSETS || [];\nconst want = ['animation_linkedin_video', 'poster_gif'];\nconst expected = 'animation_linkedin_video';\nconst a = assets.find((x) => want.includes(x.ASSET_TYPE)) || null;\nconst ok = Boolean(a && a.STATUS === 'RENDERED' && a.S3_KEY);\nconst planError = String((a && a.PLAN_ERROR) || '').trim();\n// The craft and reader loops keep separate ledgers. The approval names the union, ordered by\n// severity the way the correction turn is, and carries the loop on each finding so an R* is\n// never read as a craft finding. A reader-only open loop is a review failure, not a pass.\nconst parseFindings = (v) => {\n  try {\n    const parsed = typeof v === 'string' ? JSON.parse(v) : v;\n    return Array.isArray(parsed) ? parsed.filter((f) => f && typeof f === 'object') : [];\n  } catch (e) { return []; }\n};\nconst craft = parseFindings(a && a.OPEN_FINDINGS).map((f) => ({ ...f, LOOP: 'craft' }));\nconst reader = parseFindings(a && a.READER_FINDINGS).map((f) => ({ ...f, LOOP: 'reader' }));\nconst open = [...craft, ...reader].sort((x, y) => (Number(x.severity) || 2) - (Number(y.severity) || 2));\n// The reader's own budget, so an unfinished loop can be named instead of read as a pass.\nconst numeric = (v) => (v == null || v === '' ? '' : (Number.isFinite(Number(v)) ? Number(v) : ''));\nconst readerCycles = numeric(a && a.READER_CYCLES);\nconst readerUsed = numeric(a && a.READER_CYCLES_USED);\nconst readerBound = readerCycles !== '' && readerUsed !== '' && readerCycles > 0 && readerUsed >= readerCycles;\n// The stage records ride on the asset so the approval can name the chosen form and plan,\n// and say when a stage could not decide and fell back to the first valid option.\nconst fallback = a ? a.OPTIONS_FALLBACK === true : false;\n// The single-plan path has no FORM_CHOICE: its form is inside PLAN, and the approval\n// names it rather than reporting no form.\nconst planForm = (() => {\n  try {\n    const plan = JSON.parse(String((a && a.PLAN) || '{}'));\n    return plan && typeof plan.form === 'string' ? plan.form : '';\n  } catch (e) { return ''; }\n})();\n// The reader's review rides on the asset; empty is the honest state when the studio did not\n// run it. The take is the accepted attempt's (or the row's pin), resolved before the media\n// branch, so the approval names the same claim the studio was asked to print.\nconst rowTake = (() => {\n  try { return String($('build_take_column').first().json.TAKE || '').trim(); } catch (e) { return ''; }\n})();\nconst readerText = (v) => (v && typeof v === 'object' ? JSON.stringify(v) : String(v == null ? '' : v).trim());\nreturn [{ json: {\n  RUN_ID: r.RUN_ID || '',\n  RUN_STATUS: r.STATUS || '',\n  ASSET_TYPE: a ? a.ASSET_TYPE : '',\n  ASSET_STATUS: a ? a.STATUS : 'MISSING',\n  CONTENT_TYPE: a ? (a.CONTENT_TYPE || '') : '',\n  S3_KEY: a && a.S3_KEY ? a.S3_KEY : '',\n  DURATION_MS: a ? (a.DURATION_MS || '') : '',\n  FRAME_COUNT: a ? (a.FRAME_COUNT || '') : '',\n  VERDICT: a ? (a.VERDICT || '') : '',\n  // The fallback is named separately on OPTIONS_FALLBACK; NEEDS_REVIEW stays the review's\n  // own state, so a stage that merely fell back is not reported as an unreviewed render.\n  NEEDS_REVIEW: (a ? a.NEEDS_REVIEW === true : false) || Boolean(planError),\n  OPEN_COUNT: open.length,\n  OPEN_FINDINGS: JSON.stringify(open),\n  OPEN_CRAFT_COUNT: craft.length,\n  OPEN_READER_COUNT: reader.length,\n  OPEN_LOOPS: reader.length ? (craft.length ? 'mixed' : 'reader') : (craft.length ? 'craft' : ''),\n  READER_FINDINGS: JSON.stringify(reader),\n  STALLED: a ? (a.STALLED || '[]') : '[]',\n  TAKE: (a && readerText(a.TAKE)) || rowTake,\n  READER_PROFILE: a ? readerText(a.READER_PROFILE) : '',\n  READER_RECALL: a ? readerText(a.READER_RECALL) : '',\n  READER_COMPARE: a ? readerText(a.READER_COMPARE) : '',\n  READER_CYCLES: readerCycles,\n  READER_CYCLES_USED: readerUsed,\n  READER_ROUND: a ? numeric(a.READER_ROUND) : '',\n  READER_VERDICT: a ? readerText(a.READER_VERDICT) : '',\n  READER_BOUND_REACHED: readerBound,\n  CHECK_OK: a ? a.CHECK_OK === true : false,\n  CHECK_REASON: a ? (a.CHECK_REASON || '') : '',\n  PLAN_APPROVED: a ? a.PLAN_APPROVED === true : false,\n  PLAN_ERROR: planError,\n  FORM: a ? (a.FORM || planForm) : '',\n  FORM_CHOICE: a ? (a.FORM_CHOICE || '') : '',\n  CONTENT_FOCUS: a ? (a.CONTENT_FOCUS || '') : '',\n  PLAN_CHOICE: a ? (a.PLAN_CHOICE || '') : '',\n  OPTIONS_FALLBACK: fallback,\n  ERROR: ok ? '' : ('animated media unavailable (expected ' + expected + '): ' + ((a && (a.ERROR || a.STATUS)) || 'no asset returned')),\n} }];\n"
         }
       },
       {
@@ -2552,8 +2607,8 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          896,
-          768
+          1568,
+          576
         ],
         "parameters": {
           "conditions": {
@@ -2588,8 +2643,8 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          1792,
-          384
+          2464,
+          192
         ],
         "parameters": {
           "resource": "file",
@@ -2612,8 +2667,8 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          2016,
-          384
+          2688,
+          192
         ],
         "parameters": {
           "operation": "sendAndWait",
@@ -2624,7 +2679,7 @@
             "mode": "list",
             "cachedResultName": "workflows"
           },
-          "message": "=Waiting for final approval of the animated visual for a LinkedIn Post...\n\n{{ 'Form ' + ($('check_animation_result').item.json.FORM_CHOICE || $('check_animation_result').item.json.FORM || 'none') + ', plan ' + ($('check_animation_result').item.json.PLAN_CHOICE || ($('check_animation_result').item.json.PLAN_APPROVED ? 'single-plan' : 'none')) + (String($('check_animation_result').item.json.CONTENT_FOCUS || '') ? ' — ' + $('check_animation_result').item.json.CONTENT_FOCUS : '') + '.' }}{{ $('check_animation_result').item.json.OPTIONS_FALLBACK ? ' The form/plan stages could not decide; the first valid option was used, so review it closely.' : '' }}\n\n{{ $('check_animation_result').item.json.PLAN_ERROR ? 'The plan review did not approve the storyboard:\\n' + $('check_animation_result').item.json.PLAN_ERROR + '\\n\\nApproving posts it anyway.' : ($('check_animation_result').item.json.NEEDS_REVIEW ? ($('check_animation_result').item.json.OPEN_COUNT > 0 ? 'This render still has ' + $('check_animation_result').item.json.OPEN_COUNT + ' open finding(s):' + '\\n' + JSON.parse($('check_animation_result').item.json.OPEN_FINDINGS || '[]').map(function (f) { return '- ' + (f.id || 'finding') + ' severity ' + (f.severity || 2) + ': ' + (f.what || 'a defect'); }).join('\\n') + '\\n\\nApproving posts it anyway.' : 'This render could not be reviewed; approving posts it without a review.') : 'studio run ' + $('check_animation_result').item.json.RUN_ID + ', ' + $('check_animation_result').item.json.FRAME_COUNT + ' frames, ' + $('check_animation_result').item.json.CONTENT_TYPE) }}",
+          "message": "=Waiting for final approval of the animated visual for a LinkedIn Post...\n\n{{ 'Form ' + ($('check_animation_result').item.json.FORM_CHOICE || $('check_animation_result').item.json.FORM || 'none') + ', plan ' + ($('check_animation_result').item.json.PLAN_CHOICE || ($('check_animation_result').item.json.PLAN_APPROVED ? 'single-plan' : 'none')) + (String($('check_animation_result').item.json.CONTENT_FOCUS || '') ? ' — ' + $('check_animation_result').item.json.CONTENT_FOCUS : '') + '.' }}{{ $('check_animation_result').item.json.OPTIONS_FALLBACK ? ' The form/plan stages could not decide; the first valid option was used, so review it closely.' : '' }}\n\n{{ (function () { const r = $('check_animation_result').item.json; if (r.PLAN_ERROR) return 'The plan review did not approve the storyboard:\\n' + r.PLAN_ERROR + '\\n\\nApproving posts it anyway.'; const open = JSON.parse(r.OPEN_FINDINGS || '[]'); if (open.length) { const list = open.map(function (f) { return '- ' + (f.id || 'finding') + ' severity ' + (f.severity || 2) + (f.LOOP ? ' (' + f.LOOP + ')' : '') + ': ' + (f.what || 'a defect'); }).join('\\n'); const craft = Number(r.OPEN_CRAFT_COUNT || 0); const reader = Number(r.OPEN_READER_COUNT || 0); const note = reader > 0 ? (craft > 0 ? '\\nThe open set is mixed: ' + craft + ' craft and ' + reader + ' reader finding(s).' : '\\nThe open findings are all from the reader loop (' + reader + '); the craft review found none.') : ''; return 'This render still has ' + open.length + ' open finding(s):' + '\\n' + list + note + '\\n\\nApproving posts it anyway.'; } if (r.NEEDS_REVIEW) return 'This render could not be reviewed; approving posts it without a review.'; return 'studio run ' + r.RUN_ID + ', ' + r.FRAME_COUNT + ' frames, ' + r.CONTENT_TYPE; })() }}\n{{ (function () { const r = $('check_animation_result').item.json; const profile = String(r.READER_PROFILE || '').trim(); const take = String(r.TAKE || '').trim(); const recall = String(r.READER_RECALL || '').trim(); const compare = String(r.READER_COMPARE || '').trim(); const cycles = String(r.READER_CYCLES == null ? '' : r.READER_CYCLES).trim(); const used = String(r.READER_CYCLES_USED == null ? '' : r.READER_CYCLES_USED).trim(); const round = String(r.READER_ROUND == null ? '' : r.READER_ROUND).trim(); const lines = []; if (profile) lines.push('Reader profile: ' + profile); if (used !== '') lines.push('Reader review: ' + used + (cycles !== '' ? ' of ' + cycles : '') + ' cycle(s)' + (round !== '' ? ', round ' + round : '') + '.'); else if (round !== '') lines.push('Reader review: round ' + round + '.'); if (r.READER_BOUND_REACHED === true) { const readerOpen = Number(r.OPEN_READER_COUNT || 0); lines.push('The reader loop reached its bound' + (used !== '' && cycles !== '' ? ' (' + used + ' of ' + cycles + ' cycles)' : '') + (readerOpen > 0 ? ', with ' + readerOpen + ' finding(s) still open.' : '.')); } if (take) lines.push('The writer meant: ' + take); if (recall) lines.push('The reader understood: ' + recall); if (compare) lines.push('The comparison: ' + compare); return lines.length ? '\\n\\n' + lines.join('\\n') : ''; })() }}",
           "approvalOptions": {
             "values": {
               "approvalType": "double"
@@ -2647,8 +2702,8 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          2240,
-          384
+          2912,
+          192
         ],
         "parameters": {
           "rules": {
@@ -2711,7 +2766,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          2464,
+          3136,
           576
         ],
         "parameters": {
@@ -2817,7 +2872,7 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          2688,
+          3360,
           576
         ],
         "parameters": {
@@ -2879,7 +2934,7 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          2912,
+          3584,
           0
         ],
         "parameters": {
@@ -2913,7 +2968,7 @@
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "position": [
-          4032,
+          4704,
           576
         ],
         "parameters": {
@@ -2958,7 +3013,7 @@
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "position": [
-          3360,
+          4032,
           384
         ],
         "parameters": {
@@ -2997,7 +3052,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          3808,
+          4480,
           384
         ],
         "parameters": {
@@ -3010,7 +3065,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          3136,
+          3808,
           192
         ],
         "parameters": {
@@ -3024,7 +3079,7 @@
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "position": [
-          3584,
+          4256,
           384
         ],
         "parameters": {
@@ -3053,7 +3108,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          4256,
+          4928,
           576
         ],
         "parameters": {
@@ -3066,8 +3121,8 @@
         "type": "n8n-nodes-base.stopAndError",
         "typeVersion": 1,
         "position": [
-          2240,
-          768
+          2912,
+          576
         ],
         "parameters": {
           "errorMessage": "={{ $json.ERROR || $json.error || 'post failed' }} ({{ $('select_article_to_post').item.json.URL }})"
@@ -3079,7 +3134,7 @@
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "position": [
-          1120,
+          1792,
           384
         ],
         "parameters": {
@@ -3108,7 +3163,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          1344,
+          2016,
           384
         ],
         "parameters": {
@@ -3123,7 +3178,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          1568,
+          2240,
           384
         ],
         "parameters": {
@@ -3145,8 +3200,8 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          1120,
-          768
+          1792,
+          960
         ],
         "parameters": {
           "operation": "sendAndWait",
@@ -3208,8 +3263,8 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          1344,
-          768
+          2016,
+          960
         ],
         "parameters": {
           "conditions": {
@@ -3242,7 +3297,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          2912,
+          3584,
           576
         ],
         "parameters": {
@@ -3256,7 +3311,7 @@
         "typeVersion": 2,
         "position": [
           1568,
-          0
+          192
         ],
         "parameters": {
           "jsCode": "// The writer classified on this turn, so its HOOK becomes the row's, written before the\n// text approval. Its form and scene count are hints, not decisions: they ride along as\n// SUGGESTED_FORM/SUGGESTED_SCENES and the studio's form stage weighs them. Only HOOK is\n// written back, so a non-empty VISUAL_FORM on the row is a person's pin (FORM_PIN) and a\n// writer's answer can never become a pin on the next run. Both status columns stay\n// untouched; a Cancel at the approval leaves these cells and the row is CANCELED there anyway.\nconst row = $('select_article_to_post').first().json;\nconst draft = $('execute_post_creator').first().json || {};\nconst HOOK = String(draft.HOOK || '').trim().toUpperCase();\nconst SUGGESTED_FORM = String(draft.VISUAL_FORM || '').trim().toLowerCase();\nconst SUGGESTED_SCENES = String(draft.SCENES == null ? '' : draft.SCENES).trim();\n// A row cell is read at run start, before this node writes anything: a non-empty\n// VISUAL_FORM is a human edit, never this workflow's own previous answer.\nconst FORM_PIN = String(row.VISUAL_FORM || '').trim().toLowerCase();\nconst SCENES_PIN = String(row.SCENES == null ? '' : row.SCENES).trim();\n// The video's session is the article, not the sheet row: expiring rows renumber the\n// queue, so a reused row number would edit the previous article's composition in place.\nconst url = String(row.URL || '').trim();\nif (!url) throw new Error('the row carries no URL: the video session cannot be named');\nconst hashed = [...url].reduce((h, ch) => Math.imul(h ^ ch.codePointAt(0), 16777619), 2166136261);\nconst STUDIO_SESSION_ID = 'lips-' + (hashed >>> 0).toString(36);\nif (!HOOK) {\n  throw new Error('the post creator returned no hook: row ' + row.row_number + ' would publish without its classification');\n}\nrow.HOOK = HOOK;\nconsole.log('build_hook_columns: row ' + row.row_number + ' ' + HOOK\n  + ' / hint ' + (SUGGESTED_FORM || 'auto') + ' / scenes ' + (SUGGESTED_SCENES || '0')\n  + (FORM_PIN ? ' / pin ' + FORM_PIN : ''));\nreturn [{ json: { row_number: row.row_number, HOOK, SUGGESTED_FORM, SUGGESTED_SCENES, FORM_PIN, SCENES_PIN, STUDIO_SESSION_ID } }];\n"
@@ -3271,7 +3326,7 @@
         "maxTries": 3,
         "position": [
           1792,
-          0
+          192
         ],
         "parameters": {
           "operation": "update",
@@ -3540,6 +3595,343 @@
             "name": "Google Sheets account"
           }
         }
+      },
+      {
+        "parameters": {
+          "jsCode": "// The take belongs to the attempt the person accepted, not the first one: nothing is\n// written before the text approval, so a rejected draft leaves no take behind and the\n// redraft's take is the one the studio prints. The last draft turn is the accepted one,\n// because a rejection is what runs another. The row snapshot is read at run start; a\n// non-empty cell there is a person's pin or a prior accepted take and is never overwritten.\nconst row = $('select_article_to_post').first().json;\nconst accepted = $('execute_post_creator').last().json || {};\nconst rowTake = String(row.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst acceptedTake = String(accepted.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst TAKE = rowTake || acceptedTake;\nreturn [{ json: {\n  row_number: row.row_number,\n  TAKE,\n  WRITE: !rowTake && Boolean(acceptedTake),\n} }];\n"
+        },
+        "id": "5c0b8ffe-b734-4f28-85e5-5b45c9688144",
+        "name": "build_take_column",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          224,
+          384
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "take-write-is-true",
+                "leftValue": "={{ $json.WRITE }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "looseTypeValidation": true,
+          "options": {}
+        },
+        "id": "941ff4d6-8966-4fad-b2db-bcb52c9a92da",
+        "name": "if_take_write",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          448,
+          384
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "1HdJsvIaWuWu8_dDtoU-lql3ZLgbFMAe0xZ4AnYnMgPI",
+            "mode": "list",
+            "cachedResultName": "content_planner",
+            "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HdJsvIaWuWu8_dDtoU-lql3ZLgbFMAe0xZ4AnYnMgPI/edit?usp=drivesdk"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "content_queue",
+            "mode": "name"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "row_number": "={{ $json.row_number }}",
+              "TAKE": "={{ $json.TAKE }}"
+            },
+            "matchingColumns": [
+              "row_number"
+            ],
+            "schema": [
+              {
+                "id": "URL",
+                "displayName": "URL",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "TITLE",
+                "displayName": "TITLE",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "STATUS",
+                "displayName": "STATUS",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "PRIORITY",
+                "displayName": "PRIORITY",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "SCORE",
+                "displayName": "SCORE",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "ORIGIN",
+                "displayName": "ORIGIN",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "TOPIC",
+                "displayName": "TOPIC",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "SOURCE",
+                "displayName": "SOURCE",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "RATIONALE",
+                "displayName": "RATIONALE",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "HOOK",
+                "displayName": "HOOK",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "TAKE",
+                "displayName": "TAKE",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "VISUAL_FORM",
+                "displayName": "VISUAL_FORM",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "POST_MEDIA",
+                "displayName": "POST_MEDIA",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "SCENES",
+                "displayName": "SCENES",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "EXTRA_PROMPT",
+                "displayName": "EXTRA_PROMPT",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "MAX_WORDS",
+                "displayName": "MAX_WORDS",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "PUBLISHED_AT",
+                "displayName": "PUBLISHED_AT",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "UPDATE_DATE",
+                "displayName": "UPDATE_DATE",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "RELEASE_DATE",
+                "displayName": "RELEASE_DATE",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "LINKEDIN_URL",
+                "displayName": "LINKEDIN_URL",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "ENTRY_ID",
+                "displayName": "ENTRY_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "ERROR",
+                "displayName": "ERROR",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "EXECUTION_ID",
+                "displayName": "EXECUTION_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": true
+              },
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "65a26ed8-f723-4632-b5ff-c54f71d4717b",
+        "name": "update_take_column",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.6,
+        "retryOnFail": true,
+        "maxTries": 3,
+        "position": [
+          672,
+          576
+        ],
+        "credentials": {
+          "googleSheetsOAuth2Api": {
+            "id": "pGARJmt50qz64xOo",
+            "name": "Google Sheets account"
+          }
+        }
       }
     ],
     "connections": {
@@ -3547,7 +3939,7 @@
         "main": [
           [
             {
-              "node": "switch_post_media",
+              "node": "build_take_column",
               "type": "main",
               "index": 0
             }
@@ -4176,6 +4568,46 @@
             }
           ]
         ]
+      },
+      "build_take_column": {
+        "main": [
+          [
+            {
+              "node": "if_take_write",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "if_take_write": {
+        "main": [
+          [
+            {
+              "node": "update_take_column",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "switch_post_media",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "update_take_column": {
+        "main": [
+          [
+            {
+              "node": "switch_post_media",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
       }
     },
     "nodeGroups": [],
@@ -4192,7 +4624,7 @@
       "main": [
         [
           {
-            "node": "switch_post_media",
+            "node": "build_take_column",
             "type": "main",
             "index": 0
           }
@@ -4821,6 +5253,46 @@
           }
         ]
       ]
+    },
+    "build_take_column": {
+      "main": [
+        [
+          {
+            "node": "if_take_write",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if_take_write": {
+      "main": [
+        [
+          {
+            "node": "update_take_column",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "switch_post_media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update_take_column": {
+      "main": [
+        [
+          {
+            "node": "switch_post_media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "createdAt": "2025-05-26T15:30:12.395Z",
@@ -4901,7 +5373,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3584,
+        4256,
         576
       ],
       "parameters": {
@@ -4925,7 +5397,7 @@
       "typeVersion": 1.2,
       "position": [
         896,
-        384
+        768
       ],
       "parameters": {
         "workflowId": {
@@ -4969,7 +5441,7 @@
       "typeVersion": 3.2,
       "position": [
         1344,
-        192
+        576
       ],
       "parameters": {
         "rules": {
@@ -5012,7 +5484,7 @@
       "typeVersion": 1.2,
       "position": [
         1120,
-        192
+        576
       ],
       "parameters": {
         "workflowId": {
@@ -5035,7 +5507,9 @@
             "PREVIOUS_POST": "={{ $('execute_post_creator').isExecuted ? ($('execute_post_creator').last().json.text || '') : '' }}",
             "ROW_NUMBER": "={{ $('select_article_to_post').item.json.row_number }}",
             "VISUAL_FORM": "={{ $('select_article_to_post').item.json.VISUAL_FORM || '' }}",
-            "SCENES": "={{ String($('select_article_to_post').item.json.SCENES || '') }}"
+            "SCENES": "={{ String($('select_article_to_post').item.json.SCENES || '') }}",
+            "AUDIENCE": "={{ $('select_article_to_post').item.json.AUDIENCE || '' }}",
+            "READER_ROLE": "={{ $('select_article_to_post').item.json.READER_ROLE || '' }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -5158,6 +5632,26 @@
               "canBeUsedToMatch": true,
               "type": "string",
               "removed": false
+            },
+            {
+              "id": "AUDIENCE",
+              "displayName": "AUDIENCE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "READER_ROLE",
+              "displayName": "READER_ROLE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
             }
           ],
           "attemptToConvertTypes": false,
@@ -5177,7 +5671,7 @@
       "maxTries": 3,
       "position": [
         224,
-        384
+        576
       ],
       "parameters": {
         "documentId": {
@@ -5215,7 +5709,7 @@
       "typeVersion": 2,
       "position": [
         448,
-        384
+        576
       ],
       "parameters": {
         "jsCode": "// Pick the one article this run publishes, out of the curator's backlog.\n//\n// Topic rotation, added when content_queue became a durable backlog: the curator used to\n// hand over a fresh five-item slate whose diversity caps were fought over inside a single\n// run, and the four it did not publish were expired. Now it just tops the backlog up, and\n// variety is decided here instead - where it can be guaranteed across a week rather than\n// inside one slate. Skipping the topics of the last AVOID_LAST published posts is enough:\n// it is deterministic, needs no state of its own, and costs nothing.\n//\n// Deliberately NOT random. Random selection would throw away the ranking the curator paid\n// an LLM to produce, and it only pays for itself as exploration - which needs a reward\n// signal. Nothing reads LinkedIn engagement back into this sheet yet, so there is nothing\n// to explore against. Revisit if that changes.\n// AVOID_LAST must leave at least one category eligible, or rotation becomes a strict\n// round-robin that overrides the ranking entirely. It was 2 while the curator ran five\n// categories; the curator now runs two (Data/AI), so 1 leaves exactly one eligible\n// category and PRIORITY still chooses within it. At 1 the same topic can never go out\n// twice in a row - which is the whole point.\nconst AVOID_LAST = 1;\n\nconst priorityOrder = {\n  VERY_HIGH: 0,\n  HIGH: 1,\n  MEDIUM: 2,\n  LOW: 3\n};\nconst topicOf = (r) => String(r.TOPIC || '').trim();\nconst byPriorityThenRow = (a, b) => {\n  const aPriority = priorityOrder[a.PRIORITY] ?? 4;\n  const bPriority = priorityOrder[b.PRIORITY] ?? 4;\n  if (aPriority !== bPriority) {\n    return aPriority - bPriority; // sort by priority\n  }\n  return a.row_number - b.row_number; // sort by row_number ascending\n};\n\nconst rows = $input.all().map((item) => item.json).filter((item) => item && item.URL);\n\n// Most recently published first. RELEASE_DATE is written by update_status_published_a;\n// rows that predate it fall back to UPDATE_DATE so the rotation still sees them.\nconst recentTopics = rows\n  .filter((r) => /^PUBLISHED$/.test(String(r.STATUS || '').trim()))\n  .map((r) => ({ topic: topicOf(r), at: Date.parse(r.RELEASE_DATE || '') || Date.parse(r.UPDATE_DATE || '') || 0 }))\n  .filter((r) => r.topic && r.at)\n  .sort((a, b) => b.at - a.at)\n  .slice(0, AVOID_LAST)\n  .map((r) => r.topic);\n\nconst queue = rows.filter((item) => /^(QUEUE)$/.test(item.STATUS)).toSorted(byPriorityThenRow);\nconst rotated = queue.filter((r) => !recentTopics.includes(topicOf(r)));\n\n// Rotation must never be the reason nothing gets published: if every queued row is on a\n// topic we just covered, publish the best one anyway rather than skipping the slot.\nconst pool = rotated.length ? rotated : queue;\nconsole.log(\n  'select_article_to_post: ' + queue.length + ' queued, avoiding [' + recentTopics.join(', ') + '], ' +\n    rotated.length + ' on a fresh topic' + (rotated.length ? '' : ' - rotation relaxed to fill the slot')\n);\n\nreturn pool.slice(0, 1);\n"
@@ -5228,7 +5722,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        3808,
+        4480,
         576
       ],
       "parameters": {
@@ -5405,7 +5899,7 @@
       "typeVersion": 2.3,
       "position": [
         2240,
-        0
+        192
       ],
       "parameters": {
         "operation": "sendAndWait",
@@ -5442,7 +5936,7 @@
       "maxTries": 3,
       "position": [
         2016,
-        0
+        192
       ],
       "parameters": {
         "operation": "update",
@@ -5681,7 +6175,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        3360,
+        4032,
         576
       ],
       "parameters": {
@@ -5923,7 +6417,7 @@
       "maxTries": 3,
       "position": [
         672,
-        384
+        768
       ],
       "parameters": {
         "operation": "update",
@@ -6215,8 +6709,8 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        2016,
-        768
+        2688,
+        576
       ],
       "parameters": {
         "operation": "update",
@@ -6455,7 +6949,7 @@
       "type": "n8n-nodes-base.linkedIn",
       "typeVersion": 1,
       "position": [
-        3136,
+        3808,
         0
       ],
       "parameters": {
@@ -6481,7 +6975,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        4480,
+        5152,
         384
       ],
       "parameters": {
@@ -6512,7 +7006,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        4704,
+        5376,
         384
       ],
       "parameters": {
@@ -6753,8 +7247,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        1792,
-        576
+        2464,
+        384
       ],
       "parameters": {
         "rules": {
@@ -6796,7 +7290,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2464,
+        3136,
         384
       ],
       "parameters": {
@@ -6808,7 +7302,7 @@
           "mode": "list",
           "cachedResultName": "workflows"
         },
-        "message": "=Waiting for final approval of the image for a LinkedIn Post...\n\n## IMAGE PROMPT USED ##\n{{ $('execute_image_creator').item.json.prompt || \"NONE\" }}",
+        "message": "=Waiting for final approval of the image for a LinkedIn Post...\n\n## IMAGE PROMPT USED ##\n{{ $('execute_image_creator').item.json.prompt || \"NONE\" }}\n{{ (function () { const r = $('execute_image_creator').item.json || {}; let rowTake = ''; try { rowTake = String($('build_take_column').first().json.TAKE || '').trim(); } catch (e) {} const profile = String(r.READER_PROFILE || '').trim(); const take = String(r.TAKE || rowTake || '').trim(); const recall = String(r.READER_RECALL || '').trim(); const compare = String(r.READER_COMPARE || '').trim(); const lines = []; if (profile) lines.push('Reader profile: ' + profile); if (take) lines.push('The writer meant: ' + take); if (recall) lines.push('The reader understood: ' + recall); if (compare) lines.push('The comparison: ' + compare); return lines.length ? '\\n\\n' + lines.join('\\n') : ''; })() }}",
         "approvalOptions": {
           "values": {
             "approvalType": "double"
@@ -6831,7 +7325,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        2688,
+        3360,
         384
       ],
       "parameters": {
@@ -6895,7 +7389,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2912,
+        3584,
         768
       ],
       "parameters": {
@@ -6985,7 +7479,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        1568,
+        2240,
         576
       ],
       "parameters": {
@@ -7081,7 +7575,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        3136,
+        3808,
         768
       ],
       "parameters": {
@@ -7143,8 +7637,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2240,
-        576
+        2912,
+        384
       ],
       "parameters": {
         "resource": "file",
@@ -7166,8 +7660,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2016,
-        576
+        2688,
+        384
       ],
       "parameters": {
         "jsCode": "const data = JSON.parse($input.first().json[\"omImage \"]);\nconst base64Data = data.url.split(',')[1];\nconst buffer = Buffer.from(base64Data, 'base64');\n\nreturn  [{\n  json: {},\n  binary: {\n    data: {\n      mimeType: 'image/png',\n      fileName: 'ai_image.png',\n      fileExtension: 'png',\n      data: buffer,\n    }\n  }\n}];"
@@ -7179,7 +7673,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        224,
+        896,
         576
       ],
       "parameters": {
@@ -7214,7 +7708,7 @@
       "typeVersion": 1.3,
       "alwaysOutputData": true,
       "position": [
-        448,
+        1120,
         768
       ],
       "parameters": {
@@ -7238,7 +7732,10 @@
             "SUGGESTED_FORM": "={{ $('build_hook_columns').first().json.SUGGESTED_FORM || '' }}",
             "SUGGESTED_SCENES": "={{ String($('build_hook_columns').first().json.SUGGESTED_SCENES || '') }}",
             "SOURCE": "={{ String($('download_content').item.json.contentMkdown || $('download_content').item.json.textContent || '') }}",
-            "CONTENT_FOCUS": "={{ $('build_retry_feedback').isExecuted ? $('build_retry_feedback').last().json.CONTENT_FOCUS : '' }}"
+            "CONTENT_FOCUS": "={{ $('build_retry_feedback').isExecuted ? $('build_retry_feedback').last().json.CONTENT_FOCUS : '' }}",
+            "TAKE": "={{ $('build_take_column').first().json.TAKE || '' }}",
+            "AUDIENCE": "={{ $('select_article_to_post').item.json.AUDIENCE || '' }}",
+            "ROLE": "={{ $('select_article_to_post').item.json.READER_ROLE || '' }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -7351,6 +7848,36 @@
               "canBeUsedToMatch": true,
               "type": "string",
               "removed": false
+            },
+            {
+              "id": "TAKE",
+              "displayName": "TAKE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "AUDIENCE",
+              "displayName": "AUDIENCE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ROLE",
+              "displayName": "ROLE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
             }
           ],
           "attemptToConvertTypes": false,
@@ -7367,11 +7894,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        672,
+        1344,
         768
       ],
       "parameters": {
-        "jsCode": "// The studio's own run STATUS is PARTIAL whenever a requested type is unavailable, so the\n// asset's status is what this branches on. The LinkedIn branch asks the studio for the\n// composer-authored video type; both animated opt-ins (ANIMATED, AGENT) share it.\n// `poster_gif` is still accepted, because a caller may request it explicitly.\n// The asset is located by its object key rather than by a data URL: the studio stores\n// the render in the temp bucket through the utils MCP server and never carries its\n// bytes, which is what keeps a 60 MB asset out of the studio's execution record.\nconst r = $input.first().json || {};\nconst assets = r.ASSETS || [];\nconst want = ['animation_linkedin_video', 'poster_gif'];\nconst expected = 'animation_linkedin_video';\nconst a = assets.find((x) => want.includes(x.ASSET_TYPE)) || null;\nconst ok = Boolean(a && a.STATUS === 'RENDERED' && a.S3_KEY);\nconst planError = String((a && a.PLAN_ERROR) || '').trim();\n// The review's own state, so the approval can name what is still open instead of presenting a\n// `fix` asset as one the review passed.\nconst open = (() => {\n  try {\n    const parsed = JSON.parse(String((a && a.OPEN_FINDINGS) || '[]'));\n    return Array.isArray(parsed) ? parsed : [];\n  } catch (e) { return []; }\n})();\n// The stage records ride on the asset so the approval can name the chosen form and plan,\n// and say when a stage could not decide and fell back to the first valid option.\nconst fallback = a ? a.OPTIONS_FALLBACK === true : false;\n// The single-plan path has no FORM_CHOICE: its form is inside PLAN, and the approval\n// names it rather than reporting no form.\nconst planForm = (() => {\n  try {\n    const plan = JSON.parse(String((a && a.PLAN) || '{}'));\n    return plan && typeof plan.form === 'string' ? plan.form : '';\n  } catch (e) { return ''; }\n})();\nreturn [{ json: {\n  RUN_ID: r.RUN_ID || '',\n  RUN_STATUS: r.STATUS || '',\n  ASSET_TYPE: a ? a.ASSET_TYPE : '',\n  ASSET_STATUS: a ? a.STATUS : 'MISSING',\n  CONTENT_TYPE: a ? (a.CONTENT_TYPE || '') : '',\n  S3_KEY: a && a.S3_KEY ? a.S3_KEY : '',\n  DURATION_MS: a ? (a.DURATION_MS || '') : '',\n  FRAME_COUNT: a ? (a.FRAME_COUNT || '') : '',\n  VERDICT: a ? (a.VERDICT || '') : '',\n  // The fallback is named separately on OPTIONS_FALLBACK; NEEDS_REVIEW stays the review's\n  // own state, so a stage that merely fell back is not reported as an unreviewed render.\n  NEEDS_REVIEW: (a ? a.NEEDS_REVIEW === true : false) || Boolean(planError),\n  OPEN_COUNT: open.length,\n  OPEN_FINDINGS: a ? (a.OPEN_FINDINGS || '[]') : '[]',\n  STALLED: a ? (a.STALLED || '[]') : '[]',\n  CHECK_OK: a ? a.CHECK_OK === true : false,\n  CHECK_REASON: a ? (a.CHECK_REASON || '') : '',\n  PLAN_APPROVED: a ? a.PLAN_APPROVED === true : false,\n  PLAN_ERROR: planError,\n  FORM: a ? (a.FORM || planForm) : '',\n  FORM_CHOICE: a ? (a.FORM_CHOICE || '') : '',\n  CONTENT_FOCUS: a ? (a.CONTENT_FOCUS || '') : '',\n  PLAN_CHOICE: a ? (a.PLAN_CHOICE || '') : '',\n  OPTIONS_FALLBACK: fallback,\n  ERROR: ok ? '' : ('animated media unavailable (expected ' + expected + '): ' + ((a && (a.ERROR || a.STATUS)) || 'no asset returned')),\n} }];\n"
+        "jsCode": "// The studio's own run STATUS is PARTIAL whenever a requested type is unavailable, so the\n// asset's status is what this branches on. The LinkedIn branch asks the studio for the\n// composer-authored video type; both animated opt-ins (ANIMATED, AGENT) share it.\n// `poster_gif` is still accepted, because a caller may request it explicitly.\n// The asset is located by its object key rather than by a data URL: the studio stores\n// the render in the temp bucket through the utils MCP server and never carries its\n// bytes, which is what keeps a 60 MB asset out of the studio's execution record.\nconst r = $input.first().json || {};\nconst assets = r.ASSETS || [];\nconst want = ['animation_linkedin_video', 'poster_gif'];\nconst expected = 'animation_linkedin_video';\nconst a = assets.find((x) => want.includes(x.ASSET_TYPE)) || null;\nconst ok = Boolean(a && a.STATUS === 'RENDERED' && a.S3_KEY);\nconst planError = String((a && a.PLAN_ERROR) || '').trim();\n// The craft and reader loops keep separate ledgers. The approval names the union, ordered by\n// severity the way the correction turn is, and carries the loop on each finding so an R* is\n// never read as a craft finding. A reader-only open loop is a review failure, not a pass.\nconst parseFindings = (v) => {\n  try {\n    const parsed = typeof v === 'string' ? JSON.parse(v) : v;\n    return Array.isArray(parsed) ? parsed.filter((f) => f && typeof f === 'object') : [];\n  } catch (e) { return []; }\n};\nconst craft = parseFindings(a && a.OPEN_FINDINGS).map((f) => ({ ...f, LOOP: 'craft' }));\nconst reader = parseFindings(a && a.READER_FINDINGS).map((f) => ({ ...f, LOOP: 'reader' }));\nconst open = [...craft, ...reader].sort((x, y) => (Number(x.severity) || 2) - (Number(y.severity) || 2));\n// The reader's own budget, so an unfinished loop can be named instead of read as a pass.\nconst numeric = (v) => (v == null || v === '' ? '' : (Number.isFinite(Number(v)) ? Number(v) : ''));\nconst readerCycles = numeric(a && a.READER_CYCLES);\nconst readerUsed = numeric(a && a.READER_CYCLES_USED);\nconst readerBound = readerCycles !== '' && readerUsed !== '' && readerCycles > 0 && readerUsed >= readerCycles;\n// The stage records ride on the asset so the approval can name the chosen form and plan,\n// and say when a stage could not decide and fell back to the first valid option.\nconst fallback = a ? a.OPTIONS_FALLBACK === true : false;\n// The single-plan path has no FORM_CHOICE: its form is inside PLAN, and the approval\n// names it rather than reporting no form.\nconst planForm = (() => {\n  try {\n    const plan = JSON.parse(String((a && a.PLAN) || '{}'));\n    return plan && typeof plan.form === 'string' ? plan.form : '';\n  } catch (e) { return ''; }\n})();\n// The reader's review rides on the asset; empty is the honest state when the studio did not\n// run it. The take is the accepted attempt's (or the row's pin), resolved before the media\n// branch, so the approval names the same claim the studio was asked to print.\nconst rowTake = (() => {\n  try { return String($('build_take_column').first().json.TAKE || '').trim(); } catch (e) { return ''; }\n})();\nconst readerText = (v) => (v && typeof v === 'object' ? JSON.stringify(v) : String(v == null ? '' : v).trim());\nreturn [{ json: {\n  RUN_ID: r.RUN_ID || '',\n  RUN_STATUS: r.STATUS || '',\n  ASSET_TYPE: a ? a.ASSET_TYPE : '',\n  ASSET_STATUS: a ? a.STATUS : 'MISSING',\n  CONTENT_TYPE: a ? (a.CONTENT_TYPE || '') : '',\n  S3_KEY: a && a.S3_KEY ? a.S3_KEY : '',\n  DURATION_MS: a ? (a.DURATION_MS || '') : '',\n  FRAME_COUNT: a ? (a.FRAME_COUNT || '') : '',\n  VERDICT: a ? (a.VERDICT || '') : '',\n  // The fallback is named separately on OPTIONS_FALLBACK; NEEDS_REVIEW stays the review's\n  // own state, so a stage that merely fell back is not reported as an unreviewed render.\n  NEEDS_REVIEW: (a ? a.NEEDS_REVIEW === true : false) || Boolean(planError),\n  OPEN_COUNT: open.length,\n  OPEN_FINDINGS: JSON.stringify(open),\n  OPEN_CRAFT_COUNT: craft.length,\n  OPEN_READER_COUNT: reader.length,\n  OPEN_LOOPS: reader.length ? (craft.length ? 'mixed' : 'reader') : (craft.length ? 'craft' : ''),\n  READER_FINDINGS: JSON.stringify(reader),\n  STALLED: a ? (a.STALLED || '[]') : '[]',\n  TAKE: (a && readerText(a.TAKE)) || rowTake,\n  READER_PROFILE: a ? readerText(a.READER_PROFILE) : '',\n  READER_RECALL: a ? readerText(a.READER_RECALL) : '',\n  READER_COMPARE: a ? readerText(a.READER_COMPARE) : '',\n  READER_CYCLES: readerCycles,\n  READER_CYCLES_USED: readerUsed,\n  READER_ROUND: a ? numeric(a.READER_ROUND) : '',\n  READER_VERDICT: a ? readerText(a.READER_VERDICT) : '',\n  READER_BOUND_REACHED: readerBound,\n  CHECK_OK: a ? a.CHECK_OK === true : false,\n  CHECK_REASON: a ? (a.CHECK_REASON || '') : '',\n  PLAN_APPROVED: a ? a.PLAN_APPROVED === true : false,\n  PLAN_ERROR: planError,\n  FORM: a ? (a.FORM || planForm) : '',\n  FORM_CHOICE: a ? (a.FORM_CHOICE || '') : '',\n  CONTENT_FOCUS: a ? (a.CONTENT_FOCUS || '') : '',\n  PLAN_CHOICE: a ? (a.PLAN_CHOICE || '') : '',\n  OPTIONS_FALLBACK: fallback,\n  ERROR: ok ? '' : ('animated media unavailable (expected ' + expected + '): ' + ((a && (a.ERROR || a.STATUS)) || 'no asset returned')),\n} }];\n"
       }
     },
     {
@@ -7380,8 +7907,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        896,
-        768
+        1568,
+        576
       ],
       "parameters": {
         "conditions": {
@@ -7416,8 +7943,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1792,
-        384
+        2464,
+        192
       ],
       "parameters": {
         "resource": "file",
@@ -7440,8 +7967,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2016,
-        384
+        2688,
+        192
       ],
       "parameters": {
         "operation": "sendAndWait",
@@ -7452,7 +7979,7 @@
           "mode": "list",
           "cachedResultName": "workflows"
         },
-        "message": "=Waiting for final approval of the animated visual for a LinkedIn Post...\n\n{{ 'Form ' + ($('check_animation_result').item.json.FORM_CHOICE || $('check_animation_result').item.json.FORM || 'none') + ', plan ' + ($('check_animation_result').item.json.PLAN_CHOICE || ($('check_animation_result').item.json.PLAN_APPROVED ? 'single-plan' : 'none')) + (String($('check_animation_result').item.json.CONTENT_FOCUS || '') ? ' — ' + $('check_animation_result').item.json.CONTENT_FOCUS : '') + '.' }}{{ $('check_animation_result').item.json.OPTIONS_FALLBACK ? ' The form/plan stages could not decide; the first valid option was used, so review it closely.' : '' }}\n\n{{ $('check_animation_result').item.json.PLAN_ERROR ? 'The plan review did not approve the storyboard:\\n' + $('check_animation_result').item.json.PLAN_ERROR + '\\n\\nApproving posts it anyway.' : ($('check_animation_result').item.json.NEEDS_REVIEW ? ($('check_animation_result').item.json.OPEN_COUNT > 0 ? 'This render still has ' + $('check_animation_result').item.json.OPEN_COUNT + ' open finding(s):' + '\\n' + JSON.parse($('check_animation_result').item.json.OPEN_FINDINGS || '[]').map(function (f) { return '- ' + (f.id || 'finding') + ' severity ' + (f.severity || 2) + ': ' + (f.what || 'a defect'); }).join('\\n') + '\\n\\nApproving posts it anyway.' : 'This render could not be reviewed; approving posts it without a review.') : 'studio run ' + $('check_animation_result').item.json.RUN_ID + ', ' + $('check_animation_result').item.json.FRAME_COUNT + ' frames, ' + $('check_animation_result').item.json.CONTENT_TYPE) }}",
+        "message": "=Waiting for final approval of the animated visual for a LinkedIn Post...\n\n{{ 'Form ' + ($('check_animation_result').item.json.FORM_CHOICE || $('check_animation_result').item.json.FORM || 'none') + ', plan ' + ($('check_animation_result').item.json.PLAN_CHOICE || ($('check_animation_result').item.json.PLAN_APPROVED ? 'single-plan' : 'none')) + (String($('check_animation_result').item.json.CONTENT_FOCUS || '') ? ' — ' + $('check_animation_result').item.json.CONTENT_FOCUS : '') + '.' }}{{ $('check_animation_result').item.json.OPTIONS_FALLBACK ? ' The form/plan stages could not decide; the first valid option was used, so review it closely.' : '' }}\n\n{{ (function () { const r = $('check_animation_result').item.json; if (r.PLAN_ERROR) return 'The plan review did not approve the storyboard:\\n' + r.PLAN_ERROR + '\\n\\nApproving posts it anyway.'; const open = JSON.parse(r.OPEN_FINDINGS || '[]'); if (open.length) { const list = open.map(function (f) { return '- ' + (f.id || 'finding') + ' severity ' + (f.severity || 2) + (f.LOOP ? ' (' + f.LOOP + ')' : '') + ': ' + (f.what || 'a defect'); }).join('\\n'); const craft = Number(r.OPEN_CRAFT_COUNT || 0); const reader = Number(r.OPEN_READER_COUNT || 0); const note = reader > 0 ? (craft > 0 ? '\\nThe open set is mixed: ' + craft + ' craft and ' + reader + ' reader finding(s).' : '\\nThe open findings are all from the reader loop (' + reader + '); the craft review found none.') : ''; return 'This render still has ' + open.length + ' open finding(s):' + '\\n' + list + note + '\\n\\nApproving posts it anyway.'; } if (r.NEEDS_REVIEW) return 'This render could not be reviewed; approving posts it without a review.'; return 'studio run ' + r.RUN_ID + ', ' + r.FRAME_COUNT + ' frames, ' + r.CONTENT_TYPE; })() }}\n{{ (function () { const r = $('check_animation_result').item.json; const profile = String(r.READER_PROFILE || '').trim(); const take = String(r.TAKE || '').trim(); const recall = String(r.READER_RECALL || '').trim(); const compare = String(r.READER_COMPARE || '').trim(); const cycles = String(r.READER_CYCLES == null ? '' : r.READER_CYCLES).trim(); const used = String(r.READER_CYCLES_USED == null ? '' : r.READER_CYCLES_USED).trim(); const round = String(r.READER_ROUND == null ? '' : r.READER_ROUND).trim(); const lines = []; if (profile) lines.push('Reader profile: ' + profile); if (used !== '') lines.push('Reader review: ' + used + (cycles !== '' ? ' of ' + cycles : '') + ' cycle(s)' + (round !== '' ? ', round ' + round : '') + '.'); else if (round !== '') lines.push('Reader review: round ' + round + '.'); if (r.READER_BOUND_REACHED === true) { const readerOpen = Number(r.OPEN_READER_COUNT || 0); lines.push('The reader loop reached its bound' + (used !== '' && cycles !== '' ? ' (' + used + ' of ' + cycles + ' cycles)' : '') + (readerOpen > 0 ? ', with ' + readerOpen + ' finding(s) still open.' : '.')); } if (take) lines.push('The writer meant: ' + take); if (recall) lines.push('The reader understood: ' + recall); if (compare) lines.push('The comparison: ' + compare); return lines.length ? '\\n\\n' + lines.join('\\n') : ''; })() }}",
         "approvalOptions": {
           "values": {
             "approvalType": "double"
@@ -7475,8 +8002,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        2240,
-        384
+        2912,
+        192
       ],
       "parameters": {
         "rules": {
@@ -7539,7 +8066,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2464,
+        3136,
         576
       ],
       "parameters": {
@@ -7645,7 +8172,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        2688,
+        3360,
         576
       ],
       "parameters": {
@@ -7707,7 +8234,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2912,
+        3584,
         0
       ],
       "parameters": {
@@ -7741,7 +8268,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        4032,
+        4704,
         576
       ],
       "parameters": {
@@ -7786,7 +8313,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        3360,
+        4032,
         384
       ],
       "parameters": {
@@ -7825,7 +8352,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3808,
+        4480,
         384
       ],
       "parameters": {
@@ -7838,7 +8365,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3136,
+        3808,
         192
       ],
       "parameters": {
@@ -7852,7 +8379,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        3584,
+        4256,
         384
       ],
       "parameters": {
@@ -7881,7 +8408,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4256,
+        4928,
         576
       ],
       "parameters": {
@@ -7894,8 +8421,8 @@
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
       "position": [
-        2240,
-        768
+        2912,
+        576
       ],
       "parameters": {
         "errorMessage": "={{ $json.ERROR || $json.error || 'post failed' }} ({{ $('select_article_to_post').item.json.URL }})"
@@ -7907,7 +8434,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1120,
+        1792,
         384
       ],
       "parameters": {
@@ -7936,7 +8463,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1344,
+        2016,
         384
       ],
       "parameters": {
@@ -7951,7 +8478,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        1568,
+        2240,
         384
       ],
       "parameters": {
@@ -7973,8 +8500,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1120,
-        768
+        1792,
+        960
       ],
       "parameters": {
         "operation": "sendAndWait",
@@ -8036,8 +8563,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1344,
-        768
+        2016,
+        960
       ],
       "parameters": {
         "conditions": {
@@ -8070,7 +8597,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2912,
+        3584,
         576
       ],
       "parameters": {
@@ -8084,7 +8611,7 @@
       "typeVersion": 2,
       "position": [
         1568,
-        0
+        192
       ],
       "parameters": {
         "jsCode": "// The writer classified on this turn, so its HOOK becomes the row's, written before the\n// text approval. Its form and scene count are hints, not decisions: they ride along as\n// SUGGESTED_FORM/SUGGESTED_SCENES and the studio's form stage weighs them. Only HOOK is\n// written back, so a non-empty VISUAL_FORM on the row is a person's pin (FORM_PIN) and a\n// writer's answer can never become a pin on the next run. Both status columns stay\n// untouched; a Cancel at the approval leaves these cells and the row is CANCELED there anyway.\nconst row = $('select_article_to_post').first().json;\nconst draft = $('execute_post_creator').first().json || {};\nconst HOOK = String(draft.HOOK || '').trim().toUpperCase();\nconst SUGGESTED_FORM = String(draft.VISUAL_FORM || '').trim().toLowerCase();\nconst SUGGESTED_SCENES = String(draft.SCENES == null ? '' : draft.SCENES).trim();\n// A row cell is read at run start, before this node writes anything: a non-empty\n// VISUAL_FORM is a human edit, never this workflow's own previous answer.\nconst FORM_PIN = String(row.VISUAL_FORM || '').trim().toLowerCase();\nconst SCENES_PIN = String(row.SCENES == null ? '' : row.SCENES).trim();\n// The video's session is the article, not the sheet row: expiring rows renumber the\n// queue, so a reused row number would edit the previous article's composition in place.\nconst url = String(row.URL || '').trim();\nif (!url) throw new Error('the row carries no URL: the video session cannot be named');\nconst hashed = [...url].reduce((h, ch) => Math.imul(h ^ ch.codePointAt(0), 16777619), 2166136261);\nconst STUDIO_SESSION_ID = 'lips-' + (hashed >>> 0).toString(36);\nif (!HOOK) {\n  throw new Error('the post creator returned no hook: row ' + row.row_number + ' would publish without its classification');\n}\nrow.HOOK = HOOK;\nconsole.log('build_hook_columns: row ' + row.row_number + ' ' + HOOK\n  + ' / hint ' + (SUGGESTED_FORM || 'auto') + ' / scenes ' + (SUGGESTED_SCENES || '0')\n  + (FORM_PIN ? ' / pin ' + FORM_PIN : ''));\nreturn [{ json: { row_number: row.row_number, HOOK, SUGGESTED_FORM, SUGGESTED_SCENES, FORM_PIN, SCENES_PIN, STUDIO_SESSION_ID } }];\n"
@@ -8099,7 +8626,7 @@
       "maxTries": 3,
       "position": [
         1792,
-        0
+        192
       ],
       "parameters": {
         "operation": "update",
@@ -8362,6 +8889,343 @@
         },
         "options": {}
       },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "pGARJmt50qz64xOo",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// The take belongs to the attempt the person accepted, not the first one: nothing is\n// written before the text approval, so a rejected draft leaves no take behind and the\n// redraft's take is the one the studio prints. The last draft turn is the accepted one,\n// because a rejection is what runs another. The row snapshot is read at run start; a\n// non-empty cell there is a person's pin or a prior accepted take and is never overwritten.\nconst row = $('select_article_to_post').first().json;\nconst accepted = $('execute_post_creator').last().json || {};\nconst rowTake = String(row.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst acceptedTake = String(accepted.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst TAKE = rowTake || acceptedTake;\nreturn [{ json: {\n  row_number: row.row_number,\n  TAKE,\n  WRITE: !rowTake && Boolean(acceptedTake),\n} }];\n"
+      },
+      "id": "5c0b8ffe-b734-4f28-85e5-5b45c9688144",
+      "name": "build_take_column",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "take-write-is-true",
+              "leftValue": "={{ $json.WRITE }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "941ff4d6-8966-4fad-b2db-bcb52c9a92da",
+      "name": "if_take_write",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1HdJsvIaWuWu8_dDtoU-lql3ZLgbFMAe0xZ4AnYnMgPI",
+          "mode": "list",
+          "cachedResultName": "content_planner",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HdJsvIaWuWu8_dDtoU-lql3ZLgbFMAe0xZ4AnYnMgPI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "content_queue",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "TAKE": "={{ $json.TAKE }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "URL",
+              "displayName": "URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "TITLE",
+              "displayName": "TITLE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "STATUS",
+              "displayName": "STATUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "PRIORITY",
+              "displayName": "PRIORITY",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "SCORE",
+              "displayName": "SCORE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ORIGIN",
+              "displayName": "ORIGIN",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "TOPIC",
+              "displayName": "TOPIC",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "SOURCE",
+              "displayName": "SOURCE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "RATIONALE",
+              "displayName": "RATIONALE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "HOOK",
+              "displayName": "HOOK",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "TAKE",
+              "displayName": "TAKE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "VISUAL_FORM",
+              "displayName": "VISUAL_FORM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "POST_MEDIA",
+              "displayName": "POST_MEDIA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "SCENES",
+              "displayName": "SCENES",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "EXTRA_PROMPT",
+              "displayName": "EXTRA_PROMPT",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "MAX_WORDS",
+              "displayName": "MAX_WORDS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "PUBLISHED_AT",
+              "displayName": "PUBLISHED_AT",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "UPDATE_DATE",
+              "displayName": "UPDATE_DATE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "RELEASE_DATE",
+              "displayName": "RELEASE_DATE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "LINKEDIN_URL",
+              "displayName": "LINKEDIN_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ENTRY_ID",
+              "displayName": "ENTRY_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ERROR",
+              "displayName": "ERROR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "EXECUTION_ID",
+              "displayName": "EXECUTION_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "65a26ed8-f723-4632-b5ff-c54f71d4717b",
+      "name": "update_take_column",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "position": [
+        672,
+        576
+      ],
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "pGARJmt50qz64xOo",

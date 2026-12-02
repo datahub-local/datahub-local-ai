@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { chooseDirectives, parsePostHook, applyChosenHook, renderHookList, parsePostForm, renderFormList, postWordCount, postSentences, postStructure, postDirectiveKeys, postCodeChecks, renderPostCodeChecks, attributionHostFact } from "../session-lib.mjs";
+import { chooseDirectives, parsePostHook, applyChosenHook, renderHookList, parsePostForm, parsePostTake, renderFormList, postWordCount, postSentences, postStructure, postDirectiveKeys, postCodeChecks, renderPostCodeChecks, attributionHostFact } from "../session-lib.mjs";
 
 const variety = await readFile(fileURLToPath(new URL("../prompts/linkedin_variety.md", import.meta.url)), "utf8");
 
@@ -108,6 +108,25 @@ test("an assigned form needs no tag, and an empty list offers nothing to fail on
   const forms = ["story", "diagram", "chart"];
   assert.deepEqual(parsePostForm("post body", { forms, assigned: "Chart" }), { form: "chart", error: "" });
   assert.deepEqual(parsePostForm("post body", { forms: [] }), { form: "", error: "" });
+});
+
+test("the take is the tag beside the hook and the form, its whitespace collapsed", () => {
+  const parsed = parsePostTake("<output>body</output>\n<take>  One   claim\n  over two lines. </take>");
+  assert.deepEqual(parsed, { take: "One claim over two lines.", words: 5 });
+});
+
+test("a missing take tag is allowed, and an empty tag counts zero", () => {
+  // The studio states the take in its plan when the row carries none; an absent tag is not
+  // a failed post.
+  assert.deepEqual(parsePostTake("<output>body</output><hook>TRADE_OFF</hook>"), { take: "", words: 0 });
+  assert.deepEqual(parsePostTake(""), { take: "", words: 0 });
+  assert.deepEqual(parsePostTake("<take>\n </take>"), { take: "", words: 0 });
+});
+
+test("an over-long take is returned with its count, for the review to fail", () => {
+  // The review judges the line and its shape; the parse never drops a line it cannot judge.
+  const line = "one two three four five six seven eight nine ten eleven twelve thirteen";
+  assert.deepEqual(parsePostTake(`<take>${line}</take>`), { take: line, words: 13 });
 });
 
 test("the form list carries one id per line and omits blanks", () => {

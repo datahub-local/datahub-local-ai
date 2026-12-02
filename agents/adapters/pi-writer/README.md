@@ -79,21 +79,23 @@ The other turns are review or planning, not drafting:
   them, and a draft with an unquoted block is never a pass whatever it concluded.
 - `task: "review"` is the same verdict without tools, for a caller that wants only the checklist.
 - `task: "aspects"` runs the aspect registry (`prompts/article_aspects.json`) over the draft and
-  answers one `<findings>` block per aspect.
+  answers one `<findings>` block per aspect. An aspect that names a `recall` prompt takes two
+  turns: the blind recall, then the comparison that receives it.
 - `task: "improve"` applies findings, human feedback or an objective problem and answers the
   edited article. It may fetch (four lookups, same allowlist) for one purpose: pasting a block
   byte for byte from the page a finding names.
 
 Audit and improve run with tools, the run directory and the source proxy, because their evidence
 is the artifacts and the transcript. Review and the aspect pass run `--no-tools`: they may not
-research, and the server writes the article they produce. All of them continue the same Pi
-session as the draft.
+research, and the server writes the article they produce. The review and the non-reader aspects
+continue the same Pi session as the draft; the reader aspect's two turns run in a fresh session
+on the reviewer seat.
 
 Derived from the maintained Pi adapter's `session-server.mjs`, which is the reference for
 the session contract. The deltas:
 
 - `--no-tools` is dropped for a draft, so Pi can search and scrape and render a manifest.
-- Every article prompt lives here, not in n8n: the drafting rules, the publish gate, the three
+- Every article prompt lives here, not in n8n: the drafting rules, the publish gate, the four
   aspect reviewers, the improver, the aspect registry and `prompts/writing.md` are baked into
   the image. The caller sends the entry's fields, never prompt text.
 - Reading is the Firecrawl MCP server (`search`, `scrape`, `map`) and nothing else: the pod's
@@ -118,20 +120,23 @@ n8n (LinkedIn Post Creator)
   ▼
 session-server.mjs
   │  resolvePostDirectives → prompts/linkedin_variety.md, hook opening, word range
-  │  postDraftPrompt       → linkedin_post_system.md + linkedin_post.md + rules/ai_speak
+  │  postDraftPrompt       → linkedin_post_system.md + linkedin_post.md + the profile + rules/ai_speak
   ▼
 spawn("pi", [--no-tools, ...])   no proxy, no MCP servers, no artifacts
   ▼
-{ post: { text: "<output>…</output>", hook, directives } }
+{ post: { text: "<output>…</output>", hook, form, take, directives } }
 
 n8n then POSTs {task: "review", post: {text}} to the same session:
-  postReviewPrompt → linkedin_post_review.md + the stored directives
-  ← { post: { text: "<output>true|false</output><explanation>…</explanation>" } }
+  postRecallPrompt  → linkedin_post_reader_recall.md + the post and the profile
+  postReviewPrompt  → linkedin_post_review.md + the recall, the take and the stored directives
+  ← { post: { text: "<output>true|false</output><explanation>…</explanation>",
+              reader: { recall, take, findings } } }
 ```
 
 The draw is a function, not a model turn: the weights duplicate an option in the pool, the length
 band is a point inside `[min_words, max_words]`, and the hook opening is the row's. `directives.json`
-is the one piece of state the two turns share, and a session swept between attempts draws a new set.
+and `take.txt` are the state the review reads instead of the drafting transcript, and a session
+swept between attempts draws a new set.
 
 The gate's mechanical checks are the server's, not the model's: `postCodeChecks` counts the body's
 words, paragraphs, sentences, lists, items and hashtags, matches the banned frames and phrases by
@@ -162,7 +167,7 @@ proof available inside the pod.
 | --- | --- |
 | `lane` | `article` (default) or `post`. A post turn has only `draft` and `review`, needs a `brief`, and runs with no tools |
 | `task` | `draft` (default), `outline`, `review`, `audit`, `aspects` or `improve`; the post lane serves `draft` and `review` |
-| `brief` | the entry's fields: `topic`, `description`, `url`, `max_words`, `max_figures`, `asset_types`, `audience`, `extra_prompt`, `content`, `feedback`, `outline`. The post lane adds `post_type`, `min_words`, `previous_post`, `hook`, `hook_opening`, `hooks` (the eligibility list the writer chooses from when no hook is assigned), `forms` (the visual form ids it may choose from) and `form_rules` (the mapping from the post's argument to a form). The server renders the prompt from its own files |
+| `brief` | the entry's fields: `topic`, `description`, `url`, `max_words`, `max_figures`, `asset_types`, `audience`, `role`, `extra_prompt`, `content`, `feedback`, `outline`. The post lane adds `post_type`, `min_words`, `previous_post`, `hook`, `hook_opening`, `hooks` (the eligibility list the writer chooses from when no hook is assigned), `forms` (the visual form ids it may choose from) and `form_rules` (the mapping from the post's argument to a form). The server renders the prompt from its own files |
 | `article` | the draft of record for `review`, `aspects` and `improve`: `{ title, text }`. The caller resolves it, so the turn reviews exactly what the caller decided |
 | `post` | the draft of record for a post `review`: `{ text }`. The caller resolves it from what it parsed |
 | `findings` | the merged aspect findings for `improve`, as one text block |
@@ -183,10 +188,12 @@ answer adds
 article written to an approved outline is given it as `brief.outline`; the drafting and improvement
 prompts state that the sections follow it, and feedback outranks it.
 
-A post turn answers `post: { text, hook, form }` instead of `article`. The text is always wrapped in
+A post turn answers `post: { text, hook, form, take, directives }` instead of `article`. The text is always wrapped in
 the tags the caller's parsers read: `<output>…</output>` for a draft, and
 `<output>true|false</output><explanation>…</explanation>` for a review. A draft also returns the
-directives it was given (`post.directives`). When the brief carries a `hooks` list and no
+directives it was given (`post.directives`) and the one-line claim it answered (`post.take`),
+read from `<take>` after the `</output>` block and stripped from the text. A missing tag leaves
+`take` empty: the studio states one in its plan. When the brief carries a `hooks` list and no
 `hook`, the writer chooses exactly one and answers `<hook>ID</hook>` after its `</output>`
 block; that tag is the `post.hook` the caller writes to the row, and an answer that names none
 of the list is refused by name rather than returned blank. The chosen set is written to
@@ -196,6 +203,11 @@ re-choose. When the brief carries a `forms` list, the writer answers `<form>ID</
 the hook, choosing from the argument the post makes rather than the hook's default; that tag
 is `post.form`, an answer off the list is refused by name, and both tags are stripped from
 `post.text`. With no `forms`, no tag is required and `post.form` is empty.
+
+A post review is two turns in one fresh session on the reviewer seat: the recall sees the post
+and the audience profile only, and the review receives that recall, the take, the resolved
+directives and the rules as data from the run directory. Its answer carries
+`reader: { recall, take, findings }`, and `findings` is the explanation when the post failed.
 
 `GET /artifacts/<session_id>/article.md|sources.json` serves the two files. No other name
 is reachable.

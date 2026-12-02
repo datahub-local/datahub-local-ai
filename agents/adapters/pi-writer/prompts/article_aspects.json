@@ -1,6 +1,6 @@
 {
   "_comment": "The aspects the writer reviews a draft by. The adapter loads this at run time; the workflow graph carries no aspect id, so adding an aspect is a new entry here plus its prompt file, shipped by an image rebuild rather than a workflow edit.",
-  "_comment_prompts": "Each prompt is a file beside this registry, in the adapter image.",
+  "_comment_prompts": "Each prompt is a file beside this registry, in the adapter image. An aspect that also names a `recall` file takes two turns: that blind first turn, then its prompt as the comparison.",
   "aspects": [
     {
       "id": "structure",
@@ -16,6 +16,12 @@
       "id": "flow",
       "prompt": "article_aspect_flow.md",
       "focus": "redundancy, transitions, pacing, and how each section relates to the next"
+    },
+    {
+      "id": "reader",
+      "prompt": "article_aspect_reader.md",
+      "recall": "article_aspect_reader_recall.md",
+      "focus": "whether a cold reader at the row's audience gets the point"
     }
   ]
 }

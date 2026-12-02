@@ -729,6 +729,20 @@ human pick, timeout and fallback all ride on the asset beside `PLAN`/`STORYBOARD
 (`FORM_OPTIONS`, `FORM_CHOICE`, `PLAN_OPTIONS`, `PLAN_CHOICE`, `OPTIONS_FALLBACK`,
 `HUMAN_FORM`, `FORM_TIMEOUT`).
 
+**A session is article-scoped, and its context is finite.** `STUDIO_SESSION_ID` is
+`lips-<hash(URL)>`, so every form, plan and authoring turn for the same article appends to
+one Pi session; the form and plan turns use that same session even though they need none of
+its history. Measured 2026-12-01 on the Genie article (session `lips-f9spkk`): 54 assistant
+turns, 282k cached input tokens, and eight `stopReason: length` answers, seven of one token —
+the plan turn had no output budget left, so Pi printed nothing and the studio reported
+`Pi returned an empty response`. A retry after an asset that never rendered now starts a
+fresh session (`lips-…-r<execution>`); a rejected render keeps its session so the composer
+edits the composition the person saw. `execute_plan`'s error output feeds `parse_plan`, so a
+failed plan turn becomes `PLAN_ERROR` and is reviewed and retried rather than ending the
+studio run silently, and `execute_visual_studio` carries `alwaysOutputData` so a studio that
+returns nothing reaches `check_animation_result` and the retry card instead of ending the
+parent run `success`.
+
 **A boolean gate is a `boolean` operator, not `string/notEmpty`.** Every IF node that
 carries a plan or option bound (`if_needs_form`, `if_plan_options_start`, `if_needs_plan`,
 `if_form_options`, `if_plan_options`, `if_plan_ok`, `if_plan_retry`) reads expressions such as

@@ -1441,7 +1441,7 @@
       {
         "id": "dcde3852-2203-42cf-a317-ee918fbd6539",
         "name": "execute_plan",
-        "notes": "A failed or unconfigured authoring call must not block the other assets, so the error is continued and agent_result turns the missing binary into that asset's ERROR. See agent_result.notes and the 'continueRegularOutput makes a failure invisible' rule in AGENTS.md.",
+        "notes": "The plan turn feeds parse_plan from both outputs: a 4xx body is data on output 0, and a transport failure or timeout arrives as an item carrying `error` on output 1, which parse_plan turns into PLAN_ERROR so the render can still proceed.",
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "retryOnFail": true,
@@ -2782,6 +2782,13 @@
               "type": "main",
               "index": 0
             }
+          ],
+          [
+            {
+              "node": "parse_plan",
+              "type": "main",
+              "index": 0
+            }
           ]
         ]
       },
@@ -3748,6 +3755,13 @@
     },
     "execute_plan": {
       "main": [
+        [
+          {
+            "node": "parse_plan",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "parse_plan",
@@ -5519,7 +5533,7 @@
     {
       "id": "dcde3852-2203-42cf-a317-ee918fbd6539",
       "name": "execute_plan",
-      "notes": "A failed or unconfigured authoring call must not block the other assets, so the error is continued and agent_result turns the missing binary into that asset's ERROR. See agent_result.notes and the 'continueRegularOutput makes a failure invisible' rule in AGENTS.md.",
+      "notes": "The plan turn feeds parse_plan from both outputs: a 4xx body is data on output 0, and a transport failure or timeout arrives as an item carrying `error` on output 1, which parse_plan turns into PLAN_ERROR so the render can still proceed.",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "retryOnFail": true,

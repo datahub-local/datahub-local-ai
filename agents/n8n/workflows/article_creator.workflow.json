@@ -10,8 +10,8 @@
         "type": "n8n-nodes-base.executeWorkflowTrigger",
         "typeVersion": 1.1,
         "position": [
-          -17344,
-          -672
+          0,
+          384
         ],
         "parameters": {
           "workflowInputs": {
@@ -72,6 +72,9 @@
               },
               {
                 "name": "OUTLINE"
+              },
+              {
+                "name": "READER_ROLE"
               }
             ]
           }
@@ -83,8 +86,8 @@
         "type": "n8n-nodes-base.set",
         "typeVersion": 3.4,
         "position": [
-          -17120,
-          -672
+          224,
+          384
         ],
         "parameters": {
           "assignments": {
@@ -105,6 +108,12 @@
                 "id": "c3a4b5d6-e7f8-4a9b-8c1d-2e3f4a5b6c7d",
                 "name": "AUDIENCE",
                 "value": "={{ String($('main_trigger').first().json.AUDIENCE || 'NONE').trim().toUpperCase() }}",
+                "type": "string"
+              },
+              {
+                "id": "d5e6f7a8-9b0c-4d1e-8f2a-3b4c5d6e7f80",
+                "name": "ROLE",
+                "value": "={{ String($('main_trigger').first().json.READER_ROLE || '').trim() }}",
                 "type": "string"
               },
               {
@@ -131,8 +140,8 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -15632,
-          -736
+          1568,
+          192
         ],
         "parameters": {
           "jsCode": "// The two things the caller needs out of the session's answer: the H1, which the row\n// stores as ARTICLE_TITLE and the entry point turns into the frozen slug, and the body,\n// which carries one `<!-- asset:<type> -->` marker per requested asset. The word budget is\n// checked here rather than trusted to the model: a mandatory count in a format is a count\n// that gets invented when the real one is missing.\n//\n// A problem is reported as data (`PROBLEM`), never thrown: a draft that ran long or came\n// back without a title is retried by the review loop below, and only a run that exhausts\n// its attempts reports the reason to the caller.\n//\n// MAX_WORDS is required. The entry point resolves the row's budget and the 1200 default,\n// so a value missing here is a caller bug: fail loudly rather than guess a bound.\nconst req = $('set_workflow_vars').first().json;\nconst max = Number(req.MAX_WORDS);\nif (!isFinite(max) || max <= 0) throw new Error('MAX_WORDS is required and must be a positive number');\nconst read = (name) => {\n  try {\n    return $(name).first().json;\n  } catch (e) {\n    return null;\n  }\n};\n// An HTTP Request node answers {data, headers, statusCode, statusMessage}; the payload is\n// `data`. Read that first and keep the older `body` key, because the shape of the answer\n// is the node's configuration and a silent fall-through here is an empty draft.\nconst answer = (res) => {\n  if (!res) return '';\n  if (typeof res.data === 'string') return res.data;\n  return typeof res.body === 'string' ? res.body : '';\n};\n// The adapter serves article.md; a turn that answered 4xx or wrote nothing has no draft.\nconst fetched = read('fetch_article');\nconst fetchedText = answer(fetched);\nlet raw = '';\nif (fetchedText) raw = fetchedText;\nelse raw = String($json.output || $json.text || '');\nconst posted = read('request_article');\nlet sessionProblem = '';\nif (posted && Number(posted.statusCode || posted.status || 0) >= 400) {\n  const status = Number(posted.statusCode || posted.status || 0);\n  let reason = '';\n  try {\n    const body = JSON.parse(answer(posted) || '{}');\n    reason = String((body.error && body.error.message) || body.message || '').trim();\n  } catch (e) {\n    reason = answer(posted).trim().slice(0, 300);\n  }\n  sessionProblem = 'SESSION: HTTP ' + status + (reason ? ': ' + reason : ' the article session refused the turn');\n}\n// A turn that answered 200 but wrote no article.md is a failed fetch, and the read below\n// would see the error page as the draft: name the fetch rather than the missing H1.\nlet draftProblem = '';\nif (fetched && Number(fetched.statusCode || fetched.status || 0) >= 400) {\n  const status = Number(fetched.statusCode || fetched.status || 0);\n  const reason = fetchedText.trim().slice(0, 300);\n  draftProblem = 'DRAFT: HTTP ' + status + (reason ? ': ' + reason : ' the article session wrote no article.md');\n}\nconst block = /<article>([\\s\\S]*?)<\\/article>/.exec(raw);\nconst inner = (block ? block[1] : raw).trim();\nconst HEAD = /^#\\s+(.+?)\\s*$/;\nlet title = '';\nconst body = [];\nfor (const line of inner.split('\\n')) {\n  if (!title && !body.length && HEAD.test(line.trim())) {\n    title = line.trim().replace(HEAD, '$1');\n    continue;\n  }\n  body.push(line);\n}\nconst text = body.join('\\n').trim();\n// A marker is an instruction to the publishing step, not prose the reader counts.\n// A model cannot count words, so a draft a little over the budget is the budget met: 10%\n// covers a counting slip without letting the article run long (row 3, 2026-10-30, died at\n// 1248 words against 1200 with every other check passing). Integer arithmetic, because\n// 1200 * 1.1 is 1320.0000000000002 in a double and Math.ceil would add a word.\nconst limit = Math.ceil(max * 11 / 10);\nconst words = text.replace(/<!--[\\s\\S]*?-->/g, ' ').split(/\\s+/).filter(Boolean).length;\n// The marker set is counted here rather than trusted to the review: how many markers a draft\n// carries is a count, and a count a model is asked for is a count it misses. Both drafts of\n// execution 14228 carried the same marker twice, the gate passed them, and the article ended up\n// referencing one illustration twice.\nconst requested = String($('main_trigger').first().json.ASSET_TYPES || '')\n  .split(',').map((s) => s.trim()).filter(Boolean);\nconst markers = (text.match(/<!--\\s*asset:[a-zA-Z0-9_]+\\s*-->/g) || [])\n  .map((m) => m.replace('<!--', '').replace('-->', '').replace('asset:', '').trim());\n// `figure` is the section-figure slot, not a type: the draft may carry several, and the\n// caller numbers them in document order. It is exempt from the one-marker-per-type rule and\n// bounded by the row's cap instead.\nconst wrongMarkers = [\n  ...requested.filter((t) => markers.filter((m) => m === t).length !== 1)\n    .map((t) => t + ' x' + markers.filter((m) => m === t).length),\n  ...markers.filter((m) => m !== 'figure' && !requested.includes(m)).map((m) => m + ' not requested'),\n];\nconst figureCount = markers.filter((m) => m === 'figure').length;\nconst maxFigures = Number(req.MAX_FIGURES) > 0 ? Number(req.MAX_FIGURES) : 3;\n// Every fence is a quotation. The ledger is the server's answer, not the model's: an entry\n// whose URL did not answer was dropped before this node ran, and an entry the server could not\n// find on the page is `found: false`. Whitespace is collapsed on both sides because the docs\n// render the same YAML with other indentation; the excerpt is the page text the server matched,\n// so comparing it to the block is the hash comparison without a crypto module Code nodes lack.\nconst norm = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst fenced = [];\n{\n  const re = /^[ \\t]*```([^\\n`]*)\\n([\\s\\S]*?)^[ \\t]*```[ \\t]*$/gm;\n  let m;\n  while ((m = re.exec(text)) !== null) {\n    const innerBlock = m[2].replace(/\\n$/, '');\n    if (innerBlock.trim()) fenced.push(innerBlock);\n  }\n}\n// The approved outline names each section's form. A fence belongs only under `code`: the form\n// is the plan the human approved, and the count is code's for the same reason every other count\n// here is - a count a model is asked for is a count it misses. No outline, or an outline whose\n// sections carry no bracket, is an older row and has no plan to check against.\nconst FORM = /\\[(prose|list|table|code)\\]/i;\nconst forms = String(($('main_trigger').first().json || {}).OUTLINE || '')\n  .split('\\n')\n  .map((line) => FORM.exec(line))\n  .filter(Boolean);\nconst codeForms = forms.filter((match) => match[1].toLowerCase() === 'code').length;\nconst sourcesJSON = (() => {\n  const res = read('fetch_sources');\n  const body = answer(res);\n  if (!body.trim()) return '';\n  if (Number(res.statusCode || res.status || 0) >= 400) return '';\n  return body;\n})();\nlet ledger = [];\nlet ledgerRead = false;\nlet ledgerError = '';\nif (sourcesJSON) {\n  try {\n    const data = JSON.parse(sourcesJSON);\n    const list = Array.isArray(data) ? data : data && Array.isArray(data.sources) ? data.sources : null;\n    if (!list) throw new Error('sources.json carries no sources array');\n    ledger = list.filter((e) => e && norm(e.block) !== '');\n    ledgerRead = true;\n  } catch (e) {\n    ledgerError = e.message;\n  }\n}\nconst firstLine = (value) => String(value || '').split('\\n').map((l) => l.trim()).filter(Boolean)[0] || 'a fenced block';\nconst unverified = [];\nlet quoted = 0;\nfor (const fencedBlock of fenced) {\n  const key = norm(fencedBlock);\n  const head = firstLine(fencedBlock);\n  const entry = ledger.find((e) => norm(e.block) === key);\n  if (!entry) {\n    unverified.push('UNQUOTED: \"' + head + '\" is not in sources.json');\n    continue;\n  }\n  const url = String(entry.url || '').trim() || 'its url';\n  if (entry.found !== true) {\n    unverified.push('SOURCE_NOT_FOUND: \"' + head + '\" was not found at ' + url);\n    continue;\n  }\n  const failure = String(entry.validation_error || '').trim();\n  if (failure) {\n    unverified.push('VALIDATION_FAILED: \"' + head + '\" (' + url + '): ' + failure);\n    continue;\n  }\n  // A derived block is verified by the names it uses, not by its bytes: the server found\n  // every one of them on a page this run read, so there is no excerpt to compare.\n  if (String(entry.mode || 'quoted') === 'derived') { quoted += 1; continue; }\n  if (norm(entry.excerpt) !== key) {\n    unverified.push('UNQUOTED: \"' + head + '\" no longer matches ' + url);\n    continue;\n  }\n  quoted += 1;\n}\nlet sourceProblem = '';\nif (fenced.length && !ledgerRead) {\n  sourceProblem = 'SOURCES: sources.json could not be read'\n    + (ledgerError ? ' (' + ledgerError + ')' : '')\n    + '; a fenced block cannot be verified';\n} else if (unverified.length) {\n  sourceProblem = unverified.join('; ');\n}\n// The plan's forms decide blocks, not the shape: a section the outline planned as prose carries\n// no fence, and a code section carries at most one. The messages name what to write instead,\n// because the retry applies the problem as its brief.\nlet blockProblem = '';\nif (forms.length && fenced.length && !codeForms) blockProblem = 'BLOCKS: ' + fenced.length + ' fenced blocks but the approved outline declares no code section — write those steps as prose';\nelse if (forms.length && fenced.length > codeForms) blockProblem = 'BLOCKS: ' + fenced.length + ' fenced blocks against ' + codeForms + ' code section' + (codeForms === 1 ? '' : 's') + ' in the approved outline — write the extra steps as prose';\nlet problem = '';\nif (sessionProblem) problem = sessionProblem;\nelse if (draftProblem) problem = draftProblem;\nelse if (!text) problem = 'EMPTY_DRAFT: the model returned no article body';\nelse if (!title) problem = 'EMPTY_TITLE: the draft has no H1 title';\nelse if (words > limit) problem = 'OVER_BUDGET: ' + words + ' words against a limit of ' + limit + ' (MAX_WORDS=' + max + ')';\nelse if (figureCount > maxFigures) problem = 'FIGURES: ' + figureCount + ' section figures, at most ' + maxFigures;\nelse if (wrongMarkers.length) problem = 'MARKERS: ' + wrongMarkers.join(', ');\nelse if (blockProblem) problem = blockProblem;\n// Sourcing is the reviewer's: the ledger is data the audit reads, never a rejection here.\n\nconst describe = ledger\n  .map((e) => '- ' + firstLine(e.block) + ' (' + (String(e.url || '').trim() || 'no url') + ')')\n  .join('\\n') || 'none';\nreturn { json: {\n  TITLE: title,\n  TEXT: text,\n  WORD_COUNT: words,\n  FIGURES: figureCount,\n  MAX_WORDS: max,\n  WORD_LIMIT: limit,\n  SOURCES: ledgerRead ? sourcesJSON : '',\n  SOURCES_TEXT: describe,\n  SOURCES_NOTE: 'SOURCES: ' + quoted + ' quoted',\n  FIDELITY: ledgerRead ? 'checked' : 'not run',\n  PROBLEM: problem,\n} };"
@@ -144,8 +153,8 @@
         "type": "n8n-nodes-base.set",
         "typeVersion": 3.4,
         "position": [
-          -14160,
-          -768
+          2912,
+          192
         ],
         "parameters": {
           "assignments": {
@@ -215,8 +224,8 @@
         "type": "n8n-nodes-base.set",
         "typeVersion": 3.4,
         "position": [
-          -14160,
-          -576
+          2240,
+          576
         ],
         "parameters": {
           "assignments": {
@@ -238,8 +247,8 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          -14384,
-          -688
+          2016,
+          192
         ],
         "parameters": {
           "rules": {
@@ -302,8 +311,8 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -16448,
-          -736
+          672,
+          0
         ],
         "parameters": {
           "jsCode": "// The request the article session receives: the entry's fields, nothing that reads like\n// an instruction. The prompt, the shapes and the audience levels live in the writer\n// adapter, so this graph cannot drift from the text the model is given. `session_id` follows\n// the entry, not the sheet row: a retry on the same entry continues its session and its\n// fetched corpus, and a new entry on a reused row number starts clean. `attempt` tells the\n// adapter this turn is a correction. The\n// source hosts ride on the request because the pod cannot read the deployment values:\n// `AgentRuntime.spec` carries no env, so the allowlist the proxy enforces arrives here.\nconst vars = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst row = String(vars.ROW_NUMBER || '').trim();\nif (!row) throw new Error('ROW_NUMBER is required for the run');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the article session cannot be reached');\n// The session is the entry, not the sheet row. Expiring rows renumbers the sheet, and a row\n// number reused by a later entry resumed the previous entry's session: row 5's 2026-11-17\n// dbt session was resumed for gh-95 on 2026-11-26, the writer looped for an hour and the run\n// failed at the 30-minute HTTP timeout. The URL is the identity when the entry has one; the\n// topic is the identity for an entry with no link, and a retry keeps the same topic.\nconst seed = String(vars.URL || '').trim() || String(vars.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nconst hosts = String(config.SOURCE_HOSTS || '').trim();\n// On a retry this node is fed by `switch_article_check`'s retry output, so `$json`\n// carries the reviewer's `explanation`; on the first attempt it carries the audiences.\nconst explanation = String(($json && $json.explanation) || '').trim();\nconst feedback = [\n  String(vars.FEEDBACK || '').trim(),\n  explanation ? 'The previous attempt failed the code check: ' + explanation : '',\n].filter(Boolean).join('\\n');\n// A human retry runs in its own execution, so `parse_article` has not run yet; the draft\n// the person read arrives in DRAFT_TEXT. Without it the retry re-drafts from the row and the\n// newest feedback alone, which is how the 2026-11-09 retry replaced the whole walk-through\n// with a provider how-to.\nconst previous = String(vars.DRAFT_TEXT || '').trim()\n  || ($('parse_article').isExecuted ? String($('parse_article').last().json.TEXT || '') : '');\nreturn [{ json: {\n  SESSION_ID: sessionId,\n  ATTEMPT: $runIndex + 1,\n  ARTICLE_URL: base + '/v1/chat/completions',\n  ARTIFACT_BASE: base + '/artifacts/' + sessionId,\n  SOURCE_HOSTS: hosts,\n  ARTICLE_BODY: JSON.stringify({\n    session_id: sessionId,\n    stream: false,\n    source_hosts: hosts,\n    attempt: $runIndex + 1,\n    brief: {\n      topic: String(vars.TOPIC || ''),\n      description: String(vars.DESCRIPTION || ''),\n      url: String(vars.URL || ''),\n      max_words: Number(vars.MAX_WORDS) || 0,\n      max_figures: Number(vars.MAX_FIGURES) || 3,\n      asset_types: String(vars.ASSET_TYPES || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      extra_prompt: String(vars.EXTRA_PROMPT || ''),\n      content: String(vars.CONTENT || ''),\n      feedback,\n      previous_draft: previous,\n      outline: String(vars.OUTLINE || ''),\n    },\n  }),\n} }];"
@@ -316,8 +325,8 @@
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "position": [
-          -16288,
-          -736
+          896,
+          0
         ],
         "parameters": {
           "method": "POST",
@@ -346,8 +355,8 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          -16128,
-          -736
+          1120,
+          0
         ],
         "parameters": {
           "url": "={{ $('build_article_request').first().json.ARTIFACT_BASE + '/article.md' }}",
@@ -372,8 +381,8 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          -15968,
-          -736
+          1344,
+          192
         ],
         "parameters": {
           "url": "={{ $('build_article_request').first().json.ARTIFACT_BASE + '/sources.json' }}",
@@ -395,8 +404,8 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          -16912,
-          -672
+          448,
+          384
         ],
         "parameters": {
           "rules": {
@@ -418,9 +427,18 @@
                         "type": "string",
                         "operation": "equals"
                       }
+                    },
+                    {
+                      "id": "reader-task",
+                      "leftValue": "={{ $json.TASK }}",
+                      "rightValue": "reader",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
                     }
                   ],
-                  "combinator": "and"
+                  "combinator": "or"
                 }
               },
               {
@@ -502,11 +520,11 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -16448,
-          -528
+          672,
+          768
         ],
         "parameters": {
-          "jsCode": "// The aspect pass is the writer's turn too: this request names the task, the session and\n// the draft, and the adapter renders each aspect prompt from its own registry. The graph\n// holds no aspect id and no prompt text, so adding an aspect changes the image only.\nconst req = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst row = String(req.ROW_NUMBER || '').trim();\nif (!row) throw new Error('ROW_NUMBER is required for the run');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the aspect turn cannot be reached');\nconst article = String(req.DRAFT_TEXT || '');\nif (!article.trim()) throw new Error('DRAFT_TEXT is required for the aspect turn');\n// The session follows the entry, not the row (see build_article_request); the URL, else\n// the topic, identifies it, so a retried entry keeps its corpus and a new one starts clean.\nconst seed = String(req.URL || '').trim() || String(req.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nreturn [{ json: {\n  ASPECTS_URL: base + '/v1/chat/completions',\n  ASPECTS_BODY: JSON.stringify({\n    task: 'aspects',\n    session_id: sessionId,\n    brief: {\n      topic: String(req.TOPIC || ''),\n      description: String(req.DESCRIPTION || ''),\n      url: String(req.URL || ''),\n      max_words: Number(req.MAX_WORDS) || 0,\n      asset_types: String(req.ASSET_TYPES || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      extra_prompt: String(req.EXTRA_PROMPT || ''),\n      feedback: String(req.FEEDBACK || ''),\n    },\n    article: { title: String(req.DRAFT_TITLE || ''), text: article },\n  }),\n} }];"
+          "jsCode": "// The aspect pass is the writer's turn too: this request names the task, the session and\n// the draft, and the adapter renders each aspect prompt from its own registry. The graph\n// holds no aspect id and no prompt text, so adding an aspect changes the image only.\n// The reader loop re-enters here with the improved article; the first turn reads the draft\n// the caller sent. `role` rides on this brief only; the draft, improve and audit prompts do\n// not use it.\nconst req = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst row = String(req.ROW_NUMBER || '').trim();\nif (!row) throw new Error('ROW_NUMBER is required for the run');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the aspect turn cannot be reached');\nconst improved = (() => {\n  try { return $('after_improve').isExecuted ? $('after_improve').last().json : null; } catch (e) { return null; }\n})();\nconst article = String((improved && improved.CURRENT_DRAFT) || req.DRAFT_TEXT || '');\nif (!article.trim()) throw new Error('DRAFT_TEXT is required for the aspect turn');\nconst title = String((improved && improved.CURRENT_TITLE) || req.DRAFT_TITLE || '');\nconst readerRound = improved ? Number(improved.READER_ROUND) || 0 : 0;\n// The session follows the entry, not the row (see build_article_request); the URL, else\n// the topic, identifies it, so a retried entry keeps its corpus and a new one starts clean.\nconst seed = String(req.URL || '').trim() || String(req.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nreturn [{ json: {\n  ASPECTS_URL: base + '/v1/chat/completions',\n  ASPECTS_BODY: JSON.stringify({\n    task: 'aspects',\n    session_id: sessionId,\n    brief: {\n      topic: String(req.TOPIC || ''),\n      description: String(req.DESCRIPTION || ''),\n      url: String(req.URL || ''),\n      max_words: Number(req.MAX_WORDS) || 0,\n      asset_types: String(req.ASSET_TYPES || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      role: String(config.ROLE || ''),\n      extra_prompt: String(req.EXTRA_PROMPT || ''),\n      feedback: String(req.FEEDBACK || ''),\n    },\n    article: { title, text: article },\n  }),\n  CURRENT_DRAFT: article,\n  CURRENT_TITLE: title,\n  READER_ROUND: readerRound,\n} }];\n"
         }
       },
       {
@@ -516,8 +534,8 @@
         "typeVersion": 4.4,
         "onError": "continueErrorOutput",
         "position": [
-          -16288,
-          -528
+          896,
+          576
         ],
         "parameters": {
           "jsonBody": "={{ $json.ASPECTS_BODY }}",
@@ -543,8 +561,8 @@
         "type": "n8n-nodes-base.noOp",
         "typeVersion": 1,
         "position": [
-          -16128,
-          -528
+          1120,
+          576
         ],
         "parameters": {}
       },
@@ -554,11 +572,11 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -16448,
-          -320
+          1792,
+          384
         ],
         "parameters": {
-          "jsCode": "// The edit is the same session's next turn: the draft, the findings, and - on a retry -\n// the objective problem the content writer's code re-check named. No prompt text and no\n// model id ride on the request; the adapter owns both.\nconst req = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst row = String(req.ROW_NUMBER || '').trim();\nif (!row) throw new Error('ROW_NUMBER is required for the run');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the improve turn cannot be reached');\nconst article = String(req.DRAFT_TEXT || '');\nif (!article.trim()) throw new Error('DRAFT_TEXT is required for the improve turn');\n// The session follows the entry, not the row (see build_article_request); the URL, else\n// the topic, identifies it, so a retried entry keeps its corpus and a new one starts clean.\nconst seed = String(req.URL || '').trim() || String(req.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nreturn [{ json: {\n  IMPROVE_URL: base + '/v1/chat/completions',\n  IMPROVE_BODY: JSON.stringify({\n    task: 'improve',\n    session_id: sessionId,\n    brief: {\n      topic: String(req.TOPIC || ''),\n      description: String(req.DESCRIPTION || ''),\n      url: String(req.URL || ''),\n      max_words: Number(req.MAX_WORDS) || 0,\n      asset_types: String(req.ASSET_TYPES || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      extra_prompt: String(req.EXTRA_PROMPT || ''),\n      feedback: String(req.FEEDBACK || ''),\n      outline: String(req.OUTLINE || ''),\n    },\n    article: { title: String(req.DRAFT_TITLE || ''), text: article },\n    findings: String(req.FINDINGS || ''),\n    problem: String(req.PROBLEM || ''),\n  }),\n} }];"
+          "jsCode": "// The edit is the same session's next turn: the draft, the findings, and - on a retry -\n// the objective problem the content writer's code re-check named. No prompt text and no\n// model id ride on the request; the adapter owns both.\n// The reader loop hands the edit every aspect's findings, so one turn fixes the reader's and\n// the others'; a manual improve still takes its findings from the caller.\nconst req = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst row = String(req.ROW_NUMBER || '').trim();\nif (!row) throw new Error('ROW_NUMBER is required for the run');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the improve turn cannot be reached');\nconst improved = (() => {\n  try { return $('after_improve').isExecuted ? $('after_improve').last().json : null; } catch (e) { return null; }\n})();\nconst article = String((improved && improved.CURRENT_DRAFT) || req.DRAFT_TEXT || '');\nif (!article.trim()) throw new Error('DRAFT_TEXT is required for the improve turn');\nconst title = String((improved && improved.CURRENT_TITLE) || req.DRAFT_TITLE || '');\nconst decided = (() => {\n  try { return $('reader_aspect_decision').isExecuted ? $('reader_aspect_decision').last().json : null; } catch (e) { return null; }\n})();\nconst findings = String((decided && decided.FINDINGS) || req.FINDINGS || '');\nconst readerRound = decided ? Number(decided.READER_ROUND) || 0 : 0;\n// The session follows the entry, not the row (see build_article_request); the URL, else\n// the topic, identifies it, so a retried entry keeps its corpus and a new one starts clean.\nconst seed = String(req.URL || '').trim() || String(req.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nreturn [{ json: {\n  IMPROVE_URL: base + '/v1/chat/completions',\n  IMPROVE_BODY: JSON.stringify({\n    task: 'improve',\n    session_id: sessionId,\n    brief: {\n      topic: String(req.TOPIC || ''),\n      description: String(req.DESCRIPTION || ''),\n      url: String(req.URL || ''),\n      max_words: Number(req.MAX_WORDS) || 0,\n      asset_types: String(req.ASSET_TYPES || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      extra_prompt: String(req.EXTRA_PROMPT || ''),\n      feedback: String(req.FEEDBACK || ''),\n      outline: String(req.OUTLINE || ''),\n    },\n    article: { title, text: article },\n    findings,\n    problem: String(req.PROBLEM || ''),\n  }),\n  CURRENT_DRAFT: article,\n  CURRENT_TITLE: title,\n  READER_ROUND: readerRound,\n} }];\n"
         }
       },
       {
@@ -568,8 +586,8 @@
         "typeVersion": 4.4,
         "onError": "continueErrorOutput",
         "position": [
-          -16288,
-          -320
+          2016,
+          384
         ],
         "parameters": {
           "jsonBody": "={{ $json.IMPROVE_BODY }}",
@@ -595,8 +613,8 @@
         "type": "n8n-nodes-base.noOp",
         "typeVersion": 1,
         "position": [
-          -16128,
-          -320
+          2912,
+          384
         ],
         "parameters": {}
       },
@@ -606,11 +624,11 @@
         "type": "n8n-nodes-base.stopAndError",
         "typeVersion": 1,
         "position": [
-          -16448,
-          -160
+          672,
+          576
         ],
         "parameters": {
-          "errorMessage": "={{ 'unknown TASK \"' + String($('main_trigger').first().json.TASK || '') + '\": expected draft, outline, aspects or improve' }}"
+          "errorMessage": "={{ 'unknown TASK \"' + String($('main_trigger').first().json.TASK || '') + '\": expected draft, outline, aspects, reader or improve' }}"
         }
       },
       {
@@ -619,8 +637,8 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          6400,
-          0
+          1792,
+          192
         ],
         "parameters": {
           "jsCode": "// The loop branches on the parser's verdict alone. The internal audit was a second model\n// turn per attempt: it could reject a draft the code gate passed, and on 2026-11-09 it did\n// exactly that on attempt 2. The human review is the judgement step; the code gate is the\n// only automatic one. The audit task stays on the adapter for on-demand use.\nconst parsed = $('parse_article').item.json;\nconst problem = String(parsed.PROBLEM || '').trim();\nreturn [{ json: { output: problem ? 'false' : 'true', explanation: problem } }];"
@@ -632,8 +650,8 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          6200,
-          200
+          2240,
+          192
         ],
         "parameters": {
           "jsCode": "// The audit is the writer's turn too, and it has tools: n8n sends the draft and the entry's\n// fields, and the adapter's auditor reads the artifacts and the transcript to check a claim.\n// and the adapter renders the gate prompt from its own files. One request carries both,\n// so the verdict is about the draft this run parsed and no second copy of the prompt\n// exists in the workflow.\nconst parsed = $('parse_article').first().json;\nconst req = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the review turn cannot be reached');\n// The audit is the same entry's session (see build_article_request), so it reads the run\n// that produced the draft rather than whichever entry held the row last.\nconst seed = String(req.URL || '').trim() || String(req.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nreturn [{ json: {\n  REVIEW_URL: base + '/v1/chat/completions',\n  REVIEW_BODY: JSON.stringify({\n    task: 'audit',\n    session_id: sessionId,\n    source_hosts: String(config.SOURCE_HOSTS || '').trim(),\n    brief: {\n      topic: String(req.TOPIC || ''),\n      description: String(req.DESCRIPTION || ''),\n      url: String(req.URL || ''),\n      max_words: Number(req.MAX_WORDS) || 0,\n      asset_types: String(req.ASSET_TYPES || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      extra_prompt: String(req.EXTRA_PROMPT || ''),\n      content: String(req.CONTENT || ''),\n      feedback: String(req.FEEDBACK || '').trim(),\n    },\n    article: { title: String(parsed.TITLE || ''), text: String(parsed.TEXT || '') },\n  }),\n} }];"
@@ -646,8 +664,8 @@
         "typeVersion": 4.4,
         "onError": "continueErrorOutput",
         "position": [
-          6400,
-          200
+          2464,
+          192
         ],
         "parameters": {
           "method": "POST",
@@ -673,8 +691,8 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          6600,
-          200
+          2688,
+          192
         ],
         "parameters": {
           "jsCode": "// The reviewer advises; it does not reject. Its findings ride with the draft to the human\n// review, and a transport failure is a note like any other: a review that cannot answer\n// must not cost a seven-minute draft (2026-11-09).\nconst res = $input.first().json;\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nif (transport) return [{ json: { REVIEW_NOTE: 'REVIEW: ' + transport, REVIEW_FINDINGS: '' } }];\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : {};\nif (status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  return [{ json: { REVIEW_NOTE: 'REVIEW: HTTP ' + status + (message ? ': ' + message : ' the review turn failed'), REVIEW_FINDINGS: '' } }];\n}\nconst review = body.review || {};\nconst findings = (Array.isArray(body.findings) ? body.findings : []).map((f) => note(f && f.text)).filter(Boolean).join(' ');\nreturn [{ json: { REVIEW_NOTE: note(review.explanation || 'the reviewer returned no verdict'), REVIEW_FINDINGS: findings } }];"
@@ -686,8 +704,8 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -16448,
-          -864
+          672,
+          384
         ],
         "parameters": {
           "jsCode": "// The outline turn plans the article before it is drafted, from the entry's fields and the\n// row's seed: no feedback and no previous draft, because there is no draft yet. The session\n// follows the entry, so the plan and its draft are one thread; `--no-tools` in the adapter\n// means this turn fetches no page, which is why no source hosts ride on it.\nconst req = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst row = String(req.ROW_NUMBER || '').trim();\nif (!row) throw new Error('ROW_NUMBER is required for the run');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the outline turn cannot be reached');\n// The session follows the entry, not the row (see build_article_request); the URL, else\n// the topic, identifies it, so a retried entry keeps its corpus and a new one starts clean.\nconst seed = String(req.URL || '').trim() || String(req.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nreturn [{ json: {\n  OUTLINE_URL: base + '/v1/chat/completions',\n  OUTLINE_BODY: JSON.stringify({\n    lane: 'article',\n    task: 'outline',\n    session_id: sessionId,\n    attempt: $runIndex + 1,\n    brief: {\n      topic: String(req.TOPIC || ''),\n      description: String(req.DESCRIPTION || ''),\n      url: String(req.URL || ''),\n      content: String(req.CONTENT || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      extra_prompt: String(req.EXTRA_PROMPT || ''),\n      max_words: Number(req.MAX_WORDS) || 0,\n      asset_types: String(req.ASSET_TYPES || ''),\n    },\n  }),\n} }];"
@@ -701,8 +719,8 @@
         "typeVersion": 4.4,
         "onError": "continueErrorOutput",
         "position": [
-          -16288,
-          -864
+          896,
+          384
         ],
         "parameters": {
           "method": "POST",
@@ -728,8 +746,8 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -16128,
-          -864
+          1120,
+          384
         ],
         "parameters": {
           "jsCode": "// Both outputs of the outline call meet here, the way `review_note` joins the reviewer's: the\n// regular one carries {statusCode, body}, the error one carries json.error and no status. The\n// caller reads OPTIONS and OUTLINE_ERROR and never the model's text - the adapter parsed the\n// <outline> block into this structure, per the design's \"the graph never reads raw model text\".\nconst res = $input.first().json || {};\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nif (transport) return [{ json: { OPTIONS: [], OUTLINE_ERROR: 'OUTLINE: ' + transport } }];\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : {};\nif (status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  return [{ json: { OPTIONS: [], OUTLINE_ERROR: 'OUTLINE: HTTP ' + status + (message ? ': ' + message : ' the outline turn failed') } }];\n}\nconst outline = body.outline && typeof body.outline === 'object' ? body.outline : {};\nconst failure = note(outline.error);\nif (failure) return [{ json: { OPTIONS: [], OUTLINE_ERROR: 'OUTLINE: ' + failure } }];\nconst options = (Array.isArray(outline.options) ? outline.options : []).map((option) => ({\n  shape: note(option && option.shape),\n  outcome: note(option && option.outcome),\n  sections: (Array.isArray(option && option.sections) ? option.sections : []).map((section) => ({\n    name: note(section && section.name),\n    job: note(section && section.job),\n    form: note(section && section.form) || 'prose',\n  })),\n}));\nreturn [{ json: { OPTIONS: options, OUTLINE_ERROR: '' } }];"
@@ -741,12 +759,119 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          -16208,
-          -320
+          2240,
+          384
         ],
         "parameters": {
           "jsCode": "// The improvement turn's answer, checked against the plan it was written to: the approved\n// outline names each section's form, and a fence belongs only under `code`. The twin of\n// `parse_article`'s block check, byte for byte, because an edit and a draft written to one plan\n// must be judged by one rule. A failed call carries no article and reports nothing here; the\n// missing answer is the caller's error, not a block. Data, never a throw.\nconst res = $('request_improve').first().json || {};\nconst payload = res.body && typeof res.body === 'object' ? res.body : res;\nconst article = payload.article && typeof payload.article === 'object' ? payload.article : {};\nconst text = String(article.text || '');\nconst fenced = [];\n{\n  const re = /^[ \\t]*```([^\\n`]*)\\n([\\s\\S]*?)^[ \\t]*```[ \\t]*$/gm;\n  let m;\n  while ((m = re.exec(text)) !== null) {\n    const innerBlock = m[2].replace(/\\n$/, '');\n    if (innerBlock.trim()) fenced.push(innerBlock);\n  }\n}\n// The approved outline names each section's form. A fence belongs only under `code`: the form\n// is the plan the human approved, and the count is code's for the same reason every other count\n// here is - a count a model is asked for is a count it misses. No outline, or an outline whose\n// sections carry no bracket, is an older row and has no plan to check against.\nconst FORM = /\\[(prose|list|table|code)\\]/i;\nconst forms = String(($('main_trigger').first().json || {}).OUTLINE || '')\n  .split('\\n')\n  .map((line) => FORM.exec(line))\n  .filter(Boolean);\nconst codeForms = forms.filter((match) => match[1].toLowerCase() === 'code').length;\n// The plan's forms decide blocks, not the shape: a section the outline planned as prose carries\n// no fence, and a code section carries at most one. The messages name what to write instead,\n// because the retry applies the problem as its brief.\nlet blockProblem = '';\nif (forms.length && fenced.length && !codeForms) blockProblem = 'BLOCKS: ' + fenced.length + ' fenced blocks but the approved outline declares no code section — write those steps as prose';\nelse if (forms.length && fenced.length > codeForms) blockProblem = 'BLOCKS: ' + fenced.length + ' fenced blocks against ' + codeForms + ' code section' + (codeForms === 1 ? '' : 's') + ' in the approved outline — write the extra steps as prose';\nreturn [{ json: { ...res, PROBLEM: blockProblem } }];\n"
         }
+      },
+      {
+        "parameters": {
+          "jsCode": "// The aspect answer, and the reader loop's decision. The adapter answers one findings entry\n// per aspect; the reader's is the entry with `aspect: \"reader\"` and a non-empty text (or a\n// non-zero count). The aspects task keeps its one-pass answer - it is a manual read, not this\n// loop - and the reader task improves and re-runs, bounded at three improvements.\nconst res = $input.first().json || {};\nconst config = $('set_workflow_vars').first().json;\nconst task = String(config.TASK || '').trim().toLowerCase();\nif (task !== 'reader') return [{ json: res }];\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst req = $('build_aspects_request').last().json || {};\nconst status = Number(res.statusCode || res.status || 0);\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nconst body = res.body && typeof res.body === 'object' ? res.body : res;\nlet error = transport;\nif (!error && status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  error = 'ASPECTS: HTTP ' + status + (message ? ': ' + message : ' the aspect turn failed');\n}\nconst findings = Array.isArray(body.findings) ? body.findings : null;\nif (!error && !findings) error = 'ASPECTS: the answer carried no findings';\nconst allText = findings\n  ? findings.map((entry) => note(entry && entry.text)).filter(Boolean).join('\\n\\n')\n  : '';\nconst reader = findings\n  ? findings.find((entry) => entry && String(entry.aspect || '').trim().toLowerCase() === 'reader') || null\n  : null;\nconst readerText = reader ? note(reader.text) : '';\nconst readerCount = reader ? Number(reader.count) || 0 : 0;\nconst readerError = reader ? note(reader.error) : '';\nif (!error && readerError) error = 'READER: ' + readerError;\nconst hasReader = Boolean(readerText) || readerCount > 0;\nconst round = Number(req.READER_ROUND) || 0;\nconst currentDraft = String(req.CURRENT_DRAFT || '');\nconst currentTitle = String(req.CURRENT_TITLE || '');\nconst loop = !error && hasReader && round < 3;\nreturn [{ json: {\n  LOOP: loop,\n  READER_ROUND: round,\n  CURRENT_DRAFT: currentDraft,\n  CURRENT_TITLE: currentTitle,\n  FINDINGS: allText,\n  READER_FINDINGS: readerText,\n  BOUND_REACHED: !error && hasReader && round >= 3,\n  ERROR: error,\n  text: currentDraft,\n  title: currentTitle,\n  rounds: round,\n} }];\n"
+        },
+        "id": "b9acb1e3-5d61-4ba9-b22c-a4165ac2a646",
+        "name": "reader_aspect_decision",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1344,
+          576
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "reader-loop-is-true",
+                "leftValue": "={{ $json.LOOP }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "looseTypeValidation": true,
+          "options": {}
+        },
+        "id": "11b615f0-9bfa-4b92-ad03-5d352fe4ffaf",
+        "name": "if_reader_loop",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1568,
+          576
+        ]
+      },
+      {
+        "parameters": {},
+        "id": "6b8f9540-b614-4c18-95d0-4dc463ef6f99",
+        "name": "reader_done",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          1792,
+          576
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "// The improvement turn's answer, and the loop's state: the improved article is the draft the\n// next aspects turn reads, and READER_ROUND counts the improvements taken. A failed turn keeps\n// the previous draft and ends the loop, because the bound counts improvements, not retries.\nconst res = $input.first().json || {};\nconst req = $('build_improve_request').last().json || {};\nconst config = $('set_workflow_vars').first().json;\nconst task = String(config.TASK || '').trim().toLowerCase();\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : res;\nconst article = body.article && typeof body.article === 'object' ? body.article : {};\nconst text = String(article.text || '');\nconst title = String(article.title || '').trim();\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nlet error = transport;\nif (!error && status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  error = 'IMPROVE: HTTP ' + status + (message ? ': ' + message : ' the improve turn failed');\n}\nif (!error && !text.trim()) error = 'IMPROVE: the turn returned no article';\nconst prevDraft = String(req.CURRENT_DRAFT || '');\nconst prevTitle = String(req.CURRENT_TITLE || '');\nconst round = Number(req.READER_ROUND) || 0;\nconst decided = (() => {\n  try { return $('reader_aspect_decision').isExecuted ? $('reader_aspect_decision').last().json : null; } catch (e) { return null; }\n})();\nconst findings = String((decided && decided.FINDINGS) || '');\nconst readerFindings = String((decided && decided.READER_FINDINGS) || '');\nif (task === 'reader') {\n  if (error) {\n    return [{ json: {\n      text: prevDraft,\n      title: prevTitle,\n      FINDINGS: findings,\n      READER_FINDINGS: readerFindings,\n      READER_ROUND: round,\n      rounds: round,\n      BOUND_REACHED: false,\n      ERROR: error,\n      LOOP: false,\n    } }];\n  }\n  return [{ json: {\n    CURRENT_DRAFT: text,\n    CURRENT_TITLE: title || prevTitle,\n    READER_ROUND: round + 1,\n    READER_FINDINGS: readerFindings,\n    ERROR: '',\n    LOOP: true,\n  } }];\n}\nreturn [{ json: { ...res, CURRENT_DRAFT: text || prevDraft, CURRENT_TITLE: title || prevTitle, READER_ROUND: round, ERROR: error, LOOP: false } }];\n"
+        },
+        "id": "4b190419-5640-4cb8-a5b9-dfe3edb424eb",
+        "name": "after_improve",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2464,
+          384
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "reader-loop-is-true",
+                "leftValue": "={{ $json.LOOP }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "looseTypeValidation": true,
+          "options": {}
+        },
+        "id": "4b2c9058-2870-4c44-baa6-11fbb800b412",
+        "name": "if_reader_continue",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          2688,
+          384
+        ]
       }
     ],
     "connections": {
@@ -1024,6 +1149,75 @@
       },
       "check_improved_draft": {
         "main": [
+          [
+            {
+              "node": "after_improve",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "pass_aspects_answer": {
+        "main": [
+          [
+            {
+              "node": "reader_aspect_decision",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "reader_aspect_decision": {
+        "main": [
+          [
+            {
+              "node": "if_reader_loop",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "if_reader_loop": {
+        "main": [
+          [
+            {
+              "node": "build_improve_request",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "reader_done",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "after_improve": {
+        "main": [
+          [
+            {
+              "node": "if_reader_continue",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "if_reader_continue": {
+        "main": [
+          [
+            {
+              "node": "build_aspects_request",
+              "type": "main",
+              "index": 0
+            }
+          ],
           [
             {
               "node": "pass_improve_answer",
@@ -1320,6 +1514,75 @@
       "main": [
         [
           {
+            "node": "after_improve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pass_aspects_answer": {
+      "main": [
+        [
+          {
+            "node": "reader_aspect_decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "reader_aspect_decision": {
+      "main": [
+        [
+          {
+            "node": "if_reader_loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if_reader_loop": {
+      "main": [
+        [
+          {
+            "node": "build_improve_request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "reader_done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "after_improve": {
+      "main": [
+        [
+          {
+            "node": "if_reader_continue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if_reader_continue": {
+      "main": [
+        [
+          {
+            "node": "build_aspects_request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "pass_improve_answer",
             "type": "main",
             "index": 0
@@ -1341,8 +1604,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        -17344,
-        -672
+        0,
+        384
       ],
       "parameters": {
         "workflowInputs": {
@@ -1403,6 +1666,9 @@
             },
             {
               "name": "OUTLINE"
+            },
+            {
+              "name": "READER_ROLE"
             }
           ]
         }
@@ -1414,8 +1680,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -17120,
-        -672
+        224,
+        384
       ],
       "parameters": {
         "assignments": {
@@ -1436,6 +1702,12 @@
               "id": "c3a4b5d6-e7f8-4a9b-8c1d-2e3f4a5b6c7d",
               "name": "AUDIENCE",
               "value": "={{ String($('main_trigger').first().json.AUDIENCE || 'NONE').trim().toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "d5e6f7a8-9b0c-4d1e-8f2a-3b4c5d6e7f80",
+              "name": "ROLE",
+              "value": "={{ String($('main_trigger').first().json.READER_ROLE || '').trim() }}",
               "type": "string"
             },
             {
@@ -1462,8 +1734,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -15632,
-        -736
+        1568,
+        192
       ],
       "parameters": {
         "jsCode": "// The two things the caller needs out of the session's answer: the H1, which the row\n// stores as ARTICLE_TITLE and the entry point turns into the frozen slug, and the body,\n// which carries one `<!-- asset:<type> -->` marker per requested asset. The word budget is\n// checked here rather than trusted to the model: a mandatory count in a format is a count\n// that gets invented when the real one is missing.\n//\n// A problem is reported as data (`PROBLEM`), never thrown: a draft that ran long or came\n// back without a title is retried by the review loop below, and only a run that exhausts\n// its attempts reports the reason to the caller.\n//\n// MAX_WORDS is required. The entry point resolves the row's budget and the 1200 default,\n// so a value missing here is a caller bug: fail loudly rather than guess a bound.\nconst req = $('set_workflow_vars').first().json;\nconst max = Number(req.MAX_WORDS);\nif (!isFinite(max) || max <= 0) throw new Error('MAX_WORDS is required and must be a positive number');\nconst read = (name) => {\n  try {\n    return $(name).first().json;\n  } catch (e) {\n    return null;\n  }\n};\n// An HTTP Request node answers {data, headers, statusCode, statusMessage}; the payload is\n// `data`. Read that first and keep the older `body` key, because the shape of the answer\n// is the node's configuration and a silent fall-through here is an empty draft.\nconst answer = (res) => {\n  if (!res) return '';\n  if (typeof res.data === 'string') return res.data;\n  return typeof res.body === 'string' ? res.body : '';\n};\n// The adapter serves article.md; a turn that answered 4xx or wrote nothing has no draft.\nconst fetched = read('fetch_article');\nconst fetchedText = answer(fetched);\nlet raw = '';\nif (fetchedText) raw = fetchedText;\nelse raw = String($json.output || $json.text || '');\nconst posted = read('request_article');\nlet sessionProblem = '';\nif (posted && Number(posted.statusCode || posted.status || 0) >= 400) {\n  const status = Number(posted.statusCode || posted.status || 0);\n  let reason = '';\n  try {\n    const body = JSON.parse(answer(posted) || '{}');\n    reason = String((body.error && body.error.message) || body.message || '').trim();\n  } catch (e) {\n    reason = answer(posted).trim().slice(0, 300);\n  }\n  sessionProblem = 'SESSION: HTTP ' + status + (reason ? ': ' + reason : ' the article session refused the turn');\n}\n// A turn that answered 200 but wrote no article.md is a failed fetch, and the read below\n// would see the error page as the draft: name the fetch rather than the missing H1.\nlet draftProblem = '';\nif (fetched && Number(fetched.statusCode || fetched.status || 0) >= 400) {\n  const status = Number(fetched.statusCode || fetched.status || 0);\n  const reason = fetchedText.trim().slice(0, 300);\n  draftProblem = 'DRAFT: HTTP ' + status + (reason ? ': ' + reason : ' the article session wrote no article.md');\n}\nconst block = /<article>([\\s\\S]*?)<\\/article>/.exec(raw);\nconst inner = (block ? block[1] : raw).trim();\nconst HEAD = /^#\\s+(.+?)\\s*$/;\nlet title = '';\nconst body = [];\nfor (const line of inner.split('\\n')) {\n  if (!title && !body.length && HEAD.test(line.trim())) {\n    title = line.trim().replace(HEAD, '$1');\n    continue;\n  }\n  body.push(line);\n}\nconst text = body.join('\\n').trim();\n// A marker is an instruction to the publishing step, not prose the reader counts.\n// A model cannot count words, so a draft a little over the budget is the budget met: 10%\n// covers a counting slip without letting the article run long (row 3, 2026-10-30, died at\n// 1248 words against 1200 with every other check passing). Integer arithmetic, because\n// 1200 * 1.1 is 1320.0000000000002 in a double and Math.ceil would add a word.\nconst limit = Math.ceil(max * 11 / 10);\nconst words = text.replace(/<!--[\\s\\S]*?-->/g, ' ').split(/\\s+/).filter(Boolean).length;\n// The marker set is counted here rather than trusted to the review: how many markers a draft\n// carries is a count, and a count a model is asked for is a count it misses. Both drafts of\n// execution 14228 carried the same marker twice, the gate passed them, and the article ended up\n// referencing one illustration twice.\nconst requested = String($('main_trigger').first().json.ASSET_TYPES || '')\n  .split(',').map((s) => s.trim()).filter(Boolean);\nconst markers = (text.match(/<!--\\s*asset:[a-zA-Z0-9_]+\\s*-->/g) || [])\n  .map((m) => m.replace('<!--', '').replace('-->', '').replace('asset:', '').trim());\n// `figure` is the section-figure slot, not a type: the draft may carry several, and the\n// caller numbers them in document order. It is exempt from the one-marker-per-type rule and\n// bounded by the row's cap instead.\nconst wrongMarkers = [\n  ...requested.filter((t) => markers.filter((m) => m === t).length !== 1)\n    .map((t) => t + ' x' + markers.filter((m) => m === t).length),\n  ...markers.filter((m) => m !== 'figure' && !requested.includes(m)).map((m) => m + ' not requested'),\n];\nconst figureCount = markers.filter((m) => m === 'figure').length;\nconst maxFigures = Number(req.MAX_FIGURES) > 0 ? Number(req.MAX_FIGURES) : 3;\n// Every fence is a quotation. The ledger is the server's answer, not the model's: an entry\n// whose URL did not answer was dropped before this node ran, and an entry the server could not\n// find on the page is `found: false`. Whitespace is collapsed on both sides because the docs\n// render the same YAML with other indentation; the excerpt is the page text the server matched,\n// so comparing it to the block is the hash comparison without a crypto module Code nodes lack.\nconst norm = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst fenced = [];\n{\n  const re = /^[ \\t]*```([^\\n`]*)\\n([\\s\\S]*?)^[ \\t]*```[ \\t]*$/gm;\n  let m;\n  while ((m = re.exec(text)) !== null) {\n    const innerBlock = m[2].replace(/\\n$/, '');\n    if (innerBlock.trim()) fenced.push(innerBlock);\n  }\n}\n// The approved outline names each section's form. A fence belongs only under `code`: the form\n// is the plan the human approved, and the count is code's for the same reason every other count\n// here is - a count a model is asked for is a count it misses. No outline, or an outline whose\n// sections carry no bracket, is an older row and has no plan to check against.\nconst FORM = /\\[(prose|list|table|code)\\]/i;\nconst forms = String(($('main_trigger').first().json || {}).OUTLINE || '')\n  .split('\\n')\n  .map((line) => FORM.exec(line))\n  .filter(Boolean);\nconst codeForms = forms.filter((match) => match[1].toLowerCase() === 'code').length;\nconst sourcesJSON = (() => {\n  const res = read('fetch_sources');\n  const body = answer(res);\n  if (!body.trim()) return '';\n  if (Number(res.statusCode || res.status || 0) >= 400) return '';\n  return body;\n})();\nlet ledger = [];\nlet ledgerRead = false;\nlet ledgerError = '';\nif (sourcesJSON) {\n  try {\n    const data = JSON.parse(sourcesJSON);\n    const list = Array.isArray(data) ? data : data && Array.isArray(data.sources) ? data.sources : null;\n    if (!list) throw new Error('sources.json carries no sources array');\n    ledger = list.filter((e) => e && norm(e.block) !== '');\n    ledgerRead = true;\n  } catch (e) {\n    ledgerError = e.message;\n  }\n}\nconst firstLine = (value) => String(value || '').split('\\n').map((l) => l.trim()).filter(Boolean)[0] || 'a fenced block';\nconst unverified = [];\nlet quoted = 0;\nfor (const fencedBlock of fenced) {\n  const key = norm(fencedBlock);\n  const head = firstLine(fencedBlock);\n  const entry = ledger.find((e) => norm(e.block) === key);\n  if (!entry) {\n    unverified.push('UNQUOTED: \"' + head + '\" is not in sources.json');\n    continue;\n  }\n  const url = String(entry.url || '').trim() || 'its url';\n  if (entry.found !== true) {\n    unverified.push('SOURCE_NOT_FOUND: \"' + head + '\" was not found at ' + url);\n    continue;\n  }\n  const failure = String(entry.validation_error || '').trim();\n  if (failure) {\n    unverified.push('VALIDATION_FAILED: \"' + head + '\" (' + url + '): ' + failure);\n    continue;\n  }\n  // A derived block is verified by the names it uses, not by its bytes: the server found\n  // every one of them on a page this run read, so there is no excerpt to compare.\n  if (String(entry.mode || 'quoted') === 'derived') { quoted += 1; continue; }\n  if (norm(entry.excerpt) !== key) {\n    unverified.push('UNQUOTED: \"' + head + '\" no longer matches ' + url);\n    continue;\n  }\n  quoted += 1;\n}\nlet sourceProblem = '';\nif (fenced.length && !ledgerRead) {\n  sourceProblem = 'SOURCES: sources.json could not be read'\n    + (ledgerError ? ' (' + ledgerError + ')' : '')\n    + '; a fenced block cannot be verified';\n} else if (unverified.length) {\n  sourceProblem = unverified.join('; ');\n}\n// The plan's forms decide blocks, not the shape: a section the outline planned as prose carries\n// no fence, and a code section carries at most one. The messages name what to write instead,\n// because the retry applies the problem as its brief.\nlet blockProblem = '';\nif (forms.length && fenced.length && !codeForms) blockProblem = 'BLOCKS: ' + fenced.length + ' fenced blocks but the approved outline declares no code section — write those steps as prose';\nelse if (forms.length && fenced.length > codeForms) blockProblem = 'BLOCKS: ' + fenced.length + ' fenced blocks against ' + codeForms + ' code section' + (codeForms === 1 ? '' : 's') + ' in the approved outline — write the extra steps as prose';\nlet problem = '';\nif (sessionProblem) problem = sessionProblem;\nelse if (draftProblem) problem = draftProblem;\nelse if (!text) problem = 'EMPTY_DRAFT: the model returned no article body';\nelse if (!title) problem = 'EMPTY_TITLE: the draft has no H1 title';\nelse if (words > limit) problem = 'OVER_BUDGET: ' + words + ' words against a limit of ' + limit + ' (MAX_WORDS=' + max + ')';\nelse if (figureCount > maxFigures) problem = 'FIGURES: ' + figureCount + ' section figures, at most ' + maxFigures;\nelse if (wrongMarkers.length) problem = 'MARKERS: ' + wrongMarkers.join(', ');\nelse if (blockProblem) problem = blockProblem;\n// Sourcing is the reviewer's: the ledger is data the audit reads, never a rejection here.\n\nconst describe = ledger\n  .map((e) => '- ' + firstLine(e.block) + ' (' + (String(e.url || '').trim() || 'no url') + ')')\n  .join('\\n') || 'none';\nreturn { json: {\n  TITLE: title,\n  TEXT: text,\n  WORD_COUNT: words,\n  FIGURES: figureCount,\n  MAX_WORDS: max,\n  WORD_LIMIT: limit,\n  SOURCES: ledgerRead ? sourcesJSON : '',\n  SOURCES_TEXT: describe,\n  SOURCES_NOTE: 'SOURCES: ' + quoted + ' quoted',\n  FIDELITY: ledgerRead ? 'checked' : 'not run',\n  PROBLEM: problem,\n} };"
@@ -1475,8 +1747,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -14160,
-        -768
+        2912,
+        192
       ],
       "parameters": {
         "assignments": {
@@ -1546,8 +1818,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -14160,
-        -576
+        2240,
+        576
       ],
       "parameters": {
         "assignments": {
@@ -1569,8 +1841,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        -14384,
-        -688
+        2016,
+        192
       ],
       "parameters": {
         "rules": {
@@ -1633,8 +1905,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -16448,
-        -736
+        672,
+        0
       ],
       "parameters": {
         "jsCode": "// The request the article session receives: the entry's fields, nothing that reads like\n// an instruction. The prompt, the shapes and the audience levels live in the writer\n// adapter, so this graph cannot drift from the text the model is given. `session_id` follows\n// the entry, not the sheet row: a retry on the same entry continues its session and its\n// fetched corpus, and a new entry on a reused row number starts clean. `attempt` tells the\n// adapter this turn is a correction. The\n// source hosts ride on the request because the pod cannot read the deployment values:\n// `AgentRuntime.spec` carries no env, so the allowlist the proxy enforces arrives here.\nconst vars = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst row = String(vars.ROW_NUMBER || '').trim();\nif (!row) throw new Error('ROW_NUMBER is required for the run');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the article session cannot be reached');\n// The session is the entry, not the sheet row. Expiring rows renumbers the sheet, and a row\n// number reused by a later entry resumed the previous entry's session: row 5's 2026-11-17\n// dbt session was resumed for gh-95 on 2026-11-26, the writer looped for an hour and the run\n// failed at the 30-minute HTTP timeout. The URL is the identity when the entry has one; the\n// topic is the identity for an entry with no link, and a retry keeps the same topic.\nconst seed = String(vars.URL || '').trim() || String(vars.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nconst hosts = String(config.SOURCE_HOSTS || '').trim();\n// On a retry this node is fed by `switch_article_check`'s retry output, so `$json`\n// carries the reviewer's `explanation`; on the first attempt it carries the audiences.\nconst explanation = String(($json && $json.explanation) || '').trim();\nconst feedback = [\n  String(vars.FEEDBACK || '').trim(),\n  explanation ? 'The previous attempt failed the code check: ' + explanation : '',\n].filter(Boolean).join('\\n');\n// A human retry runs in its own execution, so `parse_article` has not run yet; the draft\n// the person read arrives in DRAFT_TEXT. Without it the retry re-drafts from the row and the\n// newest feedback alone, which is how the 2026-11-09 retry replaced the whole walk-through\n// with a provider how-to.\nconst previous = String(vars.DRAFT_TEXT || '').trim()\n  || ($('parse_article').isExecuted ? String($('parse_article').last().json.TEXT || '') : '');\nreturn [{ json: {\n  SESSION_ID: sessionId,\n  ATTEMPT: $runIndex + 1,\n  ARTICLE_URL: base + '/v1/chat/completions',\n  ARTIFACT_BASE: base + '/artifacts/' + sessionId,\n  SOURCE_HOSTS: hosts,\n  ARTICLE_BODY: JSON.stringify({\n    session_id: sessionId,\n    stream: false,\n    source_hosts: hosts,\n    attempt: $runIndex + 1,\n    brief: {\n      topic: String(vars.TOPIC || ''),\n      description: String(vars.DESCRIPTION || ''),\n      url: String(vars.URL || ''),\n      max_words: Number(vars.MAX_WORDS) || 0,\n      max_figures: Number(vars.MAX_FIGURES) || 3,\n      asset_types: String(vars.ASSET_TYPES || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      extra_prompt: String(vars.EXTRA_PROMPT || ''),\n      content: String(vars.CONTENT || ''),\n      feedback,\n      previous_draft: previous,\n      outline: String(vars.OUTLINE || ''),\n    },\n  }),\n} }];"
@@ -1647,8 +1919,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -16288,
-        -736
+        896,
+        0
       ],
       "parameters": {
         "method": "POST",
@@ -1677,8 +1949,8 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        -16128,
-        -736
+        1120,
+        0
       ],
       "parameters": {
         "url": "={{ $('build_article_request').first().json.ARTIFACT_BASE + '/article.md' }}",
@@ -1703,8 +1975,8 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        -15968,
-        -736
+        1344,
+        192
       ],
       "parameters": {
         "url": "={{ $('build_article_request').first().json.ARTIFACT_BASE + '/sources.json' }}",
@@ -1726,8 +1998,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        -16912,
-        -672
+        448,
+        384
       ],
       "parameters": {
         "rules": {
@@ -1749,9 +2021,18 @@
                       "type": "string",
                       "operation": "equals"
                     }
+                  },
+                  {
+                    "id": "reader-task",
+                    "leftValue": "={{ $json.TASK }}",
+                    "rightValue": "reader",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
                   }
                 ],
-                "combinator": "and"
+                "combinator": "or"
               }
             },
             {
@@ -1833,11 +2114,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -16448,
-        -528
+        672,
+        768
       ],
       "parameters": {
-        "jsCode": "// The aspect pass is the writer's turn too: this request names the task, the session and\n// the draft, and the adapter renders each aspect prompt from its own registry. The graph\n// holds no aspect id and no prompt text, so adding an aspect changes the image only.\nconst req = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst row = String(req.ROW_NUMBER || '').trim();\nif (!row) throw new Error('ROW_NUMBER is required for the run');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the aspect turn cannot be reached');\nconst article = String(req.DRAFT_TEXT || '');\nif (!article.trim()) throw new Error('DRAFT_TEXT is required for the aspect turn');\n// The session follows the entry, not the row (see build_article_request); the URL, else\n// the topic, identifies it, so a retried entry keeps its corpus and a new one starts clean.\nconst seed = String(req.URL || '').trim() || String(req.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nreturn [{ json: {\n  ASPECTS_URL: base + '/v1/chat/completions',\n  ASPECTS_BODY: JSON.stringify({\n    task: 'aspects',\n    session_id: sessionId,\n    brief: {\n      topic: String(req.TOPIC || ''),\n      description: String(req.DESCRIPTION || ''),\n      url: String(req.URL || ''),\n      max_words: Number(req.MAX_WORDS) || 0,\n      asset_types: String(req.ASSET_TYPES || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      extra_prompt: String(req.EXTRA_PROMPT || ''),\n      feedback: String(req.FEEDBACK || ''),\n    },\n    article: { title: String(req.DRAFT_TITLE || ''), text: article },\n  }),\n} }];"
+        "jsCode": "// The aspect pass is the writer's turn too: this request names the task, the session and\n// the draft, and the adapter renders each aspect prompt from its own registry. The graph\n// holds no aspect id and no prompt text, so adding an aspect changes the image only.\n// The reader loop re-enters here with the improved article; the first turn reads the draft\n// the caller sent. `role` rides on this brief only; the draft, improve and audit prompts do\n// not use it.\nconst req = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst row = String(req.ROW_NUMBER || '').trim();\nif (!row) throw new Error('ROW_NUMBER is required for the run');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the aspect turn cannot be reached');\nconst improved = (() => {\n  try { return $('after_improve').isExecuted ? $('after_improve').last().json : null; } catch (e) { return null; }\n})();\nconst article = String((improved && improved.CURRENT_DRAFT) || req.DRAFT_TEXT || '');\nif (!article.trim()) throw new Error('DRAFT_TEXT is required for the aspect turn');\nconst title = String((improved && improved.CURRENT_TITLE) || req.DRAFT_TITLE || '');\nconst readerRound = improved ? Number(improved.READER_ROUND) || 0 : 0;\n// The session follows the entry, not the row (see build_article_request); the URL, else\n// the topic, identifies it, so a retried entry keeps its corpus and a new one starts clean.\nconst seed = String(req.URL || '').trim() || String(req.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nreturn [{ json: {\n  ASPECTS_URL: base + '/v1/chat/completions',\n  ASPECTS_BODY: JSON.stringify({\n    task: 'aspects',\n    session_id: sessionId,\n    brief: {\n      topic: String(req.TOPIC || ''),\n      description: String(req.DESCRIPTION || ''),\n      url: String(req.URL || ''),\n      max_words: Number(req.MAX_WORDS) || 0,\n      asset_types: String(req.ASSET_TYPES || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      role: String(config.ROLE || ''),\n      extra_prompt: String(req.EXTRA_PROMPT || ''),\n      feedback: String(req.FEEDBACK || ''),\n    },\n    article: { title, text: article },\n  }),\n  CURRENT_DRAFT: article,\n  CURRENT_TITLE: title,\n  READER_ROUND: readerRound,\n} }];\n"
       }
     },
     {
@@ -1847,8 +2128,8 @@
       "typeVersion": 4.4,
       "onError": "continueErrorOutput",
       "position": [
-        -16288,
-        -528
+        896,
+        576
       ],
       "parameters": {
         "jsonBody": "={{ $json.ASPECTS_BODY }}",
@@ -1874,8 +2155,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        -16128,
-        -528
+        1120,
+        576
       ],
       "parameters": {}
     },
@@ -1885,11 +2166,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -16448,
-        -320
+        1792,
+        384
       ],
       "parameters": {
-        "jsCode": "// The edit is the same session's next turn: the draft, the findings, and - on a retry -\n// the objective problem the content writer's code re-check named. No prompt text and no\n// model id ride on the request; the adapter owns both.\nconst req = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst row = String(req.ROW_NUMBER || '').trim();\nif (!row) throw new Error('ROW_NUMBER is required for the run');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the improve turn cannot be reached');\nconst article = String(req.DRAFT_TEXT || '');\nif (!article.trim()) throw new Error('DRAFT_TEXT is required for the improve turn');\n// The session follows the entry, not the row (see build_article_request); the URL, else\n// the topic, identifies it, so a retried entry keeps its corpus and a new one starts clean.\nconst seed = String(req.URL || '').trim() || String(req.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nreturn [{ json: {\n  IMPROVE_URL: base + '/v1/chat/completions',\n  IMPROVE_BODY: JSON.stringify({\n    task: 'improve',\n    session_id: sessionId,\n    brief: {\n      topic: String(req.TOPIC || ''),\n      description: String(req.DESCRIPTION || ''),\n      url: String(req.URL || ''),\n      max_words: Number(req.MAX_WORDS) || 0,\n      asset_types: String(req.ASSET_TYPES || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      extra_prompt: String(req.EXTRA_PROMPT || ''),\n      feedback: String(req.FEEDBACK || ''),\n      outline: String(req.OUTLINE || ''),\n    },\n    article: { title: String(req.DRAFT_TITLE || ''), text: article },\n    findings: String(req.FINDINGS || ''),\n    problem: String(req.PROBLEM || ''),\n  }),\n} }];"
+        "jsCode": "// The edit is the same session's next turn: the draft, the findings, and - on a retry -\n// the objective problem the content writer's code re-check named. No prompt text and no\n// model id ride on the request; the adapter owns both.\n// The reader loop hands the edit every aspect's findings, so one turn fixes the reader's and\n// the others'; a manual improve still takes its findings from the caller.\nconst req = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst row = String(req.ROW_NUMBER || '').trim();\nif (!row) throw new Error('ROW_NUMBER is required for the run');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the improve turn cannot be reached');\nconst improved = (() => {\n  try { return $('after_improve').isExecuted ? $('after_improve').last().json : null; } catch (e) { return null; }\n})();\nconst article = String((improved && improved.CURRENT_DRAFT) || req.DRAFT_TEXT || '');\nif (!article.trim()) throw new Error('DRAFT_TEXT is required for the improve turn');\nconst title = String((improved && improved.CURRENT_TITLE) || req.DRAFT_TITLE || '');\nconst decided = (() => {\n  try { return $('reader_aspect_decision').isExecuted ? $('reader_aspect_decision').last().json : null; } catch (e) { return null; }\n})();\nconst findings = String((decided && decided.FINDINGS) || req.FINDINGS || '');\nconst readerRound = decided ? Number(decided.READER_ROUND) || 0 : 0;\n// The session follows the entry, not the row (see build_article_request); the URL, else\n// the topic, identifies it, so a retried entry keeps its corpus and a new one starts clean.\nconst seed = String(req.URL || '').trim() || String(req.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nreturn [{ json: {\n  IMPROVE_URL: base + '/v1/chat/completions',\n  IMPROVE_BODY: JSON.stringify({\n    task: 'improve',\n    session_id: sessionId,\n    brief: {\n      topic: String(req.TOPIC || ''),\n      description: String(req.DESCRIPTION || ''),\n      url: String(req.URL || ''),\n      max_words: Number(req.MAX_WORDS) || 0,\n      asset_types: String(req.ASSET_TYPES || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      extra_prompt: String(req.EXTRA_PROMPT || ''),\n      feedback: String(req.FEEDBACK || ''),\n      outline: String(req.OUTLINE || ''),\n    },\n    article: { title, text: article },\n    findings,\n    problem: String(req.PROBLEM || ''),\n  }),\n  CURRENT_DRAFT: article,\n  CURRENT_TITLE: title,\n  READER_ROUND: readerRound,\n} }];\n"
       }
     },
     {
@@ -1899,8 +2180,8 @@
       "typeVersion": 4.4,
       "onError": "continueErrorOutput",
       "position": [
-        -16288,
-        -320
+        2016,
+        384
       ],
       "parameters": {
         "jsonBody": "={{ $json.IMPROVE_BODY }}",
@@ -1926,8 +2207,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        -16128,
-        -320
+        2912,
+        384
       ],
       "parameters": {}
     },
@@ -1937,11 +2218,11 @@
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
       "position": [
-        -16448,
-        -160
+        672,
+        576
       ],
       "parameters": {
-        "errorMessage": "={{ 'unknown TASK \"' + String($('main_trigger').first().json.TASK || '') + '\": expected draft, outline, aspects or improve' }}"
+        "errorMessage": "={{ 'unknown TASK \"' + String($('main_trigger').first().json.TASK || '') + '\": expected draft, outline, aspects, reader or improve' }}"
       }
     },
     {
@@ -1950,8 +2231,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6400,
-        0
+        1792,
+        192
       ],
       "parameters": {
         "jsCode": "// The loop branches on the parser's verdict alone. The internal audit was a second model\n// turn per attempt: it could reject a draft the code gate passed, and on 2026-11-09 it did\n// exactly that on attempt 2. The human review is the judgement step; the code gate is the\n// only automatic one. The audit task stays on the adapter for on-demand use.\nconst parsed = $('parse_article').item.json;\nconst problem = String(parsed.PROBLEM || '').trim();\nreturn [{ json: { output: problem ? 'false' : 'true', explanation: problem } }];"
@@ -1963,8 +2244,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6200,
-        200
+        2240,
+        192
       ],
       "parameters": {
         "jsCode": "// The audit is the writer's turn too, and it has tools: n8n sends the draft and the entry's\n// fields, and the adapter's auditor reads the artifacts and the transcript to check a claim.\n// and the adapter renders the gate prompt from its own files. One request carries both,\n// so the verdict is about the draft this run parsed and no second copy of the prompt\n// exists in the workflow.\nconst parsed = $('parse_article').first().json;\nconst req = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the review turn cannot be reached');\n// The audit is the same entry's session (see build_article_request), so it reads the run\n// that produced the draft rather than whichever entry held the row last.\nconst seed = String(req.URL || '').trim() || String(req.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nreturn [{ json: {\n  REVIEW_URL: base + '/v1/chat/completions',\n  REVIEW_BODY: JSON.stringify({\n    task: 'audit',\n    session_id: sessionId,\n    source_hosts: String(config.SOURCE_HOSTS || '').trim(),\n    brief: {\n      topic: String(req.TOPIC || ''),\n      description: String(req.DESCRIPTION || ''),\n      url: String(req.URL || ''),\n      max_words: Number(req.MAX_WORDS) || 0,\n      asset_types: String(req.ASSET_TYPES || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      extra_prompt: String(req.EXTRA_PROMPT || ''),\n      content: String(req.CONTENT || ''),\n      feedback: String(req.FEEDBACK || '').trim(),\n    },\n    article: { title: String(parsed.TITLE || ''), text: String(parsed.TEXT || '') },\n  }),\n} }];"
@@ -1977,8 +2258,8 @@
       "typeVersion": 4.4,
       "onError": "continueErrorOutput",
       "position": [
-        6400,
-        200
+        2464,
+        192
       ],
       "parameters": {
         "method": "POST",
@@ -2004,8 +2285,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6600,
-        200
+        2688,
+        192
       ],
       "parameters": {
         "jsCode": "// The reviewer advises; it does not reject. Its findings ride with the draft to the human\n// review, and a transport failure is a note like any other: a review that cannot answer\n// must not cost a seven-minute draft (2026-11-09).\nconst res = $input.first().json;\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nif (transport) return [{ json: { REVIEW_NOTE: 'REVIEW: ' + transport, REVIEW_FINDINGS: '' } }];\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : {};\nif (status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  return [{ json: { REVIEW_NOTE: 'REVIEW: HTTP ' + status + (message ? ': ' + message : ' the review turn failed'), REVIEW_FINDINGS: '' } }];\n}\nconst review = body.review || {};\nconst findings = (Array.isArray(body.findings) ? body.findings : []).map((f) => note(f && f.text)).filter(Boolean).join(' ');\nreturn [{ json: { REVIEW_NOTE: note(review.explanation || 'the reviewer returned no verdict'), REVIEW_FINDINGS: findings } }];"
@@ -2017,8 +2298,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -16448,
-        -864
+        672,
+        384
       ],
       "parameters": {
         "jsCode": "// The outline turn plans the article before it is drafted, from the entry's fields and the\n// row's seed: no feedback and no previous draft, because there is no draft yet. The session\n// follows the entry, so the plan and its draft are one thread; `--no-tools` in the adapter\n// means this turn fetches no page, which is why no source hosts ride on it.\nconst req = $('main_trigger').first().json;\nconst config = $('set_workflow_vars').first().json;\nconst row = String(req.ROW_NUMBER || '').trim();\nif (!row) throw new Error('ROW_NUMBER is required for the run');\nconst base = String($env.ARTICLE_WRITER_URL || '').replace(/\\/+$/, '');\nif (!base) throw new Error('ARTICLE_WRITER_URL is not set; the outline turn cannot be reached');\n// The session follows the entry, not the row (see build_article_request); the URL, else\n// the topic, identifies it, so a retried entry keeps its corpus and a new one starts clean.\nconst seed = String(req.URL || '').trim() || String(req.TOPIC || '').trim();\nif (!seed) throw new Error('URL or TOPIC is required: the session id is derived from the entry');\nlet h = 2166136261;\nfor (const ch of seed) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }\nconst sessionId = 'article-' + (h >>> 0).toString(36);\nreturn [{ json: {\n  OUTLINE_URL: base + '/v1/chat/completions',\n  OUTLINE_BODY: JSON.stringify({\n    lane: 'article',\n    task: 'outline',\n    session_id: sessionId,\n    attempt: $runIndex + 1,\n    brief: {\n      topic: String(req.TOPIC || ''),\n      description: String(req.DESCRIPTION || ''),\n      url: String(req.URL || ''),\n      content: String(req.CONTENT || ''),\n      audience: String(config.AUDIENCE || 'NONE'),\n      extra_prompt: String(req.EXTRA_PROMPT || ''),\n      max_words: Number(req.MAX_WORDS) || 0,\n      asset_types: String(req.ASSET_TYPES || ''),\n    },\n  }),\n} }];"
@@ -2032,8 +2313,8 @@
       "typeVersion": 4.4,
       "onError": "continueErrorOutput",
       "position": [
-        -16288,
-        -864
+        896,
+        384
       ],
       "parameters": {
         "method": "POST",
@@ -2059,8 +2340,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -16128,
-        -864
+        1120,
+        384
       ],
       "parameters": {
         "jsCode": "// Both outputs of the outline call meet here, the way `review_note` joins the reviewer's: the\n// regular one carries {statusCode, body}, the error one carries json.error and no status. The\n// caller reads OPTIONS and OUTLINE_ERROR and never the model's text - the adapter parsed the\n// <outline> block into this structure, per the design's \"the graph never reads raw model text\".\nconst res = $input.first().json || {};\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nif (transport) return [{ json: { OPTIONS: [], OUTLINE_ERROR: 'OUTLINE: ' + transport } }];\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : {};\nif (status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  return [{ json: { OPTIONS: [], OUTLINE_ERROR: 'OUTLINE: HTTP ' + status + (message ? ': ' + message : ' the outline turn failed') } }];\n}\nconst outline = body.outline && typeof body.outline === 'object' ? body.outline : {};\nconst failure = note(outline.error);\nif (failure) return [{ json: { OPTIONS: [], OUTLINE_ERROR: 'OUTLINE: ' + failure } }];\nconst options = (Array.isArray(outline.options) ? outline.options : []).map((option) => ({\n  shape: note(option && option.shape),\n  outcome: note(option && option.outcome),\n  sections: (Array.isArray(option && option.sections) ? option.sections : []).map((section) => ({\n    name: note(section && section.name),\n    job: note(section && section.job),\n    form: note(section && section.form) || 'prose',\n  })),\n}));\nreturn [{ json: { OPTIONS: options, OUTLINE_ERROR: '' } }];"
@@ -2072,12 +2353,119 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -16208,
-        -320
+        2240,
+        384
       ],
       "parameters": {
         "jsCode": "// The improvement turn's answer, checked against the plan it was written to: the approved\n// outline names each section's form, and a fence belongs only under `code`. The twin of\n// `parse_article`'s block check, byte for byte, because an edit and a draft written to one plan\n// must be judged by one rule. A failed call carries no article and reports nothing here; the\n// missing answer is the caller's error, not a block. Data, never a throw.\nconst res = $('request_improve').first().json || {};\nconst payload = res.body && typeof res.body === 'object' ? res.body : res;\nconst article = payload.article && typeof payload.article === 'object' ? payload.article : {};\nconst text = String(article.text || '');\nconst fenced = [];\n{\n  const re = /^[ \\t]*```([^\\n`]*)\\n([\\s\\S]*?)^[ \\t]*```[ \\t]*$/gm;\n  let m;\n  while ((m = re.exec(text)) !== null) {\n    const innerBlock = m[2].replace(/\\n$/, '');\n    if (innerBlock.trim()) fenced.push(innerBlock);\n  }\n}\n// The approved outline names each section's form. A fence belongs only under `code`: the form\n// is the plan the human approved, and the count is code's for the same reason every other count\n// here is - a count a model is asked for is a count it misses. No outline, or an outline whose\n// sections carry no bracket, is an older row and has no plan to check against.\nconst FORM = /\\[(prose|list|table|code)\\]/i;\nconst forms = String(($('main_trigger').first().json || {}).OUTLINE || '')\n  .split('\\n')\n  .map((line) => FORM.exec(line))\n  .filter(Boolean);\nconst codeForms = forms.filter((match) => match[1].toLowerCase() === 'code').length;\n// The plan's forms decide blocks, not the shape: a section the outline planned as prose carries\n// no fence, and a code section carries at most one. The messages name what to write instead,\n// because the retry applies the problem as its brief.\nlet blockProblem = '';\nif (forms.length && fenced.length && !codeForms) blockProblem = 'BLOCKS: ' + fenced.length + ' fenced blocks but the approved outline declares no code section — write those steps as prose';\nelse if (forms.length && fenced.length > codeForms) blockProblem = 'BLOCKS: ' + fenced.length + ' fenced blocks against ' + codeForms + ' code section' + (codeForms === 1 ? '' : 's') + ' in the approved outline — write the extra steps as prose';\nreturn [{ json: { ...res, PROBLEM: blockProblem } }];\n"
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "// The aspect answer, and the reader loop's decision. The adapter answers one findings entry\n// per aspect; the reader's is the entry with `aspect: \"reader\"` and a non-empty text (or a\n// non-zero count). The aspects task keeps its one-pass answer - it is a manual read, not this\n// loop - and the reader task improves and re-runs, bounded at three improvements.\nconst res = $input.first().json || {};\nconst config = $('set_workflow_vars').first().json;\nconst task = String(config.TASK || '').trim().toLowerCase();\nif (task !== 'reader') return [{ json: res }];\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst req = $('build_aspects_request').last().json || {};\nconst status = Number(res.statusCode || res.status || 0);\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nconst body = res.body && typeof res.body === 'object' ? res.body : res;\nlet error = transport;\nif (!error && status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  error = 'ASPECTS: HTTP ' + status + (message ? ': ' + message : ' the aspect turn failed');\n}\nconst findings = Array.isArray(body.findings) ? body.findings : null;\nif (!error && !findings) error = 'ASPECTS: the answer carried no findings';\nconst allText = findings\n  ? findings.map((entry) => note(entry && entry.text)).filter(Boolean).join('\\n\\n')\n  : '';\nconst reader = findings\n  ? findings.find((entry) => entry && String(entry.aspect || '').trim().toLowerCase() === 'reader') || null\n  : null;\nconst readerText = reader ? note(reader.text) : '';\nconst readerCount = reader ? Number(reader.count) || 0 : 0;\nconst readerError = reader ? note(reader.error) : '';\nif (!error && readerError) error = 'READER: ' + readerError;\nconst hasReader = Boolean(readerText) || readerCount > 0;\nconst round = Number(req.READER_ROUND) || 0;\nconst currentDraft = String(req.CURRENT_DRAFT || '');\nconst currentTitle = String(req.CURRENT_TITLE || '');\nconst loop = !error && hasReader && round < 3;\nreturn [{ json: {\n  LOOP: loop,\n  READER_ROUND: round,\n  CURRENT_DRAFT: currentDraft,\n  CURRENT_TITLE: currentTitle,\n  FINDINGS: allText,\n  READER_FINDINGS: readerText,\n  BOUND_REACHED: !error && hasReader && round >= 3,\n  ERROR: error,\n  text: currentDraft,\n  title: currentTitle,\n  rounds: round,\n} }];\n"
+      },
+      "id": "b9acb1e3-5d61-4ba9-b22c-a4165ac2a646",
+      "name": "reader_aspect_decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "reader-loop-is-true",
+              "leftValue": "={{ $json.LOOP }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "11b615f0-9bfa-4b92-ad03-5d352fe4ffaf",
+      "name": "if_reader_loop",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        576
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6b8f9540-b614-4c18-95d0-4dc463ef6f99",
+      "name": "reader_done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// The improvement turn's answer, and the loop's state: the improved article is the draft the\n// next aspects turn reads, and READER_ROUND counts the improvements taken. A failed turn keeps\n// the previous draft and ends the loop, because the bound counts improvements, not retries.\nconst res = $input.first().json || {};\nconst req = $('build_improve_request').last().json || {};\nconst config = $('set_workflow_vars').first().json;\nconst task = String(config.TASK || '').trim().toLowerCase();\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : res;\nconst article = body.article && typeof body.article === 'object' ? body.article : {};\nconst text = String(article.text || '');\nconst title = String(article.title || '').trim();\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nlet error = transport;\nif (!error && status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  error = 'IMPROVE: HTTP ' + status + (message ? ': ' + message : ' the improve turn failed');\n}\nif (!error && !text.trim()) error = 'IMPROVE: the turn returned no article';\nconst prevDraft = String(req.CURRENT_DRAFT || '');\nconst prevTitle = String(req.CURRENT_TITLE || '');\nconst round = Number(req.READER_ROUND) || 0;\nconst decided = (() => {\n  try { return $('reader_aspect_decision').isExecuted ? $('reader_aspect_decision').last().json : null; } catch (e) { return null; }\n})();\nconst findings = String((decided && decided.FINDINGS) || '');\nconst readerFindings = String((decided && decided.READER_FINDINGS) || '');\nif (task === 'reader') {\n  if (error) {\n    return [{ json: {\n      text: prevDraft,\n      title: prevTitle,\n      FINDINGS: findings,\n      READER_FINDINGS: readerFindings,\n      READER_ROUND: round,\n      rounds: round,\n      BOUND_REACHED: false,\n      ERROR: error,\n      LOOP: false,\n    } }];\n  }\n  return [{ json: {\n    CURRENT_DRAFT: text,\n    CURRENT_TITLE: title || prevTitle,\n    READER_ROUND: round + 1,\n    READER_FINDINGS: readerFindings,\n    ERROR: '',\n    LOOP: true,\n  } }];\n}\nreturn [{ json: { ...res, CURRENT_DRAFT: text || prevDraft, CURRENT_TITLE: title || prevTitle, READER_ROUND: round, ERROR: error, LOOP: false } }];\n"
+      },
+      "id": "4b190419-5640-4cb8-a5b9-dfe3edb424eb",
+      "name": "after_improve",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "reader-loop-is-true",
+              "leftValue": "={{ $json.LOOP }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "4b2c9058-2870-4c44-baa6-11fbb800b412",
+      "name": "if_reader_continue",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2688,
+        384
+      ]
     }
   ],
   "pinData": {},

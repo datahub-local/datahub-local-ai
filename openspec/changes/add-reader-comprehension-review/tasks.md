@@ -118,7 +118,7 @@ then runs on the chosen plan, never on each option.
 - [x] 5.5 `agents/adapters/pi-writer/test/`: the two-turn ordering, the fresh-session
       isolation, the reviewer seat, the blind brief, the parse and the failure path; no test
       asserts a prompt's text.
-- [ ] 5.6 `agents/n8n/workflows/article_creator.workflow.json`: the improvement turn applies
+- [x] 5.6 `agents/n8n/workflows/article_creator.workflow.json`: the improvement turn applies
       the reader's findings and the aspect re-runs, bounded at three; the automatic one-turn
       lane in `article_content_writer.workflow.json` is unchanged.
       Not done: `article_creator` is a task dispatcher — `aspects` and `improve` are separate
@@ -129,8 +129,11 @@ then runs on the chosen plan, never on each option.
 
 - [x] 6.1 `agents/adapters/pi-writer/prompts/article_audiences.md`: add the roles section;
       a role is an angle on a level, never a replacement for it.
-- [ ] 6.2 `content_queue`: add `AUDIENCE` (blank `MEDIUM`) and `READER_ROLE` (optional); the
+- [x] 6.2 `content_queue`: add `AUDIENCE` (blank `MEDIUM`) and `READER_ROLE` (optional); the
       intake and the row's validation accept them; an unknown level is refused by name.
+- [x] 6.5 `article_queue`: add `READER_ROLE` (optional; `AUDIENCE` already exists) and pass it
+      to the aspect brief. The article's figures and hero do not use the reader; the raster
+      review remains their review. `TAKE` is a post-lane column and is not added here.
 - [x] 6.3 Studio: fetch the definitions file through `DownloadTemplate` with
       `repo_path: agents/adapters/pi-writer/prompts`; no copy under `agents/n8n/prompts/`.
 - [x] 6.4 `docs/agent/n8n.md`: the new review order, the take, the two bounds and the reader

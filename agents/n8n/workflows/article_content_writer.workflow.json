@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "c4b06f19-1e3e-4245-b559-e7ccb6c404f2",
+    "versionId": "3eaa92a6-9e96-41cb-b80d-366b0535b172",
     "workflowId": "sKsjxDDW40TATaS6",
     "nodes": [
       {
@@ -6818,10 +6818,10 @@
     "name": null,
     "description": null,
     "autosaved": false,
-    "createdAt": "2026-11-21T08:36:06.037Z",
-    "updatedAt": "2026-11-21T08:36:06.037Z"
+    "createdAt": "2026-12-01T05:42:54.461Z",
+    "updatedAt": "2026-12-01T05:42:54.461Z"
   },
-  "activeVersionId": "c4b06f19-1e3e-4245-b559-e7ccb6c404f2",
+  "activeVersionId": "3eaa92a6-9e96-41cb-b80d-366b0535b172",
   "connections": {
     "click_trigger": {
       "main": [
@@ -13669,6 +13669,6 @@
   },
   "tags": [],
   "triggerCount": 2,
-  "updatedAt": "2026-11-21T08:36:06.027Z",
-  "versionId": "c4b06f19-1e3e-4245-b559-e7ccb6c404f2"
+  "updatedAt": "2026-12-01T05:42:54.458Z",
+  "versionId": "3eaa92a6-9e96-41cb-b80d-366b0535b172"
 }

@@ -337,6 +337,38 @@ class TestFetchTransactions:
         second = provider.fetch_transactions(ACCOUNT.alias, date(2026, 1, 1), date(2026, 1, 31))[0]
         assert first.stable_id == second.stable_id
 
+    def test_identical_content_with_distinct_positions_keeps_both_transactions(self):
+        # two real same-day twins share every hashed field and differ only in the
+        # positional ordinal; both must survive with distinct merge keys
+        resources = [
+            _txn(entry_reference="2026-01-15.0"),
+            _txn(entry_reference="2026-01-15.1"),
+        ]
+        provider = _provider(self._handler_for({"transactions": resources}))
+        txns = provider.fetch_transactions(ACCOUNT.alias, date(2026, 1, 1), date(2026, 1, 31))
+        assert len(txns) == 2
+        assert len({txn.stable_id for txn in txns}) == 2
+        assert all(len(txn.stable_id) == 32 for txn in txns)
+
+    def test_occurrence_disambiguation_is_stable_across_fetches(self):
+        page = {"transactions": [
+            _txn(entry_reference="2026-01-15.0"),
+            _txn(entry_reference="2026-01-15.1"),
+        ]}
+        provider = _provider(self._handler_for(page, page))
+        first = provider.fetch_transactions(ACCOUNT.alias, date(2026, 1, 1), date(2026, 1, 31))
+        second = provider.fetch_transactions(ACCOUNT.alias, date(2026, 1, 1), date(2026, 1, 31))
+        assert [txn.stable_id for txn in first] == [txn.stable_id for txn in second]
+
+    def test_the_first_identical_transaction_keeps_the_plain_hash(self):
+        # a transaction that later gains a twin must not change its existing id
+        singleton = _provider(self._handler_for({"transactions": [_txn()]}))
+        pair = _provider(self._handler_for({"transactions": [_txn(), _txn()]}))
+        alone = singleton.fetch_transactions(ACCOUNT.alias, date(2026, 1, 1), date(2026, 1, 31))[0]
+        twins = pair.fetch_transactions(ACCOUNT.alias, date(2026, 1, 1), date(2026, 1, 31))
+        assert twins[0].stable_id == alone.stable_id
+        assert twins[1].stable_id != alone.stable_id
+
     def test_non_booked_transactions_are_skipped(self):
         resources = [_txn(status="BOOK"), _txn(status="PDNG"), _txn(status="CNCL")]
         provider = _provider(self._handler_for({"transactions": resources}))

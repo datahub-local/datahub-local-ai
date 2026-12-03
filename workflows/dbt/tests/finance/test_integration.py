@@ -42,6 +42,15 @@ TRANSACTION_ROWS = [
      "GOOGLE PAY: COMPRA EN Sample Cafe, CON LA TARJETA : XXXXXXXXXXXX1234 EL 2026-02-05",
      None, None, None, None, None,
      "Openbank", "{}", "2026-02-06T06:00:00+00:00"),
+    # two genuinely distinct same-day transactions that share every value the
+    # adapter hashes: the ingest suffixes the second occurrence, so silver keeps
+    # both instead of treating them as one payment
+    ("enablebanking", "acct_a", "T1A", "2026-03-02", None, 42.00, "EUR",
+     "SAMPLE TRANSFER", "Sample Payee", None, None, None, None,
+     "Openbank", "{}", "2026-03-03T06:00:00+00:00"),
+    ("enablebanking", "acct_a", "T1B", "2026-03-02", None, 42.00, "EUR",
+     "SAMPLE TRANSFER", "Sample Payee", None, None, None, None,
+     "Openbank", "{}", "2026-03-03T06:00:00+00:00"),
 ]
 ACCOUNTS_COLUMNS = [
     "provider", "account_id", "institution_id", "iban", "currency", "owner_name", "status",
@@ -148,8 +157,11 @@ class TestSilver:
         assert [(r[0], str(r[1]), float(r[2])) for r in rows] == [
             ("S1", "2026-01-15", -12.34), ("S2", "2026-01-20", 100.0),
             ("S3", "2026-02-02", -5.0), ("S4", "2026-02-05", -9.9),
+            ("T1A", "2026-03-02", 42.0), ("T1B", "2026-03-02", 42.0),
         ]
-        assert [r[3] for r in rows] == ["outflow", "inflow", "outflow", "outflow"]
+        assert [r[3] for r in rows] == [
+            "outflow", "inflow", "outflow", "outflow", "inflow", "inflow"
+        ]
 
     def test_payee_precedence_and_cleaning(self, con):
         payees = dict(con.execute(
@@ -175,7 +187,17 @@ class TestSilver:
         ]
         assert "S1" in identities
         assert "2026-01-15.0" not in identities
-        assert len(identities) == 4
+        assert len(identities) == 6
+
+    def test_identical_twin_payments_are_both_kept(self, con):
+        identities = {
+            r[0] for r in con.execute(
+                "SELECT stable_id FROM silver.finance.transactions"
+            ).fetchall()
+        }
+        # T1A and T1B share every payment-key value; only the occurrence suffix
+        # distinguishes them, and silver must not collapse real twins
+        assert {"T1A", "T1B"} <= identities
 
     def test_balances_latest_snapshot_wins(self, con):
         rows = con.execute(

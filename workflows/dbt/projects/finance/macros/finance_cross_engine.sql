@@ -22,10 +22,11 @@
 {# Is this stable_id a booking-date-scoped positional ordinal? Same shape rule as
    the ingest adapter's `_POSITIONAL_REFERENCE` (something like `2026-09-28.9` is
    "the tenth transaction booked that day", not an identity). An ordinal and the
-   hash minted for the same payment are two rows for one transaction, so a
-   consumer of silver must be able to tell them apart; the dedup in
-   `silver/transactions.sql` ranks on this. `regexp_like`/`regexp_matches` are the
-   Trino/DuckDB spellings of the same RE2 class. #}
+   hash minted for the same payment are two rows for one transaction, so
+   `silver/transactions.sql` drops the positional copy only when a non-positional
+   row shares the payment key; non-positional twins are both kept.
+   `regexp_like`/`regexp_matches` are the Trino/DuckDB spellings of the same RE2
+   class. #}
 {% macro finance_is_positional_id(expr) -%}
     {{ return(adapter.dispatch('finance_is_positional_id', 'finance')(expr)) }}
 {%- endmacro %}

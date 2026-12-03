@@ -10,7 +10,8 @@ The only module that knows Enable Banking's wire format
   configured ``alias``;
 - transactions are normalised (list ``remittance_information``, signed amount
   from ``credit_debit_indicator``, a validated ``entry_reference``-first stable
-  id) and filtered to ``status=BOOK``;
+  id) and filtered to ``status=BOOK``; two genuinely distinct transactions that
+  share every hashed field keep distinct ids via an occurrence suffix;
 - PSD2 failures become named exceptions (``RateLimitError``,
   ``AccessExpiredError``, ``AuthError``) rather than a generic HTTP error.
 """
@@ -21,8 +22,9 @@ import hashlib
 import json
 import logging
 import re
+from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
@@ -271,7 +273,7 @@ class EnableBankingProvider:
             continuation_key = page.get("continuation_key")
             if not continuation_key:
                 break
-        return transactions
+        return _disambiguate_identical(transactions)
 
     def fetch_balances(self, account_id: str) -> list[Balance]:
         account, token = self._pair(account_id)
@@ -393,6 +395,41 @@ def _normalise_balance(config: AccountConfig, resource: dict) -> Balance:
     )
 
 
+def _disambiguate_identical(transactions: list[Transaction]) -> list[Transaction]:
+    """Give distinct transactions distinct ids when their hashed content matches.
+
+    A bank can list two genuinely distinct transactions that share every value
+    the hash uses — a second identical card purchase, two same-amount transfers.
+    The hash deliberately ignores the ASPSP's positional ``entry_reference`` as
+    a *durable* identity, but that reference still tells the rows apart within
+    one fetch. The first occurrence keeps the plain base id so a transaction
+    that gains a twin later does not change identity; each later occurrence gets
+    a deterministic suffix derived from its order in the returned list.
+
+    Without this, the bronze ``merge`` receives duplicate primary keys and the
+    Iceberg upsert refuses the whole batch.
+    """
+    occurrences: dict[str, list[int]] = defaultdict(list)
+    for index, transaction in enumerate(transactions):
+        occurrences[transaction.stable_id].append(index)
+    if all(len(indexes) == 1 for indexes in occurrences.values()):
+        return transactions
+
+    disambiguated = list(transactions)
+    for stable_id, indexes in occurrences.items():
+        for occurrence, index in enumerate(indexes[1:], start=1):
+            disambiguated[index] = replace(
+                transactions[index],
+                stable_id=_occurrence_id(stable_id, occurrence),
+            )
+    return disambiguated
+
+
+def _occurrence_id(stable_id: str, occurrence: int) -> str:
+    digest = hashlib.sha256(f"{stable_id}|duplicate:{occurrence}".encode()).hexdigest()
+    return digest[:STABLE_ID_LENGTH]
+
+
 def _stable_id(
     entry_reference: Any,
     account_id: str,
@@ -408,7 +445,9 @@ def _stable_id(
     positional ordinal (see :func:`_is_positional_reference`); a positional
     value is not an identity and falls through to the hash. ``transaction_id``
     is never used: Enable Banking documents that it may change when the same
-    transaction list is re-fetched.
+    transaction list is re-fetched. The hash is shared by any two rows with
+    identical content; :func:`_disambiguate_identical` suffixes the later ones
+    within a fetch so they can merge.
     """
     if entry_reference and not _is_positional_reference(str(entry_reference)):
         return str(entry_reference)

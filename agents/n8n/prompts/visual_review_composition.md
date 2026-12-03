@@ -25,6 +25,8 @@ For every scene, state the one idea a viewer should take away in `scene_takeaway
 
 **The title and the close.** The title carries the subject and the take the brief or plan states; a title that names the subject only, or lifts a sentence from the content, is a finding. The close names the subject and states the outcome the take leads to, together with the Source when the brief carries one; a close that omits the subject, repeats the title, lifts an unrelated body sentence or would fit any clip is a finding. Name the outcome the close states, or report that the content states none and the Source stands alone.
 
+**The progress line.** In a video or GIF, the right-edge progress line is present on every still, inset 32px in its gutter, with the track muted and the fill in the accent. The fill advances from empty on the first still to full on the last, and no text, shape or figure crosses it. A video still without the line, a line over content, or a fill that does not advance across the stills is a finding. A still, poster or image carries none.
+
 A scene must be understood without the post text. If it needs a word the post carries, put that word on screen or split the scene. The clip makes one argument; it does not summarize the article.
 
 A `poster` may be one card, but it must carry the post's whole argument: the headline, the key figures, the short points and the Source. A poster that only carries the headline number is a finding. Its motion is ambient - a line, a shape or a light moving on the page - not a sequence; a poster that plays as a sequence of scenes is a finding. A video or story clip that reduces a multi-beat post to one card is a finding.

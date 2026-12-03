@@ -17,7 +17,7 @@ models:
         tests:
           - not_null
       - name: stable_id
-        description: "Transaction identity from the adapter: the ASPSP entry_reference when present, else a deterministic hash. Unique within an account."
+        description: "Transaction identity from the adapter: the ASPSP entry_reference when its shape is stable, else a deterministic content hash. Two distinct transactions whose hashed values match get an occurrence suffix so both keep their own identity. Unique within an account."
         tests:
           - not_null
       - name: institution_id

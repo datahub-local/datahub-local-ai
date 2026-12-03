@@ -42,6 +42,16 @@ The clip makes one argument, not a summary of the article.
 - A scene must be understood without the post text. If it needs a word the post carries,
   put that word on screen or split the scene.
 
+## The progress line
+
+Every video and GIF carries a vertical progress line on the right edge: a 2px track inset
+32px from the right, running from the top safe margin to the bottom safe margin, with a
+fill in the brand accent whose height is the share of the clip already played. It is empty
+on the first frame, full on the last, visible through every scene transition and never
+fading. It is frame furniture, not a scene: no label, no tick, no time text, and no text,
+shape or figure crosses it — keep the rightmost 48px of the frame clear. A still, poster or
+image carries none.
+
 ## The content is the only source
 
 The composition summarizes the content the brief carries. That content's own claim is the

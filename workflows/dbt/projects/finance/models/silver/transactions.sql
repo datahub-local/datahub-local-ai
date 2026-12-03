@@ -11,30 +11,33 @@
    falls back to the raw label. This is a text heuristic over one bank's wording, so it
    is kept here in Silver (presentation), never in the adapter (wire format).
 
-   One row per payment. A bank whose reference is a booking-date-scoped ordinal
-   (the adapter's shape rule) has had two identities for the same payment at
-   different times - the ordinal it first landed under, and the hash minted after
-   the identity rule changed - so both rows are in bronze and both would reach
-   this layer. They are ranked on the payment key the hash itself is built from
-   and the non-positional row wins; a positional row survives only when it is the
-   only copy of that payment, which is the case for anything booked before the
-   re-fetch window. #}
-WITH ranked AS (
+   One row per identity lineage. A bank whose reference is a booking-date-scoped
+   ordinal (the adapter's shape rule) has had two identities for the same
+   payment at different times — the ordinal it first landed under, and the hash
+   minted after the identity rule changed — so both rows are in bronze. The
+   positional copy is dropped when a non-positional row shares the payment key;
+   a positional row survives only when it is the payment's only copy, which is
+   the case for anything booked before the re-fetch window.
+
+   Non-positional rows are never collapsed against each other. Two genuinely
+   distinct same-day transactions can share every value the hash is built from
+   (two same-amount payments, two identical card purchases); the adapter gives
+   the second one an occurrence suffix so both keep their own stable_id and both
+   stay in the curated layer. #}
+WITH payment_rows AS (
     SELECT
         t.*,
-        ROW_NUMBER() OVER (
-            PARTITION BY
-                t.provider,
-                t.account_id,
-                t.booking_date,
-                t.amount,
-                t.currency,
-                COALESCE(t.remittance_info, ''),
-                COALESCE(NULLIF(trim(t.creditor_name), ''), NULLIF(trim(t.debtor_name), ''))
-            ORDER BY
-                CASE WHEN {{ finance_is_positional_id("t.stable_id") }} THEN 1 ELSE 0 END,
-                t._ingested_at DESC
-        ) AS payment_rank
+        COUNT(CASE WHEN {{ finance_is_positional_id("t.stable_id") }} THEN NULL ELSE 1 END)
+            OVER (
+                PARTITION BY
+                    t.provider,
+                    t.account_id,
+                    t.booking_date,
+                    t.amount,
+                    t.currency,
+                    COALESCE(t.remittance_info, ''),
+                    COALESCE(NULLIF(trim(t.creditor_name), ''), NULLIF(trim(t.debtor_name), ''))
+            ) AS non_positional_rows
     FROM {{ source('finance', 'raw_transactions') }} AS t
 )
 SELECT
@@ -65,7 +68,9 @@ SELECT
     t.remittance_info,
     a.iban_masked,
     t._ingested_at
-FROM ranked AS t
+FROM payment_rows AS t
 LEFT JOIN {{ ref('accounts') }} AS a
     ON a.account_id = t.account_id
-WHERE t.payment_rank = 1
+WHERE NOT (
+    {{ finance_is_positional_id("t.stable_id") }} AND t.non_positional_rows > 0
+)

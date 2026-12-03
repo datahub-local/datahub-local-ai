@@ -39,19 +39,18 @@ class TestSilverTransactionsDedup:
     def setup_method(self):
         self.sql = (MODELS_DIR / "silver" / "transactions.sql").read_text()
 
-    def test_ranks_rows_within_one_payment(self):
-        assert "ROW_NUMBER()" in self.sql
+    def test_counts_non_positional_rows_per_payment(self):
+        assert "COUNT(CASE WHEN" in self.sql
+        assert "OVER (" in self.sql
         assert "PARTITION BY" in self.sql
-        assert "payment_rank = 1" in self.sql
+        assert "non_positional_rows" in self.sql
 
-    def test_prefers_the_non_positional_identity(self):
+    def test_drops_a_positional_row_only_when_a_hash_twin_exists(self):
         # the ordinal a bank renumbers and the hash minted for the same payment are
-        # two rows; only the hash may survive
+        # two rows; only the hash may survive, but non-positional twins both stay
         assert "finance_is_positional_id" in self.sql
-        assert "CASE WHEN" in self.sql
-
-    def test_latest_row_wins_between_equal_identities(self):
-        assert "_ingested_at DESC" in self.sql
+        assert "non_positional_rows > 0" in self.sql
+        assert "ROW_NUMBER()" not in self.sql
 
 
 def test_positional_id_macro_dispatches_per_engine():

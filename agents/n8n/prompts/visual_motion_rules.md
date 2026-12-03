@@ -23,6 +23,10 @@ checklist to report back.
   Read the brief for the tone.
 - **Seed imperfection where a handmade feel is wanted**, with an index-derived offset —
   never a clock and never unseeded randomness.
+- **The progress line is timeline-bound.** In a video or GIF, derive the fill's height from
+  the master timeline's progress, so a seek to 15s shows 15s of fill. A CSS animation,
+  interval or `Date.now()` drifts and breaks the deterministic render. It is on every frame
+  and never fades.
 
 ## A still is read at rest
 

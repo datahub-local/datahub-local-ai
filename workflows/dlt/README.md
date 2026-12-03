@@ -104,6 +104,12 @@ would mint a new id for the same transaction on every re-fetch. The untouched
 provider payload stays in `payload_json`, so a reference the adapter rejected is
 still auditable.
 
+Two genuinely distinct transactions can share every value the hash uses — two
+same-amount payments, two identical card purchases. The adapter keeps the first
+on the plain hash and gives each later occurrence a deterministic suffix, so
+both land in bronze under their own `stable_id` instead of the Iceberg merge
+rejecting the whole batch.
+
 ### First link / re-link
 
 ```bash
@@ -253,7 +259,7 @@ re-keyed payment a second time (2026-10-11: `read 297, added 123, skipped 174`).
 not part of the daily chain:
 
 ```bash
-# 1. one row per payment in the curated layer, first
+# 1. no superseded positional identity in the curated layer, first
 uv run python -m dbt_runner --project finance --target homelab --select "silver.* gold.*"
 
 # 2. read-only plan - prints every candidate, writes nothing

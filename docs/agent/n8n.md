@@ -751,15 +751,20 @@ human pick, timeout and fallback all ride on the asset beside `PLAN`/`STORYBOARD
 (`FORM_OPTIONS`, `FORM_CHOICE`, `PLAN_OPTIONS`, `PLAN_CHOICE`, `OPTIONS_FALLBACK`,
 `HUMAN_FORM`, `FORM_TIMEOUT`).
 
-**A session is article-scoped, and its context is finite.** `STUDIO_SESSION_ID` is
-`lips-<hash(URL)>`, so every form, plan and authoring turn for the same article appends to
-one Pi session; the form and plan turns use that same session even though they need none of
-its history. Measured 2026-12-01 on the Genie article (session `lips-f9spkk`): 54 assistant
-turns, 282k cached input tokens, and eight `stopReason: length` answers, seven of one token —
-the plan turn had no output budget left, so Pi printed nothing and the studio reported
-`Pi returned an empty response`. A retry after an asset that never rendered now starts a
-fresh session (`lips-…-r<execution>`); a rejected render keeps its session so the composer
-edits the composition the person saw. `execute_plan`'s error output feeds `parse_plan`, so a
+**A session is article-scoped, and its compaction is what bounds it.** `STUDIO_SESSION_ID`
+is `lips-<hash(URL)>`, so every form, plan and authoring turn for the same article appends
+to one Pi session; the form and plan turns use that same session even though they need none
+of its history. On 2026-12-02 the Genie session `lips-f9spkk` reached 380k cached input
+tokens; the plan turn returned one token with `stopReason: length`, Pi printed nothing and
+the studio reported `Pi returned an empty response`. Pi's own reserve is 16k, which leaves
+no room for this model's output cap, so the render adapter writes the same `settings.json`
+compaction the writer uses: enabled at 80% of the declared window, keeping 5% recent, with
+the reserve floored at the model's output cap plus a margin. LiteLLM serves 500000 input
+and 131072 output and now sets its `max_tokens` to their sum (631072); the render model
+declares that total, so compaction triggers at ~484k. The turn that failed at 380209 did so
+with compaction off and a 384000 proxy total, leaving no room for the answer. A retry after
+an asset that never rendered starts a fresh session (`lips-…-r<execution>`); a rejected render keeps its session so the composer edits the
+composition the person saw. `execute_plan`'s error output feeds `parse_plan`, so a
 failed plan turn becomes `PLAN_ERROR` and is reviewed and retried rather than ending the
 studio run silently, and `execute_visual_studio` carries `alwaysOutputData` so a studio that
 returns nothing reaches `check_animation_result` and the retry card instead of ending the

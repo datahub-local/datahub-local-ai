@@ -38,6 +38,9 @@ import {
   DEFAULT_SESSION_WORKSPACE,
   DEFAULT_RETRY,
   DEFAULT_GATEWAY_STREAM_TIMEOUT_MS,
+  DEFAULT_CONTEXT_WINDOW,
+  DEFAULT_MODEL_MAX_TOKENS,
+  DEFAULT_COMPACTION,
   agentSettings,
   mcpConfig,
   PLAN_FORMS,
@@ -358,6 +361,29 @@ test("agentSettings writes the retry window Pi reads, and refuses one the gatewa
   // before the gateway could report its verdict, so the retry would never run.
   assert.throws(() => agentSettings({ idleTimeoutMs: DEFAULT_GATEWAY_STREAM_TIMEOUT_MS }), /must exceed/);
   assert.throws(() => agentSettings({ idleTimeoutMs: 1_000, gatewayStreamTimeoutMs: 120_000 }), /must exceed/);
+});
+
+test("the settings compact a render session before the window runs out", () => {
+  const settings = agentSettings();
+  assert.equal(settings.compaction.enabled, true);
+  // 80% of 631072 leaves 126215, but the answer needs its full cap plus a margin.
+  assert.equal(settings.compaction.reserveTokens, 147_456);
+  assert.equal(settings.compaction.keepRecentTokens, 31_553);
+  assert.equal(DEFAULT_COMPACTION.triggerPercent, 80);
+  assert.equal(DEFAULT_CONTEXT_WINDOW, 631_072, "LiteLLM's max_tokens: input + output");
+  assert.equal(DEFAULT_MODEL_MAX_TOKENS, 131_072, "the gateway's max_output_tokens");
+});
+
+test("the compaction share follows the window, and the reserve keeps room for the answer", () => {
+  const big = agentSettings({ contextWindow: 1_000_000 });
+  assert.equal(big.compaction.reserveTokens, 200_000, "20% of a window wider than the cap wins");
+  assert.equal(big.compaction.keepRecentTokens, 50_000);
+  // A small window with a large output cap: the reserve is the cap plus the margin, not 20%.
+  const small = agentSettings({ contextWindow: 100_000, maxTokens: 40_000 });
+  assert.equal(small.compaction.reserveTokens, 40_000 + 16_384);
+  assert.throws(() => agentSettings({ compactionTriggerPercent: 100 }), /between 0 and 100/);
+  assert.throws(() => agentSettings({ compactionTriggerPercent: 0 }), /between 0 and 100/);
+  assert.throws(() => agentSettings({ compactionKeepPercent: 90 }), /smaller than the trigger/);
 });
 
 test("this module depends on nothing but node builtins", async () => {

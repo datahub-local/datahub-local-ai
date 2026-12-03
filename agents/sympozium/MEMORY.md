@@ -294,6 +294,18 @@ and read the replacement's env. Verified 2026-11-29: a replaced pod carries both
 variables and its `models.json` lists both ids. Remove this policy and core's
 fix (8) together if the operator ever grows an extra-env surface.
 
+The context and compaction knobs have no CRD home for the same reason, so since
+2026-12-03 both adapters take them from `templates/pi-render-tuning.yaml` and
+`templates/pi-writer-tuning.yaml`: four `PI_*_CONTEXT_WINDOW`, `MAX_TOKENS`,
+`COMPACT_AT_PERCENT` and `COMPACT_KEEP_PERCENT` variables, read from the
+`sympozium_pi_render.tuning` / `sympozium_pi_writer.tuning` values. The numbers
+are the LiteLLM model's `max_tokens` (input plus output) and its output cap, not
+an adapter preference: the proxy advertises 500000 input and 131072 output for
+every routed model, so the window is 631072 and the reserve is the output cap
+plus a margin. A pod recreation applies them; the render image must already read
+`PI_RENDER_COMPACT_*` for the compaction half to take effect, while the context
+and max-token half is read by the older image too.
+
 ## The fleet runs on the LiteLLM gateway now (2026-09-12)
 
 All three ensembles moved off cluster-local Ollama to the LiteLLM gateway in

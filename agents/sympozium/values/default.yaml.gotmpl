@@ -76,6 +76,12 @@ sympozium_pi_render:
     namespace: data
     port: 4000
 
+  tuning:
+    contextWindow: 631072
+    maxTokens: 131072
+    compactAtPercent: 80
+    compactKeepPercent: 5
+
 sympozium_pi_writer:
   enabled: true
   image: ghcr.io/datahub-local/datahub-local-ai-pi-writer-adapter
@@ -98,6 +104,12 @@ sympozium_pi_writer:
     port: 4000
     mainName: deepseek-v4.1-flash
     reviewerName: glm-5.3-flash
+
+  tuning:
+    contextWindow: 631072
+    maxTokens: 131072
+    compactAtPercent: 80
+    compactKeepPercent: 5
 
 sympozium_delivery_hook:
   image: python:3.13-alpine

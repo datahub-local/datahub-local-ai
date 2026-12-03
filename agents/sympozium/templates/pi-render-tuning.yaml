@@ -1,0 +1,118 @@
+{{- $s := .Values.sympozium_pi_render | default dict }}
+{{- if $s.enabled }}
+{{- $t := $s.tuning | default dict }}
+{{- $contextWindow := $t.contextWindow | default 631072 }}
+{{- $maxTokens := $t.maxTokens | default 131072 }}
+{{- $compactAt := $t.compactAtPercent | default 80 }}
+{{- $keep := $t.compactKeepPercent | default 5 }}
+{{- $name := printf "%s-pi-render" $.Values.release_name }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: {{ $name }}-tuning
+  labels:
+    app.kubernetes.io/managed-by: Helm
+spec:
+  failurePolicy: Fail
+  reinvocationPolicy: Never
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+        scope: Namespaced
+  matchConditions:
+    - name: pi-render-harness
+      expression: >-
+        has(object.metadata.labels) &&
+        ('sympozium.ai/agent' in object.metadata.labels) &&
+        object.metadata.labels['sympozium.ai/agent'] == '{{ $name }}'
+    - name: lacks-the-tuning
+      expression: >-
+        !(has(object.spec.containers[0].env) &&
+          object.spec.containers[0].env.exists(e, e.name == 'PI_RENDER_CONTEXT_WINDOW')) &&
+        !(has(object.spec.containers[0].env) &&
+          object.spec.containers[0].env.exists(e, e.name == 'PI_RENDER_MAX_TOKENS')) &&
+        !(has(object.spec.containers[0].env) &&
+          object.spec.containers[0].env.exists(e, e.name == 'PI_RENDER_COMPACT_AT_PERCENT')) &&
+        !(has(object.spec.containers[0].env) &&
+          object.spec.containers[0].env.exists(e, e.name == 'PI_RENDER_COMPACT_KEEP_PERCENT'))
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          has(object.spec.containers[0].env)
+            ? [
+                JSONPatch{
+                  op: "add",
+                  path: "/spec/containers/0/env/-",
+                  value: {
+                    "name": "PI_RENDER_CONTEXT_WINDOW",
+                    "value": "{{ $contextWindow }}"
+                  }
+                },
+                JSONPatch{
+                  op: "add",
+                  path: "/spec/containers/0/env/-",
+                  value: {
+                    "name": "PI_RENDER_MAX_TOKENS",
+                    "value": "{{ $maxTokens }}"
+                  }
+                },
+                JSONPatch{
+                  op: "add",
+                  path: "/spec/containers/0/env/-",
+                  value: {
+                    "name": "PI_RENDER_COMPACT_AT_PERCENT",
+                    "value": "{{ $compactAt }}"
+                  }
+                },
+                JSONPatch{
+                  op: "add",
+                  path: "/spec/containers/0/env/-",
+                  value: {
+                    "name": "PI_RENDER_COMPACT_KEEP_PERCENT",
+                    "value": "{{ $keep }}"
+                  }
+                }
+              ]
+            : [
+                JSONPatch{
+                  op: "add",
+                  path: "/spec/containers/0/env",
+                  value: [
+                    {
+                      "name": "PI_RENDER_CONTEXT_WINDOW",
+                      "value": "{{ $contextWindow }}"
+                    },
+                    {
+                      "name": "PI_RENDER_MAX_TOKENS",
+                      "value": "{{ $maxTokens }}"
+                    },
+                    {
+                      "name": "PI_RENDER_COMPACT_AT_PERCENT",
+                      "value": "{{ $compactAt }}"
+                    },
+                    {
+                      "name": "PI_RENDER_COMPACT_KEEP_PERCENT",
+                      "value": "{{ $keep }}"
+                    }
+                  ]
+                }
+              ]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: {{ $name }}-tuning
+  labels:
+    app.kubernetes.io/managed-by: Helm
+spec:
+  policyName: {{ $name }}-tuning
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: {{ $.Release.Namespace | quote }}
+{{- end }}

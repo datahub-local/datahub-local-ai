@@ -10,7 +10,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { DEFAULT_GATEWAY_STREAM_TIMEOUT_MS, DEFAULT_RETRY } from "../session-lib.mjs";
+import {
+  DEFAULT_GATEWAY_STREAM_TIMEOUT_MS,
+  DEFAULT_RETRY,
+  DEFAULT_MODEL_MAX_TOKENS,
+} from "../session-lib.mjs";
 
 const serverPath = fileURLToPath(new URL("../session-server.mjs", import.meta.url));
 const port = 18000 + Math.floor(Math.random() * 2000);
@@ -228,10 +232,11 @@ test("the vendored GSAP is staged beside the composition", async () => {
   assert.equal(staged, "/* staged gsap */");
 });
 
-test("the session writes Pi's retry and idle-timeout settings", async () => {
+test("the session writes Pi's retry, idle-timeout and compaction settings", async () => {
   // Without this file Pi runs on the vendor's defaults (300s idle timeout, three
-  // retries) because `--session-dir` and the agent directory are the only config Pi
-  // reads; the tuned window is what lets a stalled model call be retried.
+  // retries, a 16k compaction reserve) because `--session-dir` and the agent directory
+  // are the only config Pi reads; the tuned window is what lets a stalled model call be
+  // retried, and the reserve is what leaves the answer room.
   const settings = JSON.parse(await readFile(join(dir, "home", ".pi/agent/settings.json"), "utf8"));
   assert.equal(settings.httpIdleTimeoutMs, DEFAULT_RETRY.idleTimeoutMs);
   assert.ok(
@@ -244,6 +249,12 @@ test("the session writes Pi's retry and idle-timeout settings", async () => {
     baseDelayMs: DEFAULT_RETRY.baseDelayMs,
     maxAgentDelayMs: DEFAULT_RETRY.maxAgentDelayMs,
   });
+  assert.equal(settings.compaction.enabled, true);
+  assert.equal(
+    settings.compaction.reserveTokens,
+    147_456,
+    "the reserve leaves room for the answer cap and its margin"
+  );
 });
 
 test("a deck turn serves the deck and its paired video", async () => {

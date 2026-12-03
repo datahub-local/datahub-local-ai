@@ -52,6 +52,9 @@ import {
   expiredTranscripts,
   DEFAULT_SESSION_WORKSPACE,
   DEFAULT_RETRY,
+  DEFAULT_CONTEXT_WINDOW,
+  DEFAULT_MODEL_MAX_TOKENS,
+  DEFAULT_COMPACTION,
   agentSettings,
   mcpConfig,
   stillArgs,
@@ -160,6 +163,11 @@ if (process.env.SYMPOZIUM_HARNESS_CONTRACT_VERSION !== "v1alpha2") {
 const browser = process.env.HYPERFRAMES_BROWSER_PATH || "/usr/bin/chromium";
 const engine = "/usr/local/bin/hyperframes";
 
+// The model's window and output cap, read once: models.json declares them and the
+// compaction settings are resolved from the same numbers.
+const contextWindow = Number(process.env.PI_RENDER_CONTEXT_WINDOW || DEFAULT_CONTEXT_WINDOW);
+const maxTokens = Number(process.env.PI_RENDER_MAX_TOKENS || DEFAULT_MODEL_MAX_TOKENS);
+
 await mkdir(`${process.env.HOME}/.pi/agent`, { recursive: true });
 await mkdir(sessionDir, { recursive: true });
 await mkdir(workDir, { recursive: true });
@@ -181,7 +189,7 @@ await writeFile(
             id: process.env.MODEL_NAME,
             reasoning: true,
             input: ["text"],
-            contextWindow: Number(process.env.PI_RENDER_CONTEXT_WINDOW || "262144"),
+            contextWindow,
             // The gateway's reasoning is billed as output and, left on, this model
             // spends every token it is given thinking and returns no content at all
             // (8192 and 32768 both came back `length` with empty content). Pi only
@@ -189,7 +197,7 @@ await writeFile(
             // runs at `minimal`, which this map turns into the `none` the gateway
             // honours. Both numbers are overridable so they can move without a rebuild.
             thinkingLevelMap: { minimal: "none" },
-            maxTokens: Number(process.env.PI_RENDER_MAX_TOKENS || "65536"),
+            maxTokens,
           },
         ],
       },
@@ -211,21 +219,34 @@ await writeFile(
   )
 );
 
-// Pi's retry and idle-timeout settings, which Pi reads from the same agent directory.
-// Without this file the composer runs on the vendor's defaults, where a stream that
-// stalls for longer than the gateway's per-read timeout ends the attempt with no
-// window left to retry in. Overridable like the numbers above, so the window can move
-// without a rebuild; `agentSettings` refuses an idle timeout the gateway would beat.
-await writeFile(
-  `${process.env.HOME}/.pi/agent/settings.json`,
-  JSON.stringify(
-    agentSettings({
-      idleTimeoutMs: Number(process.env.PI_RENDER_HTTP_IDLE_MS || DEFAULT_RETRY.idleTimeoutMs),
-      maxRetries: Number(process.env.PI_RENDER_RETRY_MAX || DEFAULT_RETRY.maxRetries),
-      baseDelayMs: Number(process.env.PI_RENDER_RETRY_BASE_MS || DEFAULT_RETRY.baseDelayMs),
-      maxAgentDelayMs: Number(process.env.PI_RENDER_RETRY_MAX_DELAY_MS || DEFAULT_RETRY.maxAgentDelayMs),
-    })
-  )
+// Pi's retry, idle-timeout and compaction settings, which Pi reads from the same agent
+// directory. Without this file the composer runs on the vendor's defaults, where a stream
+// that stalls for longer than the gateway's per-read timeout ends the attempt with no
+// window left to retry in, and a session is not compacted until the context window is
+// nearly gone. Overridable like the numbers above, so the window can move without a
+// rebuild; `agentSettings` refuses an idle timeout the gateway would beat.
+const compactionPercent = Number(
+  process.env.PI_RENDER_COMPACT_AT_PERCENT || DEFAULT_COMPACTION.triggerPercent
+);
+const settings = agentSettings({
+  idleTimeoutMs: Number(process.env.PI_RENDER_HTTP_IDLE_MS || DEFAULT_RETRY.idleTimeoutMs),
+  maxRetries: Number(process.env.PI_RENDER_RETRY_MAX || DEFAULT_RETRY.maxRetries),
+  baseDelayMs: Number(process.env.PI_RENDER_RETRY_BASE_MS || DEFAULT_RETRY.baseDelayMs),
+  maxAgentDelayMs: Number(process.env.PI_RENDER_RETRY_MAX_DELAY_MS || DEFAULT_RETRY.maxAgentDelayMs),
+  contextWindow,
+  maxTokens,
+  compactionTriggerPercent: compactionPercent,
+  compactionKeepPercent: Number(
+    process.env.PI_RENDER_COMPACT_KEEP_PERCENT || DEFAULT_COMPACTION.keepPercent
+  ),
+});
+await writeFile(`${process.env.HOME}/.pi/agent/settings.json`, JSON.stringify(settings));
+
+// A session that outgrows the window answers one character and looks successful from the
+// outside, so the trigger is printed with the window it has to fit inside. Both numbers come
+// from the settings Pi was actually given, not from the environment a second time.
+console.log(
+  `sympozium pi render session: compacting at ${contextWindow - settings.compaction.reserveTokens} tokens (${compactionPercent}%) of a ${contextWindow} window, keeping ${settings.compaction.keepRecentTokens} recent`
 );
 
 process.env.HYPERFRAMES_BROWSER_PATH = browser;

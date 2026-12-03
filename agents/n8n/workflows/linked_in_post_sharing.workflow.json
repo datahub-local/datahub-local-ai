@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "3c7ad644-634b-4261-a6a7-8ac5e33b3d04",
+    "versionId": "cec4ffcd-fa7d-465e-bf55-0e072cd3a7f5",
     "workflowId": "oxARWWyxenKgmv6A",
     "nodes": [
       {
@@ -3597,9 +3597,6 @@
         }
       },
       {
-        "parameters": {
-          "jsCode": "// The take belongs to the attempt the person accepted, not the first one: nothing is\n// written before the text approval, so a rejected draft leaves no take behind and the\n// redraft's take is the one the studio prints. The last draft turn is the accepted one,\n// because a rejection is what runs another. The row snapshot is read at run start; a\n// non-empty cell there is a person's pin or a prior accepted take and is never overwritten.\nconst row = $('select_article_to_post').first().json;\nconst accepted = $('execute_post_creator').last().json || {};\nconst rowTake = String(row.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst acceptedTake = String(accepted.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst TAKE = rowTake || acceptedTake;\nreturn [{ json: {\n  row_number: row.row_number,\n  TAKE,\n  WRITE: !rowTake && Boolean(acceptedTake),\n} }];\n"
-        },
         "id": "5c0b8ffe-b734-4f28-85e5-5b45c9688144",
         "name": "build_take_column",
         "type": "n8n-nodes-base.code",
@@ -3607,9 +3604,20 @@
         "position": [
           224,
           384
-        ]
+        ],
+        "parameters": {
+          "jsCode": "// The take belongs to the attempt the person accepted, not the first one: nothing is\n// written before the text approval, so a rejected draft leaves no take behind and the\n// redraft's take is the one the studio prints. The last draft turn is the accepted one,\n// because a rejection is what runs another. The row snapshot is read at run start; a\n// non-empty cell there is a person's pin or a prior accepted take and is never overwritten.\nconst row = $('select_article_to_post').first().json;\nconst accepted = $('execute_post_creator').last().json || {};\nconst rowTake = String(row.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst acceptedTake = String(accepted.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst TAKE = rowTake || acceptedTake;\nreturn [{ json: {\n  row_number: row.row_number,\n  TAKE,\n  WRITE: !rowTake && Boolean(acceptedTake),\n} }];\n"
+        }
       },
       {
+        "id": "941ff4d6-8966-4fad-b2db-bcb52c9a92da",
+        "name": "if_take_write",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          448,
+          384
+        ],
         "parameters": {
           "conditions": {
             "options": {
@@ -3634,17 +3642,19 @@
           },
           "looseTypeValidation": true,
           "options": {}
-        },
-        "id": "941ff4d6-8966-4fad-b2db-bcb52c9a92da",
-        "name": "if_take_write",
-        "type": "n8n-nodes-base.if",
-        "typeVersion": 2.2,
-        "position": [
-          448,
-          384
-        ]
+        }
       },
       {
+        "id": "65a26ed8-f723-4632-b5ff-c54f71d4717b",
+        "name": "update_take_column",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.6,
+        "retryOnFail": true,
+        "maxTries": 3,
+        "position": [
+          672,
+          576
+        ],
         "parameters": {
           "operation": "update",
           "documentId": {
@@ -3916,16 +3926,6 @@
           },
           "options": {}
         },
-        "id": "65a26ed8-f723-4632-b5ff-c54f71d4717b",
-        "name": "update_take_column",
-        "type": "n8n-nodes-base.googleSheets",
-        "typeVersion": 4.6,
-        "retryOnFail": true,
-        "maxTries": 3,
-        "position": [
-          672,
-          576
-        ],
         "credentials": {
           "googleSheetsOAuth2Api": {
             "id": "pGARJmt50qz64xOo",
@@ -4569,6 +4569,17 @@
           ]
         ]
       },
+      "update_take_column": {
+        "main": [
+          [
+            {
+              "node": "switch_post_media",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
       "build_take_column": {
         "main": [
           [
@@ -4597,17 +4608,6 @@
             }
           ]
         ]
-      },
-      "update_take_column": {
-        "main": [
-          [
-            {
-              "node": "switch_post_media",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
       }
     },
     "nodeGroups": [],
@@ -4615,10 +4615,10 @@
     "name": null,
     "description": null,
     "autosaved": false,
-    "createdAt": "2026-12-01T05:42:53.380Z",
-    "updatedAt": "2026-12-01T05:42:53.380Z"
+    "createdAt": "2026-12-02T21:36:42.685Z",
+    "updatedAt": "2026-12-02T21:36:42.685Z"
   },
-  "activeVersionId": "3c7ad644-634b-4261-a6a7-8ac5e33b3d04",
+  "activeVersionId": "cec4ffcd-fa7d-465e-bf55-0e072cd3a7f5",
   "connections": {
     "switch_user_accept": {
       "main": [
@@ -5254,6 +5254,17 @@
         ]
       ]
     },
+    "update_take_column": {
+      "main": [
+        [
+          {
+            "node": "switch_post_media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "build_take_column": {
       "main": [
         [
@@ -5274,17 +5285,6 @@
             "index": 0
           }
         ],
-        [
-          {
-            "node": "switch_post_media",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "update_take_column": {
-      "main": [
         [
           {
             "node": "switch_post_media",
@@ -8897,9 +8897,6 @@
       }
     },
     {
-      "parameters": {
-        "jsCode": "// The take belongs to the attempt the person accepted, not the first one: nothing is\n// written before the text approval, so a rejected draft leaves no take behind and the\n// redraft's take is the one the studio prints. The last draft turn is the accepted one,\n// because a rejection is what runs another. The row snapshot is read at run start; a\n// non-empty cell there is a person's pin or a prior accepted take and is never overwritten.\nconst row = $('select_article_to_post').first().json;\nconst accepted = $('execute_post_creator').last().json || {};\nconst rowTake = String(row.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst acceptedTake = String(accepted.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst TAKE = rowTake || acceptedTake;\nreturn [{ json: {\n  row_number: row.row_number,\n  TAKE,\n  WRITE: !rowTake && Boolean(acceptedTake),\n} }];\n"
-      },
       "id": "5c0b8ffe-b734-4f28-85e5-5b45c9688144",
       "name": "build_take_column",
       "type": "n8n-nodes-base.code",
@@ -8907,9 +8904,20 @@
       "position": [
         224,
         384
-      ]
+      ],
+      "parameters": {
+        "jsCode": "// The take belongs to the attempt the person accepted, not the first one: nothing is\n// written before the text approval, so a rejected draft leaves no take behind and the\n// redraft's take is the one the studio prints. The last draft turn is the accepted one,\n// because a rejection is what runs another. The row snapshot is read at run start; a\n// non-empty cell there is a person's pin or a prior accepted take and is never overwritten.\nconst row = $('select_article_to_post').first().json;\nconst accepted = $('execute_post_creator').last().json || {};\nconst rowTake = String(row.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst acceptedTake = String(accepted.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst TAKE = rowTake || acceptedTake;\nreturn [{ json: {\n  row_number: row.row_number,\n  TAKE,\n  WRITE: !rowTake && Boolean(acceptedTake),\n} }];\n"
+      }
     },
     {
+      "id": "941ff4d6-8966-4fad-b2db-bcb52c9a92da",
+      "name": "if_take_write",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        384
+      ],
       "parameters": {
         "conditions": {
           "options": {
@@ -8934,17 +8942,19 @@
         },
         "looseTypeValidation": true,
         "options": {}
-      },
-      "id": "941ff4d6-8966-4fad-b2db-bcb52c9a92da",
-      "name": "if_take_write",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        448,
-        384
-      ]
+      }
     },
     {
+      "id": "65a26ed8-f723-4632-b5ff-c54f71d4717b",
+      "name": "update_take_column",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "position": [
+        672,
+        576
+      ],
       "parameters": {
         "operation": "update",
         "documentId": {
@@ -9216,16 +9226,6 @@
         },
         "options": {}
       },
-      "id": "65a26ed8-f723-4632-b5ff-c54f71d4717b",
-      "name": "update_take_column",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.6,
-      "retryOnFail": true,
-      "maxTries": 3,
-      "position": [
-        672,
-        576
-      ],
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "pGARJmt50qz64xOo",
@@ -9271,6 +9271,6 @@
   },
   "tags": [],
   "triggerCount": 1,
-  "updatedAt": "2026-12-01T05:42:53.374Z",
-  "versionId": "3c7ad644-634b-4261-a6a7-8ac5e33b3d04"
+  "updatedAt": "2026-12-02T21:36:42.680Z",
+  "versionId": "cec4ffcd-fa7d-465e-bf55-0e072cd3a7f5"
 }

@@ -28,16 +28,17 @@ or a fragment.
 
 The clip makes one argument, not a summary of the article.
 
-- The intro names the subject and states the take. Its line is the subject plus the take,
-  not the close again, a sentence selected from the content or a topic label. A title card
-  that only names the subject, or asks a question in place of the take, is not an intro.
+- The intro names the subject, in the name the post uses, and states the take. Its line is
+  the subject plus the take, not the close again, a sentence selected from the content or a
+  topic label. A title card that only names the subject, or asks a question in place of the
+  take, is not an intro.
 - Each scene carries one idea. If you cannot state the scene's takeaway in one sentence, or
   it carries two ideas, split it or cut it.
 - The middle explains the mechanism or the trade-off in an order a viewer can follow: cause
   before effect, the state before the change, the failure after the design.
-- The close states the outcome the take leads to and prints the Source the brief carries,
-  never a summary, a generic closer, a topic label, a restatement of the title or a sentence
-  from the content.
+- The close names the subject and states the outcome the take leads to, and prints the
+  Source the brief carries, never a summary, a generic closer, a topic label, a restatement
+  of the title or a sentence from the content.
 - A scene must be understood without the post text. If it needs a word the post carries,
   put that word on screen or split the scene.
 
@@ -113,6 +114,7 @@ feedback is resolved without losing what the feedback asked for.
   it is given: no rewording and no placeholder. A story clip whose content states an
   outcome carries that outcome and the Source on the closing frame together, separated,
   and neither fades the other out. When the clip has no outcome, the Source stands alone.
-  The close is the outcome the take leads to, not a closing line and not the title again.
+  The close names the subject and is the outcome the take leads to, not a closing line and
+  not the title again.
 - These govern what plays: a video, a GIF and a deck's rendered video. A slide the reader
   clicks through may carry its supporting points, and an SVG on a page may carry a label.

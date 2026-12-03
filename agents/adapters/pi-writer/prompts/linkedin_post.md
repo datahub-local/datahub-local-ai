@@ -24,7 +24,7 @@ When the block is empty, answer no `<form>` tag.
 
 ## Take
 
-State the post's claim in one line and answer `<take>...</take>` on the line after the `</output>` block, beside `<hook>` and `<form>`. The take is what the post argues, in the post's own terms: at most twelve words, not the topic, not a question, not the opening restated. It is the line the visual's title scene will carry, so it must be the post's point, not a label.
+State the post's claim in one line and answer `<take>...</take>` on the line after the `</output>` block, beside `<hook>` and `<form>`. The take is what the post argues, in the post's own terms: at most twelve words, not the topic, not a question, not the opening restated. It is the claim the visual's title scene carries beside the subject, so it must be the post's point, not a label.
 When the post has no single claim to state, answer no `<take>` tag.
 
 ## Reader

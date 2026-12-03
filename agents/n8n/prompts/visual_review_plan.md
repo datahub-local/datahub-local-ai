@@ -15,8 +15,8 @@ A `poster` is one page, not one number: it may carry the post's headline, up to 
 ### 2. The take, the title and the close
 
 - The plan states `take`: one line, at most twelve words, the post's claim. Judge it against the post's opening and content; the plan's question is the question that take answers. A take that names the topic, restates the opening, asks a question or could head any post on the subject is a finding. Name the claim the post argues.
-- The intro names the subject and states that take. The title line is the subject plus the take. A title that only names the subject, asks a question in place of the take, or lifts a sentence from the content is a finding.
-- The close states the outcome the take leads to and prints the Source. A close that restates the title, lifts an unrelated body sentence or would fit any clip is a finding. When the content states no outcome, the Source stands alone.
+- The intro names the subject as the post names it and states that take. The title line is the subject plus the take. A title that only names the subject, asks a question in place of the take, or lifts a sentence from the content is a finding.
+- The close names the subject and states the outcome the take leads to, and prints the Source. A close that omits the subject, restates the title, lifts an unrelated body sentence or would fit any clip is a finding. When the content states no outcome, the Source stands alone.
 - The middle explains the mechanism or the trade-off in an order a viewer can follow: cause before effect, the state before the change, the failure after the design.
 
 A missing, repeated or misplaced beat is a finding. A video of more than five content scenes has not found its argument: name the two beats that merge.

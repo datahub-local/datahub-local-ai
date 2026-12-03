@@ -11,7 +11,7 @@
         "typeVersion": 3.2,
         "position": [
           0,
-          192
+          384
         ],
         "parameters": {
           "rules": {
@@ -74,7 +74,7 @@
         "typeVersion": 3.4,
         "position": [
           4256,
-          576
+          768
         ],
         "parameters": {
           "assignments": {
@@ -97,7 +97,7 @@
         "typeVersion": 1.2,
         "position": [
           896,
-          768
+          384
         ],
         "parameters": {
           "workflowId": {
@@ -141,7 +141,7 @@
         "typeVersion": 3.2,
         "position": [
           1344,
-          576
+          384
         ],
         "parameters": {
           "rules": {
@@ -184,7 +184,7 @@
         "typeVersion": 1.2,
         "position": [
           1120,
-          576
+          192
         ],
         "parameters": {
           "workflowId": {
@@ -412,7 +412,7 @@
           576
         ],
         "parameters": {
-          "jsCode": "// Pick the one article this run publishes, out of the curator's backlog.\n//\n// Topic rotation, added when content_queue became a durable backlog: the curator used to\n// hand over a fresh five-item slate whose diversity caps were fought over inside a single\n// run, and the four it did not publish were expired. Now it just tops the backlog up, and\n// variety is decided here instead - where it can be guaranteed across a week rather than\n// inside one slate. Skipping the topics of the last AVOID_LAST published posts is enough:\n// it is deterministic, needs no state of its own, and costs nothing.\n//\n// Deliberately NOT random. Random selection would throw away the ranking the curator paid\n// an LLM to produce, and it only pays for itself as exploration - which needs a reward\n// signal. Nothing reads LinkedIn engagement back into this sheet yet, so there is nothing\n// to explore against. Revisit if that changes.\n// AVOID_LAST must leave at least one category eligible, or rotation becomes a strict\n// round-robin that overrides the ranking entirely. It was 2 while the curator ran five\n// categories; the curator now runs two (Data/AI), so 1 leaves exactly one eligible\n// category and PRIORITY still chooses within it. At 1 the same topic can never go out\n// twice in a row - which is the whole point.\nconst AVOID_LAST = 1;\n\nconst priorityOrder = {\n  VERY_HIGH: 0,\n  HIGH: 1,\n  MEDIUM: 2,\n  LOW: 3\n};\nconst topicOf = (r) => String(r.TOPIC || '').trim();\nconst byPriorityThenRow = (a, b) => {\n  const aPriority = priorityOrder[a.PRIORITY] ?? 4;\n  const bPriority = priorityOrder[b.PRIORITY] ?? 4;\n  if (aPriority !== bPriority) {\n    return aPriority - bPriority; // sort by priority\n  }\n  return a.row_number - b.row_number; // sort by row_number ascending\n};\n\nconst rows = $input.all().map((item) => item.json).filter((item) => item && item.URL);\n\n// Most recently published first. RELEASE_DATE is written by update_status_published_a;\n// rows that predate it fall back to UPDATE_DATE so the rotation still sees them.\nconst recentTopics = rows\n  .filter((r) => /^PUBLISHED$/.test(String(r.STATUS || '').trim()))\n  .map((r) => ({ topic: topicOf(r), at: Date.parse(r.RELEASE_DATE || '') || Date.parse(r.UPDATE_DATE || '') || 0 }))\n  .filter((r) => r.topic && r.at)\n  .sort((a, b) => b.at - a.at)\n  .slice(0, AVOID_LAST)\n  .map((r) => r.topic);\n\nconst queue = rows.filter((item) => /^(QUEUE)$/.test(item.STATUS)).toSorted(byPriorityThenRow);\nconst rotated = queue.filter((r) => !recentTopics.includes(topicOf(r)));\n\n// Rotation must never be the reason nothing gets published: if every queued row is on a\n// topic we just covered, publish the best one anyway rather than skipping the slot.\nconst pool = rotated.length ? rotated : queue;\nconsole.log(\n  'select_article_to_post: ' + queue.length + ' queued, avoiding [' + recentTopics.join(', ') + '], ' +\n    rotated.length + ' on a fresh topic' + (rotated.length ? '' : ' - rotation relaxed to fill the slot')\n);\n\nreturn pool.slice(0, 1);\n"
+          "jsCode": "// Pick the one article this run publishes, out of the curator's backlog.\n//\n// Topic rotation, added when content_queue became a durable backlog: the curator used to\n// hand over a fresh five-item slate whose diversity caps were fought over inside a single\n// run, and the four it did not publish were expired. Now it just tops the backlog up, and\n// variety is decided here instead - where it can be guaranteed across a week rather than\n// inside one slate. Skipping the topics of the last AVOID_LAST published posts is enough:\n// it is deterministic, needs no state of its own, and costs nothing.\n//\n// Deliberately NOT random. Random selection would throw away the ranking the curator paid\n// an LLM to produce, and it only pays for itself as exploration - which needs a reward\n// signal. Nothing reads LinkedIn engagement back into this sheet yet, so there is nothing\n// to explore against. Revisit if that changes.\n// AVOID_LAST must leave at least one category eligible, or rotation becomes a strict\n// round-robin that overrides the ranking entirely. It was 2 while the curator ran five\n// categories; the curator now runs two (Data/AI), so 1 leaves exactly one eligible\n// category and PRIORITY still chooses within it. At 1 the same topic can never go out\n// twice in a row - which is the whole point.\nconst AVOID_LAST = 1;\n\nconst priorityOrder = {\n  VERY_HIGH: 0,\n  HIGH: 1,\n  MEDIUM: 2,\n  LOW: 3\n};\nconst topicOf = (r) => String(r.TOPIC || '').trim();\nconst byPriorityThenRow = (a, b) => {\n  const aPriority = priorityOrder[a.PRIORITY] ?? 4;\n  const bPriority = priorityOrder[b.PRIORITY] ?? 4;\n  if (aPriority !== bPriority) {\n    return aPriority - bPriority; // sort by priority\n  }\n  return a.row_number - b.row_number; // sort by row_number ascending\n};\n\nconst rows = $input.all().map((item) => item.json).filter((item) => item && item.URL);\n\n// Most recently published first. RELEASE_DATE is written by update_status_published_a;\n// rows that predate it fall back to UPDATE_DATE so the rotation still sees them.\nconst recentTopics = rows\n  .filter((r) => /^PUBLISHED$/.test(String(r.STATUS || '').trim()))\n  .map((r) => ({ topic: topicOf(r), at: Date.parse(r.RELEASE_DATE || '') || Date.parse(r.UPDATE_DATE || '') || 0 }))\n  .filter((r) => r.topic && r.at)\n  .sort((a, b) => b.at - a.at)\n  .slice(0, AVOID_LAST)\n  .map((r) => r.topic);\n\nconst queue = rows.filter((item) => /^(QUEUE)$/.test(item.STATUS)).toSorted(byPriorityThenRow);\n// The personal blog is the author's own work, so it is never rotated behind an external\n// story. Newest first: the post is news while it is news, and the blog publishes less often\n// than this lane drains, so the personal backlog cannot starve the external one.\nconst personal = queue\n  .filter((r) => String(r.ORIGIN || '').trim().toUpperCase() === 'PERSONAL')\n  .sort(\n    (a, b) =>\n      (Date.parse(b.PUBLISHED_AT || '') || 0) - (Date.parse(a.PUBLISHED_AT || '') || 0) ||\n      a.row_number - b.row_number\n  );\nconst rotated = queue.filter((r) => !recentTopics.includes(topicOf(r)));\n\n// Rotation must never be the reason nothing gets published: if every queued row is on a\n// topic we just covered, publish the best one anyway rather than skipping the slot.\nconst pool = personal.length ? personal : rotated.length ? rotated : queue;\nconsole.log(\n  'select_article_to_post: ' + queue.length + ' queued (' + personal.length + ' personal), avoiding [' +\n    recentTopics.join(', ') + '], ' + rotated.length + ' on a fresh topic' +\n    (personal.length ? ' - personal first' : rotated.length ? '' : ' - rotation relaxed to fill the slot')\n);\n\nreturn pool.slice(0, 1);\n"
         }
       },
       {
@@ -423,7 +423,7 @@
         "typeVersion": 2.3,
         "position": [
           4480,
-          576
+          768
         ],
         "parameters": {
           "select": "channel",
@@ -452,7 +452,7 @@
         "typeVersion": 3.2,
         "position": [
           448,
-          192
+          384
         ],
         "parameters": {
           "rules": {
@@ -514,7 +514,7 @@
         "typeVersion": 2.3,
         "position": [
           224,
-          192
+          384
         ],
         "parameters": {
           "operation": "sendAndWait",
@@ -599,7 +599,7 @@
         "typeVersion": 2.3,
         "position": [
           2240,
-          192
+          0
         ],
         "parameters": {
           "operation": "sendAndWait",
@@ -636,7 +636,7 @@
         "maxTries": 3,
         "position": [
           2016,
-          192
+          0
         ],
         "parameters": {
           "operation": "update",
@@ -876,7 +876,7 @@
         "maxTries": 3,
         "position": [
           4032,
-          576
+          768
         ],
         "parameters": {
           "operation": "update",
@@ -1117,7 +1117,7 @@
         "maxTries": 3,
         "position": [
           672,
-          768
+          384
         ],
         "parameters": {
           "operation": "update",
@@ -1357,7 +1357,7 @@
         "typeVersion": 1,
         "position": [
           448,
-          -208
+          -16
         ],
         "parameters": {
           "content": "## Link to the [Google Sheet](https://docs.google.com/spreadsheets/d/1HdJsvIaWuWu8_dDtoU-lql3ZLgbFMAe0xZ4AnYnMgPI)",
@@ -1372,7 +1372,7 @@
         "typeVersion": 1,
         "position": [
           0,
-          384
+          576
         ],
         "parameters": {}
       },
@@ -1384,7 +1384,7 @@
         "typeVersion": 1.2,
         "position": [
           0,
-          576
+          768
         ],
         "parameters": {
           "rule": {
@@ -1650,13 +1650,13 @@
         "typeVersion": 1,
         "position": [
           3808,
-          0
+          192
         ],
         "parameters": {
           "person": "ZK1zEXWkav",
           "text": "={{ $('execute_post_creator').item.json.text }}",
           "shareMediaCategory": "IMAGE",
-          "binaryPropertyName": "={{ $('download_animation').isExecuted ? $('download_animation').item.binary.data : $('convert_image').item.binary.data }}",
+          "binaryPropertyName": "={{ $('download_animation').isExecuted ? $('download_animation').item.binary.data : ($('download_blog_image').isExecuted ? $('download_blog_image').item.binary.data : $('convert_image').item.binary.data) }}",
           "additionalFields": {
             "visibility": "PUBLIC"
           }
@@ -1676,7 +1676,7 @@
         "typeVersion": 2.3,
         "position": [
           5152,
-          384
+          576
         ],
         "parameters": {
           "select": "channel",
@@ -1707,7 +1707,7 @@
         "maxTries": 3,
         "position": [
           5376,
-          384
+          576
         ],
         "parameters": {
           "operation": "update",
@@ -1948,7 +1948,7 @@
         "typeVersion": 3.2,
         "position": [
           2464,
-          384
+          768
         ],
         "parameters": {
           "rules": {
@@ -1991,7 +1991,7 @@
         "typeVersion": 2.3,
         "position": [
           3136,
-          384
+          576
         ],
         "parameters": {
           "operation": "sendAndWait",
@@ -2026,7 +2026,7 @@
         "typeVersion": 3.2,
         "position": [
           3360,
-          384
+          576
         ],
         "parameters": {
           "rules": {
@@ -2090,7 +2090,7 @@
         "typeVersion": 2.3,
         "position": [
           3584,
-          768
+          960
         ],
         "parameters": {
           "operation": "sendAndWait",
@@ -2180,7 +2180,7 @@
         "typeVersion": 1.3,
         "position": [
           2240,
-          576
+          960
         ],
         "parameters": {
           "workflowId": {
@@ -2276,7 +2276,7 @@
         "typeVersion": 3.2,
         "position": [
           3808,
-          768
+          960
         ],
         "parameters": {
           "rules": {
@@ -2338,7 +2338,7 @@
         "typeVersion": 2.3,
         "position": [
           2912,
-          384
+          768
         ],
         "parameters": {
           "resource": "file",
@@ -2361,7 +2361,7 @@
         "typeVersion": 2,
         "position": [
           2688,
-          384
+          768
         ],
         "parameters": {
           "jsCode": "const data = JSON.parse($input.first().json[\"omImage \"]);\nconst base64Data = data.url.split(',')[1];\nconst buffer = Buffer.from(base64Data, 'base64');\n\nreturn  [{\n  json: {},\n  binary: {\n    data: {\n      mimeType: 'image/png',\n      fileName: 'ai_image.png',\n      fileExtension: 'png',\n      data: buffer,\n    }\n  }\n}];"
@@ -2374,7 +2374,7 @@
         "typeVersion": 2.2,
         "position": [
           896,
-          576
+          768
         ],
         "parameters": {
           "conditions": {
@@ -2608,7 +2608,7 @@
         "typeVersion": 2.2,
         "position": [
           1568,
-          576
+          768
         ],
         "parameters": {
           "conditions": {
@@ -2644,7 +2644,7 @@
         "typeVersion": 2.3,
         "position": [
           2464,
-          192
+          384
         ],
         "parameters": {
           "resource": "file",
@@ -2668,7 +2668,7 @@
         "typeVersion": 2.3,
         "position": [
           2688,
-          192
+          384
         ],
         "parameters": {
           "operation": "sendAndWait",
@@ -2703,7 +2703,7 @@
         "typeVersion": 3.2,
         "position": [
           2912,
-          192
+          384
         ],
         "parameters": {
           "rules": {
@@ -2767,7 +2767,7 @@
         "typeVersion": 2.3,
         "position": [
           3136,
-          576
+          768
         ],
         "parameters": {
           "operation": "sendAndWait",
@@ -2873,7 +2873,7 @@
         "typeVersion": 3.2,
         "position": [
           3360,
-          576
+          768
         ],
         "parameters": {
           "rules": {
@@ -2935,7 +2935,7 @@
         "typeVersion": 2.2,
         "position": [
           3584,
-          0
+          192
         ],
         "parameters": {
           "conditions": {
@@ -3014,7 +3014,7 @@
         "typeVersion": 4.4,
         "position": [
           4032,
-          384
+          576
         ],
         "parameters": {
           "method": "POST",
@@ -3053,7 +3053,7 @@
         "typeVersion": 2,
         "position": [
           4480,
-          384
+          576
         ],
         "parameters": {
           "jsCode": "// The ugcPosts body for the video the register step returned. Commentary is\n// escaped the way the LinkedIn node escapes it (LinkedIn's \"little text\" rule),\n// so a reserved character in the post cannot make the API reject it.\nconst reg = $('linkedin_register_video').first().json.value || {};\nconst asset = reg.asset;\nif (!asset) throw new Error('registerUpload returned no asset');\nconst text = String($('execute_post_creator').first().json.text || '');\nconst commentary = text.replace(/[(*)\\[\\]{}<>@|~_]/gm, (c) => '\\\\' + c);\nconst body = {\n  author: 'urn:li:person:ZK1zEXWkav',\n  lifecycleState: 'PUBLISHED',\n  specificContent: { 'com.linkedin.ugc.ShareContent': {\n    shareCommentary: { text: commentary },\n    shareMediaCategory: 'VIDEO',\n    media: [{ status: 'READY', media: asset }],\n  } },\n  visibility: { 'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC' },\n};\nreturn [{ json: { POST_BODY: JSON.stringify(body), ASSET: asset } }];\n"
@@ -3066,7 +3066,7 @@
         "typeVersion": 2,
         "position": [
           3808,
-          192
+          384
         ],
         "parameters": {
           "jsCode": "// Build the registerUpload request from the approved asset. A video post goes\n// through the LinkedIn API directly because the n8n LinkedIn node cannot upload\n// video; nothing here guesses a value.\n// The metadata comes from the check, not from the download: a file response\n// carries no JSON of its own, so reading it there would silently fall back.\nconst a = $('check_animation_result').first().json || {};\nconst registerRequest = {\n  registerUploadRequest: {\n    recipes: ['urn:li:digitalmediaRecipe:feedshare-video'],\n    owner: 'urn:li:person:ZK1zEXWkav',\n    serviceRelationships: [{ relationshipType: 'OWNER', identifier: 'urn:li:userGeneratedContent' }],\n  },\n};\nreturn [{ json: { REGISTER_BODY: JSON.stringify(registerRequest), CONTENT_TYPE: a.CONTENT_TYPE || 'video/mp4' } }];\n"
@@ -3080,7 +3080,7 @@
         "typeVersion": 4.4,
         "position": [
           4256,
-          384
+          576
         ],
         "parameters": {
           "method": "PUT",
@@ -3135,7 +3135,7 @@
         "typeVersion": 4.4,
         "position": [
           1792,
-          384
+          576
         ],
         "parameters": {
           "method": "POST",
@@ -3164,7 +3164,7 @@
         "typeVersion": 2,
         "position": [
           2016,
-          384
+          576
         ],
         "parameters": {
           "jsCode": "// The signed download URL the temp-bucket server answered with, so the bytes can be\n// fetched without this workflow holding a bucket credential at all. The answer is one\n// line of key=value pairs, split the way a caller does rather than matched as prose; a\n// failure is a line beginning ERROR: and is raised here so the run reports it rather\n// than uploading something else.\nconst resp = $input.first().json || {};\nconst content = resp.result && resp.result.content;\nconst text = content && content[0] && content[0].text;\nif (typeof text !== 'string') throw new Error('the temp-bucket server answered no text');\nif (text.indexOf('ERROR:') === 0) throw new Error(text.slice(0, 500));\nconst pairs = {};\nfor (const part of text.trim().split(/\\s+/)) {\n  const eq = part.indexOf('=');\n  if (eq > 0) pairs[part.slice(0, eq)] = part.slice(eq + 1);\n}\nif (!pairs.url) throw new Error('no signed url in: ' + text.slice(0, 300));\nreturn [{ json: {\n  URL: pairs.url, KEY: pairs.key || '', BYTES: Number(pairs.bytes || 0),\n  CONTENT_TYPE: pairs['content-type'] || '', EXPIRES: Number(pairs.expires || 0),\n} }];\n"
@@ -3179,7 +3179,7 @@
         "maxTries": 3,
         "position": [
           2240,
-          384
+          576
         ],
         "parameters": {
           "url": "={{ $json.URL }}",
@@ -3201,7 +3201,7 @@
         "typeVersion": 2.3,
         "position": [
           1792,
-          960
+          1152
         ],
         "parameters": {
           "operation": "sendAndWait",
@@ -3264,7 +3264,7 @@
         "typeVersion": 2.2,
         "position": [
           2016,
-          960
+          1152
         ],
         "parameters": {
           "conditions": {
@@ -3298,7 +3298,7 @@
         "typeVersion": 2,
         "position": [
           3584,
-          576
+          768
         ],
         "parameters": {
           "jsCode": "// The asset's own failure reason is the whole of this retry: it is what the\n// composer must author against. A reviewer's note is added when the form carried\n// one. The latest check is read rather than the first, so a second failure carries\n// its own reason and not the previous one's.\n// A retry keeps the form and focus the rejected asset used, so the studio's form\n// card does not run again; the card's Form answer is the only way to ask for new\n// options, and it clears both.\nconst data = $input.first().json.data || {};\nconst prev = (() => {\n  try { return $('check_animation_result').last().json || {}; } catch (e) { return {}; }\n})();\nconst change = String(data.Form || '').trim() === 'Choose a new form or focus';\nconst reason = String(prev.ERROR || '').trim();\nconst directive = String(data.Directive || '').trim();\nconst prefix = directive && directive !== 'Other' ? '[' + directive + '] ' : '';\nconst note = prefix + String(data.Feedback || '').trim();\nconst feedback = [note, reason && ('the previous attempt failed: ' + reason)]\n  .filter(Boolean)\n  .join(' | ');\n// An asset that never reached a form still has the row's human pin, which a retry keeps.\nconst pinned = (() => {\n  try { return String($('build_hook_columns').first().json.FORM_PIN || '').trim(); } catch (e) { return ''; }\n})();\n// A retry after a failure that produced no usable asset starts a fresh session: the\n// article's session keeps every turn, and a poisoned one has no room left to answer\n// (measured 2026-12-01: 282k cached tokens, one output token). A rejected render keeps\n// its session, so the composer edits the composition the person saw.\nconst baseSession = (() => {\n  try { return String($('build_hook_columns').first().json.STUDIO_SESSION_ID || '').trim(); } catch (e) { return ''; }\n})();\nconst failed = String(prev.ERROR || '').trim() !== '' || String(prev.ASSET_STATUS || '') !== 'RENDERED';\nconst session = baseSession && failed ? baseSession + '-r' + String($execution.id) : baseSession;\nconst form = change ? '' : (String(prev.FORM || '').trim() || pinned).toLowerCase();\nreturn [{ json: {\n  FEEDBACK: feedback,\n  FORCE: form || 'auto',\n  CONTENT_FOCUS: change ? '' : String(prev.CONTENT_FOCUS || '').trim(),\n  SESSION_ID: session,\n} }];\n"
@@ -3311,7 +3311,7 @@
         "typeVersion": 2,
         "position": [
           1568,
-          192
+          0
         ],
         "parameters": {
           "jsCode": "// The writer classified on this turn, so its HOOK becomes the row's, written before the\n// text approval. Its form and scene count are hints, not decisions: they ride along as\n// SUGGESTED_FORM/SUGGESTED_SCENES and the studio's form stage weighs them. Only HOOK is\n// written back, so a non-empty VISUAL_FORM on the row is a person's pin (FORM_PIN) and a\n// writer's answer can never become a pin on the next run. Both status columns stay\n// untouched; a Cancel at the approval leaves these cells and the row is CANCELED there anyway.\nconst row = $('select_article_to_post').first().json;\nconst draft = $('execute_post_creator').first().json || {};\nconst HOOK = String(draft.HOOK || '').trim().toUpperCase();\nconst SUGGESTED_FORM = String(draft.VISUAL_FORM || '').trim().toLowerCase();\nconst SUGGESTED_SCENES = String(draft.SCENES == null ? '' : draft.SCENES).trim();\n// A row cell is read at run start, before this node writes anything: a non-empty\n// VISUAL_FORM is a human edit, never this workflow's own previous answer.\nconst FORM_PIN = String(row.VISUAL_FORM || '').trim().toLowerCase();\nconst SCENES_PIN = String(row.SCENES == null ? '' : row.SCENES).trim();\n// The video's session is the article, not the sheet row: expiring rows renumber the\n// queue, so a reused row number would edit the previous article's composition in place.\nconst url = String(row.URL || '').trim();\nif (!url) throw new Error('the row carries no URL: the video session cannot be named');\nconst hashed = [...url].reduce((h, ch) => Math.imul(h ^ ch.codePointAt(0), 16777619), 2166136261);\nconst STUDIO_SESSION_ID = 'lips-' + (hashed >>> 0).toString(36);\nif (!HOOK) {\n  throw new Error('the post creator returned no hook: row ' + row.row_number + ' would publish without its classification');\n}\nrow.HOOK = HOOK;\nconsole.log('build_hook_columns: row ' + row.row_number + ' ' + HOOK\n  + ' / hint ' + (SUGGESTED_FORM || 'auto') + ' / scenes ' + (SUGGESTED_SCENES || '0')\n  + (FORM_PIN ? ' / pin ' + FORM_PIN : ''));\nreturn [{ json: { row_number: row.row_number, HOOK, SUGGESTED_FORM, SUGGESTED_SCENES, FORM_PIN, SCENES_PIN, STUDIO_SESSION_ID } }];\n"
@@ -3326,7 +3326,7 @@
         "maxTries": 3,
         "position": [
           1792,
-          192
+          0
         ],
         "parameters": {
           "operation": "update",
@@ -3603,7 +3603,7 @@
         "typeVersion": 2,
         "position": [
           224,
-          384
+          768
         ],
         "parameters": {
           "jsCode": "// The take belongs to the attempt the person accepted, not the first one: nothing is\n// written before the text approval, so a rejected draft leaves no take behind and the\n// redraft's take is the one the studio prints. The last draft turn is the accepted one,\n// because a rejection is what runs another. The row snapshot is read at run start; a\n// non-empty cell there is a person's pin or a prior accepted take and is never overwritten.\nconst row = $('select_article_to_post').first().json;\nconst accepted = $('execute_post_creator').last().json || {};\nconst rowTake = String(row.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst acceptedTake = String(accepted.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst TAKE = rowTake || acceptedTake;\nreturn [{ json: {\n  row_number: row.row_number,\n  TAKE,\n  WRITE: !rowTake && Boolean(acceptedTake),\n} }];\n"
@@ -3616,7 +3616,7 @@
         "typeVersion": 2.2,
         "position": [
           448,
-          384
+          768
         ],
         "parameters": {
           "conditions": {
@@ -3653,7 +3653,7 @@
         "maxTries": 3,
         "position": [
           672,
-          576
+          960
         ],
         "parameters": {
           "operation": "update",
@@ -3932,6 +3932,61 @@
             "name": "Google Sheets account"
           }
         }
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "combinator": "and",
+            "conditions": [
+              {
+                "id": "personal-blog-image",
+                "leftValue": "={{ String($('select_article_to_post').item.json.POST_MEDIA || '').toUpperCase() === 'BLOG_IMAGE' && String($('download_content').item.json.ogImageUrl || '').trim() !== '' }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1120,
+          576
+        ],
+        "id": "1ce31e66-ce48-4416-a081-be291b31d145",
+        "name": "if_blog_image"
+      },
+      {
+        "parameters": {
+          "url": "={{ $('download_content').item.json.ogImageUrl }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "file"
+              }
+            },
+            "timeout": 600000
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "position": [
+          1344,
+          192
+        ],
+        "id": "45218e3e-b377-4f7e-9bd0-26ee494f29bd",
+        "name": "download_blog_image"
       }
     ],
     "connections": {
@@ -4347,7 +4402,7 @@
           ],
           [
             {
-              "node": "execute_image_creator",
+              "node": "if_blog_image",
               "type": "main",
               "index": 0
             }
@@ -4603,6 +4658,35 @@
           [
             {
               "node": "switch_post_media",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "if_blog_image": {
+        "main": [
+          [
+            {
+              "node": "download_blog_image",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "execute_image_creator",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "download_blog_image": {
+        "main": [
+          [
+            {
+              "node": "if_video_publish",
               "type": "main",
               "index": 0
             }
@@ -5032,7 +5116,7 @@
         ],
         [
           {
-            "node": "execute_image_creator",
+            "node": "if_blog_image",
             "type": "main",
             "index": 0
           }
@@ -5293,6 +5377,35 @@
           }
         ]
       ]
+    },
+    "if_blog_image": {
+      "main": [
+        [
+          {
+            "node": "download_blog_image",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "execute_image_creator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "download_blog_image": {
+      "main": [
+        [
+          {
+            "node": "if_video_publish",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "createdAt": "2025-05-26T15:30:12.395Z",
@@ -5311,7 +5424,7 @@
       "typeVersion": 3.2,
       "position": [
         0,
-        192
+        384
       ],
       "parameters": {
         "rules": {
@@ -5374,7 +5487,7 @@
       "typeVersion": 3.4,
       "position": [
         4256,
-        576
+        768
       ],
       "parameters": {
         "assignments": {
@@ -5397,7 +5510,7 @@
       "typeVersion": 1.2,
       "position": [
         896,
-        768
+        384
       ],
       "parameters": {
         "workflowId": {
@@ -5441,7 +5554,7 @@
       "typeVersion": 3.2,
       "position": [
         1344,
-        576
+        384
       ],
       "parameters": {
         "rules": {
@@ -5484,7 +5597,7 @@
       "typeVersion": 1.2,
       "position": [
         1120,
-        576
+        192
       ],
       "parameters": {
         "workflowId": {
@@ -5712,7 +5825,7 @@
         576
       ],
       "parameters": {
-        "jsCode": "// Pick the one article this run publishes, out of the curator's backlog.\n//\n// Topic rotation, added when content_queue became a durable backlog: the curator used to\n// hand over a fresh five-item slate whose diversity caps were fought over inside a single\n// run, and the four it did not publish were expired. Now it just tops the backlog up, and\n// variety is decided here instead - where it can be guaranteed across a week rather than\n// inside one slate. Skipping the topics of the last AVOID_LAST published posts is enough:\n// it is deterministic, needs no state of its own, and costs nothing.\n//\n// Deliberately NOT random. Random selection would throw away the ranking the curator paid\n// an LLM to produce, and it only pays for itself as exploration - which needs a reward\n// signal. Nothing reads LinkedIn engagement back into this sheet yet, so there is nothing\n// to explore against. Revisit if that changes.\n// AVOID_LAST must leave at least one category eligible, or rotation becomes a strict\n// round-robin that overrides the ranking entirely. It was 2 while the curator ran five\n// categories; the curator now runs two (Data/AI), so 1 leaves exactly one eligible\n// category and PRIORITY still chooses within it. At 1 the same topic can never go out\n// twice in a row - which is the whole point.\nconst AVOID_LAST = 1;\n\nconst priorityOrder = {\n  VERY_HIGH: 0,\n  HIGH: 1,\n  MEDIUM: 2,\n  LOW: 3\n};\nconst topicOf = (r) => String(r.TOPIC || '').trim();\nconst byPriorityThenRow = (a, b) => {\n  const aPriority = priorityOrder[a.PRIORITY] ?? 4;\n  const bPriority = priorityOrder[b.PRIORITY] ?? 4;\n  if (aPriority !== bPriority) {\n    return aPriority - bPriority; // sort by priority\n  }\n  return a.row_number - b.row_number; // sort by row_number ascending\n};\n\nconst rows = $input.all().map((item) => item.json).filter((item) => item && item.URL);\n\n// Most recently published first. RELEASE_DATE is written by update_status_published_a;\n// rows that predate it fall back to UPDATE_DATE so the rotation still sees them.\nconst recentTopics = rows\n  .filter((r) => /^PUBLISHED$/.test(String(r.STATUS || '').trim()))\n  .map((r) => ({ topic: topicOf(r), at: Date.parse(r.RELEASE_DATE || '') || Date.parse(r.UPDATE_DATE || '') || 0 }))\n  .filter((r) => r.topic && r.at)\n  .sort((a, b) => b.at - a.at)\n  .slice(0, AVOID_LAST)\n  .map((r) => r.topic);\n\nconst queue = rows.filter((item) => /^(QUEUE)$/.test(item.STATUS)).toSorted(byPriorityThenRow);\nconst rotated = queue.filter((r) => !recentTopics.includes(topicOf(r)));\n\n// Rotation must never be the reason nothing gets published: if every queued row is on a\n// topic we just covered, publish the best one anyway rather than skipping the slot.\nconst pool = rotated.length ? rotated : queue;\nconsole.log(\n  'select_article_to_post: ' + queue.length + ' queued, avoiding [' + recentTopics.join(', ') + '], ' +\n    rotated.length + ' on a fresh topic' + (rotated.length ? '' : ' - rotation relaxed to fill the slot')\n);\n\nreturn pool.slice(0, 1);\n"
+        "jsCode": "// Pick the one article this run publishes, out of the curator's backlog.\n//\n// Topic rotation, added when content_queue became a durable backlog: the curator used to\n// hand over a fresh five-item slate whose diversity caps were fought over inside a single\n// run, and the four it did not publish were expired. Now it just tops the backlog up, and\n// variety is decided here instead - where it can be guaranteed across a week rather than\n// inside one slate. Skipping the topics of the last AVOID_LAST published posts is enough:\n// it is deterministic, needs no state of its own, and costs nothing.\n//\n// Deliberately NOT random. Random selection would throw away the ranking the curator paid\n// an LLM to produce, and it only pays for itself as exploration - which needs a reward\n// signal. Nothing reads LinkedIn engagement back into this sheet yet, so there is nothing\n// to explore against. Revisit if that changes.\n// AVOID_LAST must leave at least one category eligible, or rotation becomes a strict\n// round-robin that overrides the ranking entirely. It was 2 while the curator ran five\n// categories; the curator now runs two (Data/AI), so 1 leaves exactly one eligible\n// category and PRIORITY still chooses within it. At 1 the same topic can never go out\n// twice in a row - which is the whole point.\nconst AVOID_LAST = 1;\n\nconst priorityOrder = {\n  VERY_HIGH: 0,\n  HIGH: 1,\n  MEDIUM: 2,\n  LOW: 3\n};\nconst topicOf = (r) => String(r.TOPIC || '').trim();\nconst byPriorityThenRow = (a, b) => {\n  const aPriority = priorityOrder[a.PRIORITY] ?? 4;\n  const bPriority = priorityOrder[b.PRIORITY] ?? 4;\n  if (aPriority !== bPriority) {\n    return aPriority - bPriority; // sort by priority\n  }\n  return a.row_number - b.row_number; // sort by row_number ascending\n};\n\nconst rows = $input.all().map((item) => item.json).filter((item) => item && item.URL);\n\n// Most recently published first. RELEASE_DATE is written by update_status_published_a;\n// rows that predate it fall back to UPDATE_DATE so the rotation still sees them.\nconst recentTopics = rows\n  .filter((r) => /^PUBLISHED$/.test(String(r.STATUS || '').trim()))\n  .map((r) => ({ topic: topicOf(r), at: Date.parse(r.RELEASE_DATE || '') || Date.parse(r.UPDATE_DATE || '') || 0 }))\n  .filter((r) => r.topic && r.at)\n  .sort((a, b) => b.at - a.at)\n  .slice(0, AVOID_LAST)\n  .map((r) => r.topic);\n\nconst queue = rows.filter((item) => /^(QUEUE)$/.test(item.STATUS)).toSorted(byPriorityThenRow);\n// The personal blog is the author's own work, so it is never rotated behind an external\n// story. Newest first: the post is news while it is news, and the blog publishes less often\n// than this lane drains, so the personal backlog cannot starve the external one.\nconst personal = queue\n  .filter((r) => String(r.ORIGIN || '').trim().toUpperCase() === 'PERSONAL')\n  .sort(\n    (a, b) =>\n      (Date.parse(b.PUBLISHED_AT || '') || 0) - (Date.parse(a.PUBLISHED_AT || '') || 0) ||\n      a.row_number - b.row_number\n  );\nconst rotated = queue.filter((r) => !recentTopics.includes(topicOf(r)));\n\n// Rotation must never be the reason nothing gets published: if every queued row is on a\n// topic we just covered, publish the best one anyway rather than skipping the slot.\nconst pool = personal.length ? personal : rotated.length ? rotated : queue;\nconsole.log(\n  'select_article_to_post: ' + queue.length + ' queued (' + personal.length + ' personal), avoiding [' +\n    recentTopics.join(', ') + '], ' + rotated.length + ' on a fresh topic' +\n    (personal.length ? ' - personal first' : rotated.length ? '' : ' - rotation relaxed to fill the slot')\n);\n\nreturn pool.slice(0, 1);\n"
       }
     },
     {
@@ -5723,7 +5836,7 @@
       "typeVersion": 2.3,
       "position": [
         4480,
-        576
+        768
       ],
       "parameters": {
         "select": "channel",
@@ -5752,7 +5865,7 @@
       "typeVersion": 3.2,
       "position": [
         448,
-        192
+        384
       ],
       "parameters": {
         "rules": {
@@ -5814,7 +5927,7 @@
       "typeVersion": 2.3,
       "position": [
         224,
-        192
+        384
       ],
       "parameters": {
         "operation": "sendAndWait",
@@ -5899,7 +6012,7 @@
       "typeVersion": 2.3,
       "position": [
         2240,
-        192
+        0
       ],
       "parameters": {
         "operation": "sendAndWait",
@@ -5936,7 +6049,7 @@
       "maxTries": 3,
       "position": [
         2016,
-        192
+        0
       ],
       "parameters": {
         "operation": "update",
@@ -6176,7 +6289,7 @@
       "maxTries": 3,
       "position": [
         4032,
-        576
+        768
       ],
       "parameters": {
         "operation": "update",
@@ -6417,7 +6530,7 @@
       "maxTries": 3,
       "position": [
         672,
-        768
+        384
       ],
       "parameters": {
         "operation": "update",
@@ -6657,7 +6770,7 @@
       "typeVersion": 1,
       "position": [
         448,
-        -208
+        -16
       ],
       "parameters": {
         "content": "## Link to the [Google Sheet](https://docs.google.com/spreadsheets/d/1HdJsvIaWuWu8_dDtoU-lql3ZLgbFMAe0xZ4AnYnMgPI)",
@@ -6672,7 +6785,7 @@
       "typeVersion": 1,
       "position": [
         0,
-        384
+        576
       ],
       "parameters": {}
     },
@@ -6684,7 +6797,7 @@
       "typeVersion": 1.2,
       "position": [
         0,
-        576
+        768
       ],
       "parameters": {
         "rule": {
@@ -6950,13 +7063,13 @@
       "typeVersion": 1,
       "position": [
         3808,
-        0
+        192
       ],
       "parameters": {
         "person": "ZK1zEXWkav",
         "text": "={{ $('execute_post_creator').item.json.text }}",
         "shareMediaCategory": "IMAGE",
-        "binaryPropertyName": "={{ $('download_animation').isExecuted ? $('download_animation').item.binary.data : $('convert_image').item.binary.data }}",
+        "binaryPropertyName": "={{ $('download_animation').isExecuted ? $('download_animation').item.binary.data : ($('download_blog_image').isExecuted ? $('download_blog_image').item.binary.data : $('convert_image').item.binary.data) }}",
         "additionalFields": {
           "visibility": "PUBLIC"
         }
@@ -6976,7 +7089,7 @@
       "typeVersion": 2.3,
       "position": [
         5152,
-        384
+        576
       ],
       "parameters": {
         "select": "channel",
@@ -7007,7 +7120,7 @@
       "maxTries": 3,
       "position": [
         5376,
-        384
+        576
       ],
       "parameters": {
         "operation": "update",
@@ -7248,7 +7361,7 @@
       "typeVersion": 3.2,
       "position": [
         2464,
-        384
+        768
       ],
       "parameters": {
         "rules": {
@@ -7291,7 +7404,7 @@
       "typeVersion": 2.3,
       "position": [
         3136,
-        384
+        576
       ],
       "parameters": {
         "operation": "sendAndWait",
@@ -7326,7 +7439,7 @@
       "typeVersion": 3.2,
       "position": [
         3360,
-        384
+        576
       ],
       "parameters": {
         "rules": {
@@ -7390,7 +7503,7 @@
       "typeVersion": 2.3,
       "position": [
         3584,
-        768
+        960
       ],
       "parameters": {
         "operation": "sendAndWait",
@@ -7480,7 +7593,7 @@
       "typeVersion": 1.3,
       "position": [
         2240,
-        576
+        960
       ],
       "parameters": {
         "workflowId": {
@@ -7576,7 +7689,7 @@
       "typeVersion": 3.2,
       "position": [
         3808,
-        768
+        960
       ],
       "parameters": {
         "rules": {
@@ -7638,7 +7751,7 @@
       "typeVersion": 2.3,
       "position": [
         2912,
-        384
+        768
       ],
       "parameters": {
         "resource": "file",
@@ -7661,7 +7774,7 @@
       "typeVersion": 2,
       "position": [
         2688,
-        384
+        768
       ],
       "parameters": {
         "jsCode": "const data = JSON.parse($input.first().json[\"omImage \"]);\nconst base64Data = data.url.split(',')[1];\nconst buffer = Buffer.from(base64Data, 'base64');\n\nreturn  [{\n  json: {},\n  binary: {\n    data: {\n      mimeType: 'image/png',\n      fileName: 'ai_image.png',\n      fileExtension: 'png',\n      data: buffer,\n    }\n  }\n}];"
@@ -7674,7 +7787,7 @@
       "typeVersion": 2.2,
       "position": [
         896,
-        576
+        768
       ],
       "parameters": {
         "conditions": {
@@ -7908,7 +8021,7 @@
       "typeVersion": 2.2,
       "position": [
         1568,
-        576
+        768
       ],
       "parameters": {
         "conditions": {
@@ -7944,7 +8057,7 @@
       "typeVersion": 2.3,
       "position": [
         2464,
-        192
+        384
       ],
       "parameters": {
         "resource": "file",
@@ -7968,7 +8081,7 @@
       "typeVersion": 2.3,
       "position": [
         2688,
-        192
+        384
       ],
       "parameters": {
         "operation": "sendAndWait",
@@ -8003,7 +8116,7 @@
       "typeVersion": 3.2,
       "position": [
         2912,
-        192
+        384
       ],
       "parameters": {
         "rules": {
@@ -8067,7 +8180,7 @@
       "typeVersion": 2.3,
       "position": [
         3136,
-        576
+        768
       ],
       "parameters": {
         "operation": "sendAndWait",
@@ -8173,7 +8286,7 @@
       "typeVersion": 3.2,
       "position": [
         3360,
-        576
+        768
       ],
       "parameters": {
         "rules": {
@@ -8235,7 +8348,7 @@
       "typeVersion": 2.2,
       "position": [
         3584,
-        0
+        192
       ],
       "parameters": {
         "conditions": {
@@ -8314,7 +8427,7 @@
       "typeVersion": 4.4,
       "position": [
         4032,
-        384
+        576
       ],
       "parameters": {
         "method": "POST",
@@ -8353,7 +8466,7 @@
       "typeVersion": 2,
       "position": [
         4480,
-        384
+        576
       ],
       "parameters": {
         "jsCode": "// The ugcPosts body for the video the register step returned. Commentary is\n// escaped the way the LinkedIn node escapes it (LinkedIn's \"little text\" rule),\n// so a reserved character in the post cannot make the API reject it.\nconst reg = $('linkedin_register_video').first().json.value || {};\nconst asset = reg.asset;\nif (!asset) throw new Error('registerUpload returned no asset');\nconst text = String($('execute_post_creator').first().json.text || '');\nconst commentary = text.replace(/[(*)\\[\\]{}<>@|~_]/gm, (c) => '\\\\' + c);\nconst body = {\n  author: 'urn:li:person:ZK1zEXWkav',\n  lifecycleState: 'PUBLISHED',\n  specificContent: { 'com.linkedin.ugc.ShareContent': {\n    shareCommentary: { text: commentary },\n    shareMediaCategory: 'VIDEO',\n    media: [{ status: 'READY', media: asset }],\n  } },\n  visibility: { 'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC' },\n};\nreturn [{ json: { POST_BODY: JSON.stringify(body), ASSET: asset } }];\n"
@@ -8366,7 +8479,7 @@
       "typeVersion": 2,
       "position": [
         3808,
-        192
+        384
       ],
       "parameters": {
         "jsCode": "// Build the registerUpload request from the approved asset. A video post goes\n// through the LinkedIn API directly because the n8n LinkedIn node cannot upload\n// video; nothing here guesses a value.\n// The metadata comes from the check, not from the download: a file response\n// carries no JSON of its own, so reading it there would silently fall back.\nconst a = $('check_animation_result').first().json || {};\nconst registerRequest = {\n  registerUploadRequest: {\n    recipes: ['urn:li:digitalmediaRecipe:feedshare-video'],\n    owner: 'urn:li:person:ZK1zEXWkav',\n    serviceRelationships: [{ relationshipType: 'OWNER', identifier: 'urn:li:userGeneratedContent' }],\n  },\n};\nreturn [{ json: { REGISTER_BODY: JSON.stringify(registerRequest), CONTENT_TYPE: a.CONTENT_TYPE || 'video/mp4' } }];\n"
@@ -8380,7 +8493,7 @@
       "typeVersion": 4.4,
       "position": [
         4256,
-        384
+        576
       ],
       "parameters": {
         "method": "PUT",
@@ -8435,7 +8548,7 @@
       "typeVersion": 4.4,
       "position": [
         1792,
-        384
+        576
       ],
       "parameters": {
         "method": "POST",
@@ -8464,7 +8577,7 @@
       "typeVersion": 2,
       "position": [
         2016,
-        384
+        576
       ],
       "parameters": {
         "jsCode": "// The signed download URL the temp-bucket server answered with, so the bytes can be\n// fetched without this workflow holding a bucket credential at all. The answer is one\n// line of key=value pairs, split the way a caller does rather than matched as prose; a\n// failure is a line beginning ERROR: and is raised here so the run reports it rather\n// than uploading something else.\nconst resp = $input.first().json || {};\nconst content = resp.result && resp.result.content;\nconst text = content && content[0] && content[0].text;\nif (typeof text !== 'string') throw new Error('the temp-bucket server answered no text');\nif (text.indexOf('ERROR:') === 0) throw new Error(text.slice(0, 500));\nconst pairs = {};\nfor (const part of text.trim().split(/\\s+/)) {\n  const eq = part.indexOf('=');\n  if (eq > 0) pairs[part.slice(0, eq)] = part.slice(eq + 1);\n}\nif (!pairs.url) throw new Error('no signed url in: ' + text.slice(0, 300));\nreturn [{ json: {\n  URL: pairs.url, KEY: pairs.key || '', BYTES: Number(pairs.bytes || 0),\n  CONTENT_TYPE: pairs['content-type'] || '', EXPIRES: Number(pairs.expires || 0),\n} }];\n"
@@ -8479,7 +8592,7 @@
       "maxTries": 3,
       "position": [
         2240,
-        384
+        576
       ],
       "parameters": {
         "url": "={{ $json.URL }}",
@@ -8501,7 +8614,7 @@
       "typeVersion": 2.3,
       "position": [
         1792,
-        960
+        1152
       ],
       "parameters": {
         "operation": "sendAndWait",
@@ -8564,7 +8677,7 @@
       "typeVersion": 2.2,
       "position": [
         2016,
-        960
+        1152
       ],
       "parameters": {
         "conditions": {
@@ -8598,7 +8711,7 @@
       "typeVersion": 2,
       "position": [
         3584,
-        576
+        768
       ],
       "parameters": {
         "jsCode": "// The asset's own failure reason is the whole of this retry: it is what the\n// composer must author against. A reviewer's note is added when the form carried\n// one. The latest check is read rather than the first, so a second failure carries\n// its own reason and not the previous one's.\n// A retry keeps the form and focus the rejected asset used, so the studio's form\n// card does not run again; the card's Form answer is the only way to ask for new\n// options, and it clears both.\nconst data = $input.first().json.data || {};\nconst prev = (() => {\n  try { return $('check_animation_result').last().json || {}; } catch (e) { return {}; }\n})();\nconst change = String(data.Form || '').trim() === 'Choose a new form or focus';\nconst reason = String(prev.ERROR || '').trim();\nconst directive = String(data.Directive || '').trim();\nconst prefix = directive && directive !== 'Other' ? '[' + directive + '] ' : '';\nconst note = prefix + String(data.Feedback || '').trim();\nconst feedback = [note, reason && ('the previous attempt failed: ' + reason)]\n  .filter(Boolean)\n  .join(' | ');\n// An asset that never reached a form still has the row's human pin, which a retry keeps.\nconst pinned = (() => {\n  try { return String($('build_hook_columns').first().json.FORM_PIN || '').trim(); } catch (e) { return ''; }\n})();\n// A retry after a failure that produced no usable asset starts a fresh session: the\n// article's session keeps every turn, and a poisoned one has no room left to answer\n// (measured 2026-12-01: 282k cached tokens, one output token). A rejected render keeps\n// its session, so the composer edits the composition the person saw.\nconst baseSession = (() => {\n  try { return String($('build_hook_columns').first().json.STUDIO_SESSION_ID || '').trim(); } catch (e) { return ''; }\n})();\nconst failed = String(prev.ERROR || '').trim() !== '' || String(prev.ASSET_STATUS || '') !== 'RENDERED';\nconst session = baseSession && failed ? baseSession + '-r' + String($execution.id) : baseSession;\nconst form = change ? '' : (String(prev.FORM || '').trim() || pinned).toLowerCase();\nreturn [{ json: {\n  FEEDBACK: feedback,\n  FORCE: form || 'auto',\n  CONTENT_FOCUS: change ? '' : String(prev.CONTENT_FOCUS || '').trim(),\n  SESSION_ID: session,\n} }];\n"
@@ -8611,7 +8724,7 @@
       "typeVersion": 2,
       "position": [
         1568,
-        192
+        0
       ],
       "parameters": {
         "jsCode": "// The writer classified on this turn, so its HOOK becomes the row's, written before the\n// text approval. Its form and scene count are hints, not decisions: they ride along as\n// SUGGESTED_FORM/SUGGESTED_SCENES and the studio's form stage weighs them. Only HOOK is\n// written back, so a non-empty VISUAL_FORM on the row is a person's pin (FORM_PIN) and a\n// writer's answer can never become a pin on the next run. Both status columns stay\n// untouched; a Cancel at the approval leaves these cells and the row is CANCELED there anyway.\nconst row = $('select_article_to_post').first().json;\nconst draft = $('execute_post_creator').first().json || {};\nconst HOOK = String(draft.HOOK || '').trim().toUpperCase();\nconst SUGGESTED_FORM = String(draft.VISUAL_FORM || '').trim().toLowerCase();\nconst SUGGESTED_SCENES = String(draft.SCENES == null ? '' : draft.SCENES).trim();\n// A row cell is read at run start, before this node writes anything: a non-empty\n// VISUAL_FORM is a human edit, never this workflow's own previous answer.\nconst FORM_PIN = String(row.VISUAL_FORM || '').trim().toLowerCase();\nconst SCENES_PIN = String(row.SCENES == null ? '' : row.SCENES).trim();\n// The video's session is the article, not the sheet row: expiring rows renumber the\n// queue, so a reused row number would edit the previous article's composition in place.\nconst url = String(row.URL || '').trim();\nif (!url) throw new Error('the row carries no URL: the video session cannot be named');\nconst hashed = [...url].reduce((h, ch) => Math.imul(h ^ ch.codePointAt(0), 16777619), 2166136261);\nconst STUDIO_SESSION_ID = 'lips-' + (hashed >>> 0).toString(36);\nif (!HOOK) {\n  throw new Error('the post creator returned no hook: row ' + row.row_number + ' would publish without its classification');\n}\nrow.HOOK = HOOK;\nconsole.log('build_hook_columns: row ' + row.row_number + ' ' + HOOK\n  + ' / hint ' + (SUGGESTED_FORM || 'auto') + ' / scenes ' + (SUGGESTED_SCENES || '0')\n  + (FORM_PIN ? ' / pin ' + FORM_PIN : ''));\nreturn [{ json: { row_number: row.row_number, HOOK, SUGGESTED_FORM, SUGGESTED_SCENES, FORM_PIN, SCENES_PIN, STUDIO_SESSION_ID } }];\n"
@@ -8626,7 +8739,7 @@
       "maxTries": 3,
       "position": [
         1792,
-        192
+        0
       ],
       "parameters": {
         "operation": "update",
@@ -8903,7 +9016,7 @@
       "typeVersion": 2,
       "position": [
         224,
-        384
+        768
       ],
       "parameters": {
         "jsCode": "// The take belongs to the attempt the person accepted, not the first one: nothing is\n// written before the text approval, so a rejected draft leaves no take behind and the\n// redraft's take is the one the studio prints. The last draft turn is the accepted one,\n// because a rejection is what runs another. The row snapshot is read at run start; a\n// non-empty cell there is a person's pin or a prior accepted take and is never overwritten.\nconst row = $('select_article_to_post').first().json;\nconst accepted = $('execute_post_creator').last().json || {};\nconst rowTake = String(row.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst acceptedTake = String(accepted.TAKE || '').replace(/\\s+/g, ' ').trim();\nconst TAKE = rowTake || acceptedTake;\nreturn [{ json: {\n  row_number: row.row_number,\n  TAKE,\n  WRITE: !rowTake && Boolean(acceptedTake),\n} }];\n"
@@ -8916,7 +9029,7 @@
       "typeVersion": 2.2,
       "position": [
         448,
-        384
+        768
       ],
       "parameters": {
         "conditions": {
@@ -8953,7 +9066,7 @@
       "maxTries": 3,
       "position": [
         672,
-        576
+        960
       ],
       "parameters": {
         "operation": "update",
@@ -9232,6 +9345,61 @@
           "name": "Google Sheets account"
         }
       }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "personal-blog-image",
+              "leftValue": "={{ String($('select_article_to_post').item.json.POST_MEDIA || '').toUpperCase() === 'BLOG_IMAGE' && String($('download_content').item.json.ogImageUrl || '').trim() !== '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        576
+      ],
+      "id": "77560483-ffb4-4ac0-aa24-ba40d69acc63",
+      "name": "if_blog_image"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('download_content').item.json.ogImageUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 600000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1344,
+        192
+      ],
+      "id": "1bcc4a3c-f340-4cfd-a600-dbb2cc88386e",
+      "name": "download_blog_image"
     }
   ],
   "pinData": {},

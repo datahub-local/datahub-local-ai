@@ -34,6 +34,16 @@
   "_comment_person_lookback": "The cadence class for a reference person. 30 days admits a monthly writer without pretending the post is fresh: recency is still part of the pre-rank and still costs them. The intake query is widened to the larger of the two windows and the company window is applied locally, so a vendor entry older than lookback_days cannot ride in on a person's window. mark_read still marks the whole fetched window read, which is the same bulk operation it did before.",
   "person_lookback_days": 30,
 
+  "_comment_personal_blog": "The author's own blog is the one source the queue exists to distribute. Miniflux subscribes its RSS feed (the blog builds it with mkdocs-rss-plugin and Material social cards, so each item carries a PNG enclosure). A post from this feed is admitted first, bypasses the category, host and backlog caps, and is never expired by a hook TTL or the one-week ceiling: it waits for a publish slot. The 120-day window is the only bound, so a post older than four months is not admitted at all. The feed URL is named here as well as in datahub-local-core because matching by feed URL is what tells this source apart from every other Miniflux feed.",
+  "personal_blog": {
+    "name": "Alvaro Santos - Personal Blog",
+    "feed": "alvsanand.com",
+    "feed_url": "https://www.alvsanand.com/feed_rss_created.xml",
+    "category": "Personal",
+    "priority": "VERY_HIGH"
+  },
+  "personal_lookback_days": 120,
+
   "_comment_balance": "The mix is an intent, not an accident of publishing frequency. min_person_share_pool reserves that share of max_candidates for reference people before the category quotas are filled, so a good person post is not crowded out by vendors that publish more often. min_person_share_backlog is reported against the queue and warns when the admitted mix falls short; it does not force an admission the judge rejected. Both are shares of the Miniflux-derived candidates, so Hacker News candidates (kind community) neither count for nor against the target.",
   "balance": {
     "min_person_share_pool": 0.35,

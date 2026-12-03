@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "1d3e0bc3-42a4-43d1-8dba-98b2719f211c",
+    "versionId": "a147181f-ac3e-43d5-8ac1-d288a6b6641d",
     "workflowId": "nPBkIpeObC1Om0LH",
     "nodes": [
       {
@@ -767,9 +767,6 @@
         }
       },
       {
-        "parameters": {
-          "jsCode": "// The aspect answer, and the reader loop's decision. The adapter answers one findings entry\n// per aspect; the reader's is the entry with `aspect: \"reader\"` and a non-empty text (or a\n// non-zero count). The aspects task keeps its one-pass answer - it is a manual read, not this\n// loop - and the reader task improves and re-runs, bounded at three improvements.\nconst res = $input.first().json || {};\nconst config = $('set_workflow_vars').first().json;\nconst task = String(config.TASK || '').trim().toLowerCase();\nif (task !== 'reader') return [{ json: res }];\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst req = $('build_aspects_request').last().json || {};\nconst status = Number(res.statusCode || res.status || 0);\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nconst body = res.body && typeof res.body === 'object' ? res.body : res;\nlet error = transport;\nif (!error && status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  error = 'ASPECTS: HTTP ' + status + (message ? ': ' + message : ' the aspect turn failed');\n}\nconst findings = Array.isArray(body.findings) ? body.findings : null;\nif (!error && !findings) error = 'ASPECTS: the answer carried no findings';\nconst allText = findings\n  ? findings.map((entry) => note(entry && entry.text)).filter(Boolean).join('\\n\\n')\n  : '';\nconst reader = findings\n  ? findings.find((entry) => entry && String(entry.aspect || '').trim().toLowerCase() === 'reader') || null\n  : null;\nconst readerText = reader ? note(reader.text) : '';\nconst readerCount = reader ? Number(reader.count) || 0 : 0;\nconst readerError = reader ? note(reader.error) : '';\nif (!error && readerError) error = 'READER: ' + readerError;\nconst hasReader = Boolean(readerText) || readerCount > 0;\nconst round = Number(req.READER_ROUND) || 0;\nconst currentDraft = String(req.CURRENT_DRAFT || '');\nconst currentTitle = String(req.CURRENT_TITLE || '');\nconst loop = !error && hasReader && round < 3;\nreturn [{ json: {\n  LOOP: loop,\n  READER_ROUND: round,\n  CURRENT_DRAFT: currentDraft,\n  CURRENT_TITLE: currentTitle,\n  FINDINGS: allText,\n  READER_FINDINGS: readerText,\n  BOUND_REACHED: !error && hasReader && round >= 3,\n  ERROR: error,\n  text: currentDraft,\n  title: currentTitle,\n  rounds: round,\n} }];\n"
-        },
         "id": "b9acb1e3-5d61-4ba9-b22c-a4165ac2a646",
         "name": "reader_aspect_decision",
         "type": "n8n-nodes-base.code",
@@ -777,34 +774,12 @@
         "position": [
           1344,
           576
-        ]
+        ],
+        "parameters": {
+          "jsCode": "// The aspect answer, and the reader loop's decision. The adapter answers one findings entry\n// per aspect; the reader's is the entry with `aspect: \"reader\"` and a non-empty text (or a\n// non-zero count). The aspects task keeps its one-pass answer - it is a manual read, not this\n// loop - and the reader task improves and re-runs, bounded at three improvements.\nconst res = $input.first().json || {};\nconst config = $('set_workflow_vars').first().json;\nconst task = String(config.TASK || '').trim().toLowerCase();\nif (task !== 'reader') return [{ json: res }];\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst req = $('build_aspects_request').last().json || {};\nconst status = Number(res.statusCode || res.status || 0);\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nconst body = res.body && typeof res.body === 'object' ? res.body : res;\nlet error = transport;\nif (!error && status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  error = 'ASPECTS: HTTP ' + status + (message ? ': ' + message : ' the aspect turn failed');\n}\nconst findings = Array.isArray(body.findings) ? body.findings : null;\nif (!error && !findings) error = 'ASPECTS: the answer carried no findings';\nconst allText = findings\n  ? findings.map((entry) => note(entry && entry.text)).filter(Boolean).join('\\n\\n')\n  : '';\nconst reader = findings\n  ? findings.find((entry) => entry && String(entry.aspect || '').trim().toLowerCase() === 'reader') || null\n  : null;\nconst readerText = reader ? note(reader.text) : '';\nconst readerCount = reader ? Number(reader.count) || 0 : 0;\nconst readerError = reader ? note(reader.error) : '';\nif (!error && readerError) error = 'READER: ' + readerError;\nconst hasReader = Boolean(readerText) || readerCount > 0;\nconst round = Number(req.READER_ROUND) || 0;\nconst currentDraft = String(req.CURRENT_DRAFT || '');\nconst currentTitle = String(req.CURRENT_TITLE || '');\nconst loop = !error && hasReader && round < 3;\nreturn [{ json: {\n  LOOP: loop,\n  READER_ROUND: round,\n  CURRENT_DRAFT: currentDraft,\n  CURRENT_TITLE: currentTitle,\n  FINDINGS: allText,\n  READER_FINDINGS: readerText,\n  BOUND_REACHED: !error && hasReader && round >= 3,\n  ERROR: error,\n  text: currentDraft,\n  title: currentTitle,\n  rounds: round,\n} }];\n"
+        }
       },
       {
-        "parameters": {
-          "conditions": {
-            "options": {
-              "caseSensitive": true,
-              "leftValue": "",
-              "typeValidation": "loose",
-              "version": 2
-            },
-            "conditions": [
-              {
-                "id": "reader-loop-is-true",
-                "leftValue": "={{ $json.LOOP }}",
-                "rightValue": "",
-                "operator": {
-                  "type": "boolean",
-                  "operation": "true",
-                  "singleValue": true
-                }
-              }
-            ],
-            "combinator": "and"
-          },
-          "looseTypeValidation": true,
-          "options": {}
-        },
         "id": "11b615f0-9bfa-4b92-ad03-5d352fe4ffaf",
         "name": "if_reader_loop",
         "type": "n8n-nodes-base.if",
@@ -812,33 +787,7 @@
         "position": [
           1568,
           576
-        ]
-      },
-      {
-        "parameters": {},
-        "id": "6b8f9540-b614-4c18-95d0-4dc463ef6f99",
-        "name": "reader_done",
-        "type": "n8n-nodes-base.noOp",
-        "typeVersion": 1,
-        "position": [
-          1792,
-          576
-        ]
-      },
-      {
-        "parameters": {
-          "jsCode": "// The improvement turn's answer, and the loop's state: the improved article is the draft the\n// next aspects turn reads, and READER_ROUND counts the improvements taken. A failed turn keeps\n// the previous draft and ends the loop, because the bound counts improvements, not retries.\nconst res = $input.first().json || {};\nconst req = $('build_improve_request').last().json || {};\nconst config = $('set_workflow_vars').first().json;\nconst task = String(config.TASK || '').trim().toLowerCase();\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : res;\nconst article = body.article && typeof body.article === 'object' ? body.article : {};\nconst text = String(article.text || '');\nconst title = String(article.title || '').trim();\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nlet error = transport;\nif (!error && status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  error = 'IMPROVE: HTTP ' + status + (message ? ': ' + message : ' the improve turn failed');\n}\nif (!error && !text.trim()) error = 'IMPROVE: the turn returned no article';\nconst prevDraft = String(req.CURRENT_DRAFT || '');\nconst prevTitle = String(req.CURRENT_TITLE || '');\nconst round = Number(req.READER_ROUND) || 0;\nconst decided = (() => {\n  try { return $('reader_aspect_decision').isExecuted ? $('reader_aspect_decision').last().json : null; } catch (e) { return null; }\n})();\nconst findings = String((decided && decided.FINDINGS) || '');\nconst readerFindings = String((decided && decided.READER_FINDINGS) || '');\nif (task === 'reader') {\n  if (error) {\n    return [{ json: {\n      text: prevDraft,\n      title: prevTitle,\n      FINDINGS: findings,\n      READER_FINDINGS: readerFindings,\n      READER_ROUND: round,\n      rounds: round,\n      BOUND_REACHED: false,\n      ERROR: error,\n      LOOP: false,\n    } }];\n  }\n  return [{ json: {\n    CURRENT_DRAFT: text,\n    CURRENT_TITLE: title || prevTitle,\n    READER_ROUND: round + 1,\n    READER_FINDINGS: readerFindings,\n    ERROR: '',\n    LOOP: true,\n  } }];\n}\nreturn [{ json: { ...res, CURRENT_DRAFT: text || prevDraft, CURRENT_TITLE: title || prevTitle, READER_ROUND: round, ERROR: error, LOOP: false } }];\n"
-        },
-        "id": "4b190419-5640-4cb8-a5b9-dfe3edb424eb",
-        "name": "after_improve",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          2464,
-          384
-        ]
-      },
-      {
+        ],
         "parameters": {
           "conditions": {
             "options": {
@@ -863,7 +812,33 @@
           },
           "looseTypeValidation": true,
           "options": {}
-        },
+        }
+      },
+      {
+        "id": "6b8f9540-b614-4c18-95d0-4dc463ef6f99",
+        "name": "reader_done",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          1792,
+          576
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "4b190419-5640-4cb8-a5b9-dfe3edb424eb",
+        "name": "after_improve",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2464,
+          384
+        ],
+        "parameters": {
+          "jsCode": "// The improvement turn's answer, and the loop's state: the improved article is the draft the\n// next aspects turn reads, and READER_ROUND counts the improvements taken. A failed turn keeps\n// the previous draft and ends the loop, because the bound counts improvements, not retries.\nconst res = $input.first().json || {};\nconst req = $('build_improve_request').last().json || {};\nconst config = $('set_workflow_vars').first().json;\nconst task = String(config.TASK || '').trim().toLowerCase();\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : res;\nconst article = body.article && typeof body.article === 'object' ? body.article : {};\nconst text = String(article.text || '');\nconst title = String(article.title || '').trim();\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nlet error = transport;\nif (!error && status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  error = 'IMPROVE: HTTP ' + status + (message ? ': ' + message : ' the improve turn failed');\n}\nif (!error && !text.trim()) error = 'IMPROVE: the turn returned no article';\nconst prevDraft = String(req.CURRENT_DRAFT || '');\nconst prevTitle = String(req.CURRENT_TITLE || '');\nconst round = Number(req.READER_ROUND) || 0;\nconst decided = (() => {\n  try { return $('reader_aspect_decision').isExecuted ? $('reader_aspect_decision').last().json : null; } catch (e) { return null; }\n})();\nconst findings = String((decided && decided.FINDINGS) || '');\nconst readerFindings = String((decided && decided.READER_FINDINGS) || '');\nif (task === 'reader') {\n  if (error) {\n    return [{ json: {\n      text: prevDraft,\n      title: prevTitle,\n      FINDINGS: findings,\n      READER_FINDINGS: readerFindings,\n      READER_ROUND: round,\n      rounds: round,\n      BOUND_REACHED: false,\n      ERROR: error,\n      LOOP: false,\n    } }];\n  }\n  return [{ json: {\n    CURRENT_DRAFT: text,\n    CURRENT_TITLE: title || prevTitle,\n    READER_ROUND: round + 1,\n    READER_FINDINGS: readerFindings,\n    ERROR: '',\n    LOOP: true,\n  } }];\n}\nreturn [{ json: { ...res, CURRENT_DRAFT: text || prevDraft, CURRENT_TITLE: title || prevTitle, READER_ROUND: round, ERROR: error, LOOP: false } }];\n"
+        }
+      },
+      {
         "id": "4b2c9058-2870-4c44-baa6-11fbb800b412",
         "name": "if_reader_continue",
         "type": "n8n-nodes-base.if",
@@ -871,7 +846,32 @@
         "position": [
           2688,
           384
-        ]
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "reader-loop-is-true",
+                "leftValue": "={{ $json.LOOP }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "looseTypeValidation": true,
+          "options": {}
+        }
       }
     ],
     "connections": {
@@ -1158,28 +1158,6 @@
           ]
         ]
       },
-      "pass_aspects_answer": {
-        "main": [
-          [
-            {
-              "node": "reader_aspect_decision",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "reader_aspect_decision": {
-        "main": [
-          [
-            {
-              "node": "if_reader_loop",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
       "if_reader_loop": {
         "main": [
           [
@@ -1226,6 +1204,28 @@
             }
           ]
         ]
+      },
+      "reader_aspect_decision": {
+        "main": [
+          [
+            {
+              "node": "if_reader_loop",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "pass_aspects_answer": {
+        "main": [
+          [
+            {
+              "node": "reader_aspect_decision",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
       }
     },
     "nodeGroups": [],
@@ -1233,10 +1233,10 @@
     "name": null,
     "description": null,
     "autosaved": false,
-    "createdAt": "2026-11-26T18:34:12.676Z",
-    "updatedAt": "2026-11-26T18:34:12.676Z"
+    "createdAt": "2026-12-02T21:36:43.825Z",
+    "updatedAt": "2026-12-02T21:36:43.825Z"
   },
-  "activeVersionId": "1d3e0bc3-42a4-43d1-8dba-98b2719f211c",
+  "activeVersionId": "a147181f-ac3e-43d5-8ac1-d288a6b6641d",
   "connections": {
     "build_article_request": {
       "main": [
@@ -1521,28 +1521,6 @@
         ]
       ]
     },
-    "pass_aspects_answer": {
-      "main": [
-        [
-          {
-            "node": "reader_aspect_decision",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "reader_aspect_decision": {
-      "main": [
-        [
-          {
-            "node": "if_reader_loop",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "if_reader_loop": {
       "main": [
         [
@@ -1584,6 +1562,28 @@
         [
           {
             "node": "pass_improve_answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "reader_aspect_decision": {
+      "main": [
+        [
+          {
+            "node": "if_reader_loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pass_aspects_answer": {
+      "main": [
+        [
+          {
+            "node": "reader_aspect_decision",
             "type": "main",
             "index": 0
           }
@@ -2361,9 +2361,6 @@
       }
     },
     {
-      "parameters": {
-        "jsCode": "// The aspect answer, and the reader loop's decision. The adapter answers one findings entry\n// per aspect; the reader's is the entry with `aspect: \"reader\"` and a non-empty text (or a\n// non-zero count). The aspects task keeps its one-pass answer - it is a manual read, not this\n// loop - and the reader task improves and re-runs, bounded at three improvements.\nconst res = $input.first().json || {};\nconst config = $('set_workflow_vars').first().json;\nconst task = String(config.TASK || '').trim().toLowerCase();\nif (task !== 'reader') return [{ json: res }];\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst req = $('build_aspects_request').last().json || {};\nconst status = Number(res.statusCode || res.status || 0);\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nconst body = res.body && typeof res.body === 'object' ? res.body : res;\nlet error = transport;\nif (!error && status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  error = 'ASPECTS: HTTP ' + status + (message ? ': ' + message : ' the aspect turn failed');\n}\nconst findings = Array.isArray(body.findings) ? body.findings : null;\nif (!error && !findings) error = 'ASPECTS: the answer carried no findings';\nconst allText = findings\n  ? findings.map((entry) => note(entry && entry.text)).filter(Boolean).join('\\n\\n')\n  : '';\nconst reader = findings\n  ? findings.find((entry) => entry && String(entry.aspect || '').trim().toLowerCase() === 'reader') || null\n  : null;\nconst readerText = reader ? note(reader.text) : '';\nconst readerCount = reader ? Number(reader.count) || 0 : 0;\nconst readerError = reader ? note(reader.error) : '';\nif (!error && readerError) error = 'READER: ' + readerError;\nconst hasReader = Boolean(readerText) || readerCount > 0;\nconst round = Number(req.READER_ROUND) || 0;\nconst currentDraft = String(req.CURRENT_DRAFT || '');\nconst currentTitle = String(req.CURRENT_TITLE || '');\nconst loop = !error && hasReader && round < 3;\nreturn [{ json: {\n  LOOP: loop,\n  READER_ROUND: round,\n  CURRENT_DRAFT: currentDraft,\n  CURRENT_TITLE: currentTitle,\n  FINDINGS: allText,\n  READER_FINDINGS: readerText,\n  BOUND_REACHED: !error && hasReader && round >= 3,\n  ERROR: error,\n  text: currentDraft,\n  title: currentTitle,\n  rounds: round,\n} }];\n"
-      },
       "id": "b9acb1e3-5d61-4ba9-b22c-a4165ac2a646",
       "name": "reader_aspect_decision",
       "type": "n8n-nodes-base.code",
@@ -2371,34 +2368,12 @@
       "position": [
         1344,
         576
-      ]
+      ],
+      "parameters": {
+        "jsCode": "// The aspect answer, and the reader loop's decision. The adapter answers one findings entry\n// per aspect; the reader's is the entry with `aspect: \"reader\"` and a non-empty text (or a\n// non-zero count). The aspects task keeps its one-pass answer - it is a manual read, not this\n// loop - and the reader task improves and re-runs, bounded at three improvements.\nconst res = $input.first().json || {};\nconst config = $('set_workflow_vars').first().json;\nconst task = String(config.TASK || '').trim().toLowerCase();\nif (task !== 'reader') return [{ json: res }];\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst req = $('build_aspects_request').last().json || {};\nconst status = Number(res.statusCode || res.status || 0);\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nconst body = res.body && typeof res.body === 'object' ? res.body : res;\nlet error = transport;\nif (!error && status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  error = 'ASPECTS: HTTP ' + status + (message ? ': ' + message : ' the aspect turn failed');\n}\nconst findings = Array.isArray(body.findings) ? body.findings : null;\nif (!error && !findings) error = 'ASPECTS: the answer carried no findings';\nconst allText = findings\n  ? findings.map((entry) => note(entry && entry.text)).filter(Boolean).join('\\n\\n')\n  : '';\nconst reader = findings\n  ? findings.find((entry) => entry && String(entry.aspect || '').trim().toLowerCase() === 'reader') || null\n  : null;\nconst readerText = reader ? note(reader.text) : '';\nconst readerCount = reader ? Number(reader.count) || 0 : 0;\nconst readerError = reader ? note(reader.error) : '';\nif (!error && readerError) error = 'READER: ' + readerError;\nconst hasReader = Boolean(readerText) || readerCount > 0;\nconst round = Number(req.READER_ROUND) || 0;\nconst currentDraft = String(req.CURRENT_DRAFT || '');\nconst currentTitle = String(req.CURRENT_TITLE || '');\nconst loop = !error && hasReader && round < 3;\nreturn [{ json: {\n  LOOP: loop,\n  READER_ROUND: round,\n  CURRENT_DRAFT: currentDraft,\n  CURRENT_TITLE: currentTitle,\n  FINDINGS: allText,\n  READER_FINDINGS: readerText,\n  BOUND_REACHED: !error && hasReader && round >= 3,\n  ERROR: error,\n  text: currentDraft,\n  title: currentTitle,\n  rounds: round,\n} }];\n"
+      }
     },
     {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "reader-loop-is-true",
-              "leftValue": "={{ $json.LOOP }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
       "id": "11b615f0-9bfa-4b92-ad03-5d352fe4ffaf",
       "name": "if_reader_loop",
       "type": "n8n-nodes-base.if",
@@ -2406,33 +2381,7 @@
       "position": [
         1568,
         576
-      ]
-    },
-    {
-      "parameters": {},
-      "id": "6b8f9540-b614-4c18-95d0-4dc463ef6f99",
-      "name": "reader_done",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
-      "position": [
-        1792,
-        576
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "// The improvement turn's answer, and the loop's state: the improved article is the draft the\n// next aspects turn reads, and READER_ROUND counts the improvements taken. A failed turn keeps\n// the previous draft and ends the loop, because the bound counts improvements, not retries.\nconst res = $input.first().json || {};\nconst req = $('build_improve_request').last().json || {};\nconst config = $('set_workflow_vars').first().json;\nconst task = String(config.TASK || '').trim().toLowerCase();\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : res;\nconst article = body.article && typeof body.article === 'object' ? body.article : {};\nconst text = String(article.text || '');\nconst title = String(article.title || '').trim();\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nlet error = transport;\nif (!error && status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  error = 'IMPROVE: HTTP ' + status + (message ? ': ' + message : ' the improve turn failed');\n}\nif (!error && !text.trim()) error = 'IMPROVE: the turn returned no article';\nconst prevDraft = String(req.CURRENT_DRAFT || '');\nconst prevTitle = String(req.CURRENT_TITLE || '');\nconst round = Number(req.READER_ROUND) || 0;\nconst decided = (() => {\n  try { return $('reader_aspect_decision').isExecuted ? $('reader_aspect_decision').last().json : null; } catch (e) { return null; }\n})();\nconst findings = String((decided && decided.FINDINGS) || '');\nconst readerFindings = String((decided && decided.READER_FINDINGS) || '');\nif (task === 'reader') {\n  if (error) {\n    return [{ json: {\n      text: prevDraft,\n      title: prevTitle,\n      FINDINGS: findings,\n      READER_FINDINGS: readerFindings,\n      READER_ROUND: round,\n      rounds: round,\n      BOUND_REACHED: false,\n      ERROR: error,\n      LOOP: false,\n    } }];\n  }\n  return [{ json: {\n    CURRENT_DRAFT: text,\n    CURRENT_TITLE: title || prevTitle,\n    READER_ROUND: round + 1,\n    READER_FINDINGS: readerFindings,\n    ERROR: '',\n    LOOP: true,\n  } }];\n}\nreturn [{ json: { ...res, CURRENT_DRAFT: text || prevDraft, CURRENT_TITLE: title || prevTitle, READER_ROUND: round, ERROR: error, LOOP: false } }];\n"
-      },
-      "id": "4b190419-5640-4cb8-a5b9-dfe3edb424eb",
-      "name": "after_improve",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2464,
-        384
-      ]
-    },
-    {
+      ],
       "parameters": {
         "conditions": {
           "options": {
@@ -2457,7 +2406,33 @@
         },
         "looseTypeValidation": true,
         "options": {}
-      },
+      }
+    },
+    {
+      "id": "6b8f9540-b614-4c18-95d0-4dc463ef6f99",
+      "name": "reader_done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        576
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "4b190419-5640-4cb8-a5b9-dfe3edb424eb",
+      "name": "after_improve",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        384
+      ],
+      "parameters": {
+        "jsCode": "// The improvement turn's answer, and the loop's state: the improved article is the draft the\n// next aspects turn reads, and READER_ROUND counts the improvements taken. A failed turn keeps\n// the previous draft and ends the loop, because the bound counts improvements, not retries.\nconst res = $input.first().json || {};\nconst req = $('build_improve_request').last().json || {};\nconst config = $('set_workflow_vars').first().json;\nconst task = String(config.TASK || '').trim().toLowerCase();\nconst note = (value) => String(value == null ? '' : value).replace(/\\s+/g, ' ').trim();\nconst status = Number(res.statusCode || res.status || 0);\nconst body = res.body && typeof res.body === 'object' ? res.body : res;\nconst article = body.article && typeof body.article === 'object' ? body.article : {};\nconst text = String(article.text || '');\nconst title = String(article.title || '').trim();\nconst transport = res.error ? note((res.error && res.error.message) || res.error) : '';\nlet error = transport;\nif (!error && status >= 400) {\n  const message = note((body.error && body.error.message) || body.error || body.message);\n  error = 'IMPROVE: HTTP ' + status + (message ? ': ' + message : ' the improve turn failed');\n}\nif (!error && !text.trim()) error = 'IMPROVE: the turn returned no article';\nconst prevDraft = String(req.CURRENT_DRAFT || '');\nconst prevTitle = String(req.CURRENT_TITLE || '');\nconst round = Number(req.READER_ROUND) || 0;\nconst decided = (() => {\n  try { return $('reader_aspect_decision').isExecuted ? $('reader_aspect_decision').last().json : null; } catch (e) { return null; }\n})();\nconst findings = String((decided && decided.FINDINGS) || '');\nconst readerFindings = String((decided && decided.READER_FINDINGS) || '');\nif (task === 'reader') {\n  if (error) {\n    return [{ json: {\n      text: prevDraft,\n      title: prevTitle,\n      FINDINGS: findings,\n      READER_FINDINGS: readerFindings,\n      READER_ROUND: round,\n      rounds: round,\n      BOUND_REACHED: false,\n      ERROR: error,\n      LOOP: false,\n    } }];\n  }\n  return [{ json: {\n    CURRENT_DRAFT: text,\n    CURRENT_TITLE: title || prevTitle,\n    READER_ROUND: round + 1,\n    READER_FINDINGS: readerFindings,\n    ERROR: '',\n    LOOP: true,\n  } }];\n}\nreturn [{ json: { ...res, CURRENT_DRAFT: text || prevDraft, CURRENT_TITLE: title || prevTitle, READER_ROUND: round, ERROR: error, LOOP: false } }];\n"
+      }
+    },
+    {
       "id": "4b2c9058-2870-4c44-baa6-11fbb800b412",
       "name": "if_reader_continue",
       "type": "n8n-nodes-base.if",
@@ -2465,7 +2440,32 @@
       "position": [
         2688,
         384
-      ]
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "reader-loop-is-true",
+              "leftValue": "={{ $json.LOOP }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
     }
   ],
   "pinData": {},
@@ -2488,6 +2488,6 @@
   "staticData": null,
   "tags": [],
   "triggerCount": 0,
-  "updatedAt": "2026-11-26T18:34:12.652Z",
-  "versionId": "1d3e0bc3-42a4-43d1-8dba-98b2719f211c"
+  "updatedAt": "2026-12-02T21:36:43.811Z",
+  "versionId": "a147181f-ac3e-43d5-8ac1-d288a6b6641d"
 }

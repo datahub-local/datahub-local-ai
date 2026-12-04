@@ -28,7 +28,7 @@
   },
   "createdAt": "2026-11-09T10:55:36.919Z",
   "id": "5DnwgDmUci8GT4QQ",
-  "isArchived": false,
+  "isArchived": true,
   "meta": null,
   "name": "tmp-sheet-read",
   "nodeGroups": [],
@@ -112,6 +112,6 @@
   "staticData": null,
   "tags": [],
   "triggerCount": 1,
-  "updatedAt": "2026-11-09T10:55:36.919Z",
-  "versionId": "a1af792c-b51c-43ff-bb2c-88bd216b488c"
+  "updatedAt": "2026-12-03T17:24:47.839Z",
+  "versionId": "af596003-c792-47e7-bc97-a5631e7f26e9"
 }

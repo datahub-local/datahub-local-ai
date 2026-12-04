@@ -17,7 +17,7 @@
   },
   "createdAt": "2026-11-26T06:42:19.564Z",
   "id": "YGy7A2wuv85AHwGq",
-  "isArchived": false,
+  "isArchived": true,
   "meta": null,
   "name": "poster-gif-probe-1126",
   "nodeGroups": [],
@@ -154,6 +154,6 @@
   },
   "tags": [],
   "triggerCount": 1,
-  "updatedAt": "2026-11-26T06:42:19.564Z",
-  "versionId": "b55f45cd-5c74-41fe-ab3e-8d33976f3a4f"
+  "updatedAt": "2026-12-03T17:24:40.031Z",
+  "versionId": "4eaa2018-c4cb-4177-b053-1056664b9210"
 }

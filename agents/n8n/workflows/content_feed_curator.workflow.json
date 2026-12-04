@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "426f50f3-1cc1-4b57-9ef7-5c779010be20",
+    "versionId": "9a7344a5-b2eb-4159-b853-31971ad35668",
     "workflowId": "iIA5QN5HuK21TmBX",
     "nodes": [
       {
@@ -1691,6 +1691,14 @@
         }
       },
       {
+        "id": "69babfc6-01a6-4211-bec7-4e45d1f189eb",
+        "name": "if_personal_finalist",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          3136,
+          384
+        ],
         "parameters": {
           "conditions": {
             "options": {
@@ -1714,28 +1722,20 @@
             ]
           },
           "options": {}
-        },
-        "type": "n8n-nodes-base.if",
-        "typeVersion": 2.2,
-        "position": [
-          3136,
-          384
-        ],
-        "id": "57318840-3b2a-46d4-abb3-eecaea1cc18c",
-        "name": "if_personal_finalist"
+        }
       },
       {
-        "parameters": {
-          "jsCode": "// The personal blog is the author's own work: the selection judge has nothing to\n// decide. Pass it through with the verdict a perfect score would get, so admission\n// treats it as cleared and the judge call is not spent on the author's own post.\nconst j = $('loop_judge_finalists').first().json;\nreturn [{ json: { ...j, postability: 10, judge_blocked: false,\n  evidence: \"the author's own post\", content_source: 'personal', judged: true } }];\n"
-        },
+        "id": "0000fe85-0dae-4a29-8133-72d82fb1f87e",
+        "name": "pass_personal_finalist",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
           3360,
           192
         ],
-        "id": "7c6b7333-2276-454b-bd22-bdffb58d2790",
-        "name": "pass_personal_finalist"
+        "parameters": {
+          "jsCode": "// The personal blog is the author's own work: the selection judge has nothing to\n// decide. Pass it through with the verdict a perfect score would get, so admission\n// treats it as cleared and the judge call is not spent on the author's own post.\nconst j = $('loop_judge_finalists').first().json;\nreturn [{ json: { ...j, postability: 10, judge_blocked: false,\n  evidence: \"the author's own post\", content_source: 'personal', judged: true } }];\n"
+        }
       }
     ],
     "connections": {
@@ -2211,10 +2211,10 @@
     "name": null,
     "description": null,
     "autosaved": false,
-    "createdAt": "2026-11-29T18:15:20.091Z",
-    "updatedAt": "2026-11-29T18:15:20.091Z"
+    "createdAt": "2026-12-03T18:31:56.250Z",
+    "updatedAt": "2026-12-03T18:31:56.250Z"
   },
-  "activeVersionId": "426f50f3-1cc1-4b57-9ef7-5c779010be20",
+  "activeVersionId": "9a7344a5-b2eb-4159-b853-31971ad35668",
   "connections": {
     "click_trigger": {
       "main": [
@@ -4377,6 +4377,14 @@
       }
     },
     {
+      "id": "69babfc6-01a6-4211-bec7-4e45d1f189eb",
+      "name": "if_personal_finalist",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3136,
+        384
+      ],
       "parameters": {
         "conditions": {
           "options": {
@@ -4400,28 +4408,20 @@
           ]
         },
         "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        3136,
-        384
-      ],
-      "id": "69babfc6-01a6-4211-bec7-4e45d1f189eb",
-      "name": "if_personal_finalist"
+      }
     },
     {
-      "parameters": {
-        "jsCode": "// The personal blog is the author's own work: the selection judge has nothing to\n// decide. Pass it through with the verdict a perfect score would get, so admission\n// treats it as cleared and the judge call is not spent on the author's own post.\nconst j = $('loop_judge_finalists').first().json;\nreturn [{ json: { ...j, postability: 10, judge_blocked: false,\n  evidence: \"the author's own post\", content_source: 'personal', judged: true } }];\n"
-      },
+      "id": "0000fe85-0dae-4a29-8133-72d82fb1f87e",
+      "name": "pass_personal_finalist",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         3360,
         192
       ],
-      "id": "0000fe85-0dae-4a29-8133-72d82fb1f87e",
-      "name": "pass_personal_finalist"
+      "parameters": {
+        "jsCode": "// The personal blog is the author's own work: the selection judge has nothing to\n// decide. Pass it through with the verdict a perfect score would get, so admission\n// treats it as cleared and the judge call is not spent on the author's own post.\nconst j = $('loop_judge_finalists').first().json;\nreturn [{ json: { ...j, postability: 10, judge_blocked: false,\n  evidence: \"the author's own post\", content_source: 'personal', judged: true } }];\n"
+      }
     }
   ],
   "pinData": {},
@@ -4452,6 +4452,6 @@
   },
   "tags": [],
   "triggerCount": 1,
-  "updatedAt": "2026-11-29T18:15:20.085Z",
-  "versionId": "426f50f3-1cc1-4b57-9ef7-5c779010be20"
+  "updatedAt": "2026-12-03T18:31:56.245Z",
+  "versionId": "9a7344a5-b2eb-4159-b853-31971ad35668"
 }

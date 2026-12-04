@@ -653,9 +653,9 @@
     "global": {
       "consent_states": {
         "cuenta_compartida": {
-          "state": "BANK_FAULT",
-          "detail": "ASPSP_ERROR: Error interacting with ASPSP",
-          "status": 400
+          "state": "OK",
+          "detail": "HTTP 200",
+          "status": 200
         }
       }
     },

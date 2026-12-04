@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "cec4ffcd-fa7d-465e-bf55-0e072cd3a7f5",
+    "versionId": "308d7180-a5d1-44c5-a8cb-14ac82bf6173",
     "workflowId": "oxARWWyxenKgmv6A",
     "nodes": [
       {
@@ -2002,7 +2002,7 @@
             "mode": "list",
             "cachedResultName": "workflows"
           },
-          "message": "=Waiting for final approval of the image for a LinkedIn Post...\n\n## IMAGE PROMPT USED ##\n{{ $('execute_image_creator').item.json.prompt || \"NONE\" }}\n{{ (function () { const r = $('execute_image_creator').item.json || {}; let rowTake = ''; try { rowTake = String($('build_take_column').first().json.TAKE || '').trim(); } catch (e) {} const profile = String(r.READER_PROFILE || '').trim(); const take = String(r.TAKE || rowTake || '').trim(); const recall = String(r.READER_RECALL || '').trim(); const compare = String(r.READER_COMPARE || '').trim(); const lines = []; if (profile) lines.push('Reader profile: ' + profile); if (take) lines.push('The writer meant: ' + take); if (recall) lines.push('The reader understood: ' + recall); if (compare) lines.push('The comparison: ' + compare); return lines.length ? '\\n\\n' + lines.join('\\n') : ''; })() }}",
+          "message": "={{ (function () {\n  const r = $('execute_image_creator').item.json || {};\n  let rowTake = '';\n  try { rowTake = String($('build_take_column').first().json.TAKE || ''); } catch (e) {}\n  const text = (v) => String(v == null ? '' : v);\n  const clean = (v) => text(v).replace(/\\s+/g, ' ').trim();\n  const clip = (v, n) => { const s = clean(v); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };\n  const parse = (v) => { if (v && typeof v === 'object') return v; try { const o = JSON.parse(text(v)); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };\n  const pick = (o, keys, n) => { for (const k of keys) { const v = o && o[k]; const hit = Array.isArray(v) ? v.map(clean).filter(Boolean)[0] : clean(v); if (hit) return clip(hit, n); } return ''; };\n\n  const prompt = text(r.prompt || 'NONE').trim();\n  const head = 'Waiting for final approval of the image for a LinkedIn Post...\\n\\n## IMAGE PROMPT USED ##\\n'\n    + (prompt.length > 700 ? prompt.slice(0, 699).trimEnd() + '…' : prompt);\n\n  const recall = parse(r.READER_RECALL);\n  const compare = parse(r.READER_COMPARE);\n  const lines = [];\n  const profile = clip(r.READER_PROFILE, 80);\n  if (profile) lines.push('Reader profile: ' + profile);\n  const take = clip(r.TAKE || rowTake, 200);\n  if (take) lines.push('The writer meant: ' + take);\n  const about = recall ? clip(recall.about, 150) : '';\n  const belief = recall ? clip(recall.belief, 240) : '';\n  if (belief || about) lines.push('The reader understood: ' + (belief || about) + (belief && about ? ' [' + about + ']' : ''));\n  else if (clean(r.READER_RECALL)) lines.push('The reader understood: ' + clip(r.READER_RECALL, 480));\n  if (compare) {\n    const bits = [];\n    const missed = pick(compare, ['missed', 'unsaid'], 170);\n    const weak = pick(compare, ['weak'], 170);\n    if (missed) bits.push('missed: ' + missed);\n    if (weak) bits.push('weak: ' + weak);\n    lines.push('The comparison: ' + (clean(compare.verdict) || 'no verdict') + (bits.length ? ' — ' + bits.join('; ') : '') + '.');\n  } else if (clean(r.READER_COMPARE)) {\n    lines.push('The comparison: ' + clip(r.READER_COMPARE, 480));\n  }\n  const reader = lines.join('\\n');\n\n  const msg = [head, reader].filter(Boolean).join('\\n\\n');\n  return msg.length > 2900 ? msg.slice(0, 2899).trimEnd() + '…' : msg;\n})() }}",
           "approvalOptions": {
             "values": {
               "approvalType": "double"
@@ -2429,10 +2429,6 @@
               "SCENES": "={{ String($('build_hook_columns').first().json.SCENES_PIN || '') }}",
               "SESSION_ID": "={{ $('build_retry_feedback').isExecuted ? $('build_retry_feedback').last().json.SESSION_ID : $('build_hook_columns').first().json.STUDIO_SESSION_ID }}",
               "EXTRA_PROMPT": "={{ $('select_article_to_post').item.json.EXTRA_PROMPT || '' }}",
-              "SUGGESTED_FORM": "={{ $('build_hook_columns').first().json.SUGGESTED_FORM || '' }}",
-              "SUGGESTED_SCENES": "={{ String($('build_hook_columns').first().json.SUGGESTED_SCENES || '') }}",
-              "SOURCE": "={{ String($('download_content').item.json.contentMkdown || $('download_content').item.json.textContent || '') }}",
-              "CONTENT_FOCUS": "={{ $('build_retry_feedback').isExecuted ? $('build_retry_feedback').last().json.CONTENT_FOCUS : '' }}",
               "TAKE": "={{ $('build_take_column').first().json.TAKE || '' }}",
               "AUDIENCE": "={{ $('select_article_to_post').item.json.AUDIENCE || '' }}",
               "ROLE": "={{ $('select_article_to_post').item.json.READER_ROLE || '' }}"
@@ -2442,16 +2438,6 @@
               {
                 "id": "CONTENT",
                 "displayName": "CONTENT",
-                "required": false,
-                "defaultMatch": false,
-                "display": true,
-                "canBeUsedToMatch": true,
-                "type": "string",
-                "removed": false
-              },
-              {
-                "id": "SOURCE",
-                "displayName": "SOURCE",
                 "required": false,
                 "defaultMatch": false,
                 "display": true,
@@ -2490,8 +2476,8 @@
                 "removed": false
               },
               {
-                "id": "CONTENT_FOCUS",
-                "displayName": "CONTENT_FOCUS",
+                "id": "STYLE",
+                "displayName": "STYLE",
                 "required": false,
                 "defaultMatch": false,
                 "display": true,
@@ -2510,16 +2496,6 @@
                 "removed": false
               },
               {
-                "id": "SESSION_ID",
-                "displayName": "SESSION_ID",
-                "required": false,
-                "defaultMatch": false,
-                "display": true,
-                "canBeUsedToMatch": true,
-                "type": "string",
-                "removed": false
-              },
-              {
                 "id": "EXTRA_PROMPT",
                 "displayName": "EXTRA_PROMPT",
                 "required": false,
@@ -2530,18 +2506,8 @@
                 "removed": false
               },
               {
-                "id": "SUGGESTED_FORM",
-                "displayName": "SUGGESTED_FORM",
-                "required": false,
-                "defaultMatch": false,
-                "display": true,
-                "canBeUsedToMatch": true,
-                "type": "string",
-                "removed": false
-              },
-              {
-                "id": "SUGGESTED_SCENES",
-                "displayName": "SUGGESTED_SCENES",
+                "id": "SESSION_ID",
+                "displayName": "SESSION_ID",
                 "required": false,
                 "defaultMatch": false,
                 "display": true,
@@ -2572,6 +2538,16 @@
               {
                 "id": "ROLE",
                 "displayName": "ROLE",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              },
+              {
+                "id": "READER_CYCLES",
+                "displayName": "READER_CYCLES",
                 "required": false,
                 "defaultMatch": false,
                 "display": true,
@@ -2679,7 +2655,7 @@
             "mode": "list",
             "cachedResultName": "workflows"
           },
-          "message": "=Waiting for final approval of the animated visual for a LinkedIn Post...\n\n{{ 'Form ' + ($('check_animation_result').item.json.FORM_CHOICE || $('check_animation_result').item.json.FORM || 'none') + ', plan ' + ($('check_animation_result').item.json.PLAN_CHOICE || ($('check_animation_result').item.json.PLAN_APPROVED ? 'single-plan' : 'none')) + (String($('check_animation_result').item.json.CONTENT_FOCUS || '') ? ' — ' + $('check_animation_result').item.json.CONTENT_FOCUS : '') + '.' }}{{ $('check_animation_result').item.json.OPTIONS_FALLBACK ? ' The form/plan stages could not decide; the first valid option was used, so review it closely.' : '' }}\n\n{{ (function () { const r = $('check_animation_result').item.json; if (r.PLAN_ERROR) return 'The plan review did not approve the storyboard:\\n' + r.PLAN_ERROR + '\\n\\nApproving posts it anyway.'; const open = JSON.parse(r.OPEN_FINDINGS || '[]'); if (open.length) { const list = open.map(function (f) { return '- ' + (f.id || 'finding') + ' severity ' + (f.severity || 2) + (f.LOOP ? ' (' + f.LOOP + ')' : '') + ': ' + (f.what || 'a defect'); }).join('\\n'); const craft = Number(r.OPEN_CRAFT_COUNT || 0); const reader = Number(r.OPEN_READER_COUNT || 0); const note = reader > 0 ? (craft > 0 ? '\\nThe open set is mixed: ' + craft + ' craft and ' + reader + ' reader finding(s).' : '\\nThe open findings are all from the reader loop (' + reader + '); the craft review found none.') : ''; return 'This render still has ' + open.length + ' open finding(s):' + '\\n' + list + note + '\\n\\nApproving posts it anyway.'; } if (r.NEEDS_REVIEW) return 'This render could not be reviewed; approving posts it without a review.'; return 'studio run ' + r.RUN_ID + ', ' + r.FRAME_COUNT + ' frames, ' + r.CONTENT_TYPE; })() }}\n{{ (function () { const r = $('check_animation_result').item.json; const profile = String(r.READER_PROFILE || '').trim(); const take = String(r.TAKE || '').trim(); const recall = String(r.READER_RECALL || '').trim(); const compare = String(r.READER_COMPARE || '').trim(); const cycles = String(r.READER_CYCLES == null ? '' : r.READER_CYCLES).trim(); const used = String(r.READER_CYCLES_USED == null ? '' : r.READER_CYCLES_USED).trim(); const round = String(r.READER_ROUND == null ? '' : r.READER_ROUND).trim(); const lines = []; if (profile) lines.push('Reader profile: ' + profile); if (used !== '') lines.push('Reader review: ' + used + (cycles !== '' ? ' of ' + cycles : '') + ' cycle(s)' + (round !== '' ? ', round ' + round : '') + '.'); else if (round !== '') lines.push('Reader review: round ' + round + '.'); if (r.READER_BOUND_REACHED === true) { const readerOpen = Number(r.OPEN_READER_COUNT || 0); lines.push('The reader loop reached its bound' + (used !== '' && cycles !== '' ? ' (' + used + ' of ' + cycles + ' cycles)' : '') + (readerOpen > 0 ? ', with ' + readerOpen + ' finding(s) still open.' : '.')); } if (take) lines.push('The writer meant: ' + take); if (recall) lines.push('The reader understood: ' + recall); if (compare) lines.push('The comparison: ' + compare); return lines.length ? '\\n\\n' + lines.join('\\n') : ''; })() }}",
+          "message": "={{ (function () {\n  const r = $('check_animation_result').item.json || {};\n  const text = (v) => String(v == null ? '' : v);\n  const clean = (v) => text(v).replace(/\\s+/g, ' ').trim();\n  const clip = (v, n) => { const s = clean(v); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };\n  const parse = (v) => { if (v && typeof v === 'object') return v; try { const o = JSON.parse(text(v)); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };\n  const pick = (o, keys, n) => { for (const k of keys) { const v = o && o[k]; const hit = Array.isArray(v) ? v.map(clean).filter(Boolean)[0] : clean(v); if (hit) return clip(hit, n); } return ''; };\n\n  const focus = clean(r.CONTENT_FOCUS);\n  const head = 'Waiting for final approval of the animated visual for a LinkedIn Post...\\n\\n'\n    + 'Form ' + (clean(r.FORM_CHOICE) || clean(r.FORM) || 'none')\n    + ', plan ' + (clean(r.PLAN_CHOICE) || (r.PLAN_APPROVED ? 'single-plan' : 'none'))\n    + (focus ? ' — ' + focus : '') + '.'\n    + (r.OPTIONS_FALLBACK ? ' The form/plan stages could not decide; the first valid option was used, so review it closely.' : '');\n\n  const planError = text(r.PLAN_ERROR).trim();\n  const open = parse(r.OPEN_FINDINGS) || [];\n  const craft = Number(r.OPEN_CRAFT_COUNT || 0);\n  const readerOpen = Number(r.OPEN_READER_COUNT || 0);\n  let findings = '';\n  if (planError) {\n    findings = 'The plan review did not approve the storyboard:\\n'\n      + (planError.length > 520 ? planError.slice(0, 519).trimEnd() + '…' : planError)\n      + '\\n\\nApproving posts it anyway.';\n  } else if (open.length) {\n    const shown = open.slice(0, 5).map((f) => '- ' + (clean(f.id) || 'finding')\n      + ' severity ' + (f.severity || 2) + (f.LOOP ? ' (' + f.LOOP + ')' : '')\n      + ': ' + clip(f.what || 'a defect', 150));\n    const note = readerOpen > 0\n      ? (craft > 0\n        ? '\\nThe open set is mixed: ' + craft + ' craft and ' + readerOpen + ' reader finding(s).'\n        : '\\nThe open findings are all from the reader loop (' + readerOpen + ').')\n      : '';\n    const more = open.length > shown.length ? '\\n- +' + (open.length - shown.length) + ' more' : '';\n    findings = 'This render still has ' + open.length + ' open finding(s):\\n' + shown.join('\\n') + more + note + '\\n\\nApproving posts it anyway.';\n  } else if (r.NEEDS_REVIEW) {\n    findings = 'This render could not be reviewed; approving posts it without a review.';\n  } else {\n    findings = 'studio run ' + clean(r.RUN_ID) + ', ' + clean(r.FRAME_COUNT) + ' frames, ' + clean(r.CONTENT_TYPE);\n  }\n\n  const recall = parse(r.READER_RECALL);\n  const compare = parse(r.READER_COMPARE);\n  const lines = [];\n  const profile = clip(r.READER_PROFILE, 80);\n  if (profile) lines.push('Reader profile: ' + profile);\n  const used = clean(r.READER_CYCLES_USED), cycles = clean(r.READER_CYCLES), round = clean(r.READER_ROUND);\n  if (used !== '') lines.push('Reader review: ' + used + (cycles !== '' ? ' of ' + cycles : '') + ' cycle(s)' + (round !== '' ? ', round ' + round : '') + '.');\n  else if (round !== '') lines.push('Reader review: round ' + round + '.');\n  if (r.READER_BOUND_REACHED === true) {\n    lines.push('The reader loop reached its bound'\n      + (used !== '' && cycles !== '' ? ' (' + used + ' of ' + cycles + ' cycles)' : '')\n      + (readerOpen > 0 ? ', with ' + readerOpen + ' finding(s) still open.' : '.'));\n  }\n  const take = clip(r.TAKE, 200);\n  if (take) lines.push('The writer meant: ' + take);\n  const about = recall ? clip(recall.about, 150) : '';\n  const belief = recall ? clip(recall.belief, 240) : '';\n  if (belief || about) lines.push('The reader understood: ' + (belief || about) + (belief && about ? ' [' + about + ']' : ''));\n  else if (clean(r.READER_RECALL)) lines.push('The reader understood: ' + clip(r.READER_RECALL, 480));\n  if (compare) {\n    const bits = [];\n    const missed = pick(compare, ['missed', 'unsaid'], 170);\n    const weak = pick(compare, ['weak'], 170);\n    if (missed) bits.push('missed: ' + missed);\n    if (weak) bits.push('weak: ' + weak);\n    lines.push('The comparison: ' + (clean(compare.verdict) || 'no verdict') + (bits.length ? ' — ' + bits.join('; ') : '') + '.');\n  } else if (clean(r.READER_COMPARE)) {\n    lines.push('The comparison: ' + clip(r.READER_COMPARE, 480));\n  }\n  const reader = lines.join('\\n');\n\n  const msg = [head, findings, reader].filter(Boolean).join('\\n\\n');\n  return msg.length > 2900 ? msg.slice(0, 2899).trimEnd() + '…' : msg;\n})() }}",
           "approvalOptions": {
             "values": {
               "approvalType": "double"
@@ -3934,6 +3910,14 @@
         }
       },
       {
+        "id": "77560483-ffb4-4ac0-aa24-ba40d69acc63",
+        "name": "if_blog_image",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1120,
+          576
+        ],
         "parameters": {
           "conditions": {
             "options": {
@@ -3957,17 +3941,17 @@
             ]
           },
           "options": {}
-        },
-        "type": "n8n-nodes-base.if",
-        "typeVersion": 2.2,
-        "position": [
-          1120,
-          576
-        ],
-        "id": "1ce31e66-ce48-4416-a081-be291b31d145",
-        "name": "if_blog_image"
+        }
       },
       {
+        "id": "1bcc4a3c-f340-4cfd-a600-dbb2cc88386e",
+        "name": "download_blog_image",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "position": [
+          1344,
+          192
+        ],
         "parameters": {
           "url": "={{ $('download_content').item.json.ogImageUrl }}",
           "options": {
@@ -3978,15 +3962,7 @@
             },
             "timeout": 600000
           }
-        },
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.4,
-        "position": [
-          1344,
-          192
-        ],
-        "id": "45218e3e-b377-4f7e-9bd0-26ee494f29bd",
-        "name": "download_blog_image"
+        }
       }
     ],
     "connections": {
@@ -4699,10 +4675,10 @@
     "name": null,
     "description": null,
     "autosaved": false,
-    "createdAt": "2026-12-02T21:36:42.685Z",
-    "updatedAt": "2026-12-02T21:36:42.685Z"
+    "createdAt": "2026-12-03T18:01:09.001Z",
+    "updatedAt": "2026-12-03T18:01:09.001Z"
   },
-  "activeVersionId": "cec4ffcd-fa7d-465e-bf55-0e072cd3a7f5",
+  "activeVersionId": "308d7180-a5d1-44c5-a8cb-14ac82bf6173",
   "connections": {
     "switch_user_accept": {
       "main": [
@@ -7842,10 +7818,6 @@
             "SCENES": "={{ String($('build_hook_columns').first().json.SCENES_PIN || '') }}",
             "SESSION_ID": "={{ $('build_retry_feedback').isExecuted ? $('build_retry_feedback').last().json.SESSION_ID : $('build_hook_columns').first().json.STUDIO_SESSION_ID }}",
             "EXTRA_PROMPT": "={{ $('select_article_to_post').item.json.EXTRA_PROMPT || '' }}",
-            "SUGGESTED_FORM": "={{ $('build_hook_columns').first().json.SUGGESTED_FORM || '' }}",
-            "SUGGESTED_SCENES": "={{ String($('build_hook_columns').first().json.SUGGESTED_SCENES || '') }}",
-            "SOURCE": "={{ String($('download_content').item.json.contentMkdown || $('download_content').item.json.textContent || '') }}",
-            "CONTENT_FOCUS": "={{ $('build_retry_feedback').isExecuted ? $('build_retry_feedback').last().json.CONTENT_FOCUS : '' }}",
             "TAKE": "={{ $('build_take_column').first().json.TAKE || '' }}",
             "AUDIENCE": "={{ $('select_article_to_post').item.json.AUDIENCE || '' }}",
             "ROLE": "={{ $('select_article_to_post').item.json.READER_ROLE || '' }}"
@@ -7855,16 +7827,6 @@
             {
               "id": "CONTENT",
               "displayName": "CONTENT",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
-            },
-            {
-              "id": "SOURCE",
-              "displayName": "SOURCE",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -7903,8 +7865,8 @@
               "removed": false
             },
             {
-              "id": "CONTENT_FOCUS",
-              "displayName": "CONTENT_FOCUS",
+              "id": "STYLE",
+              "displayName": "STYLE",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -7923,16 +7885,6 @@
               "removed": false
             },
             {
-              "id": "SESSION_ID",
-              "displayName": "SESSION_ID",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
-            },
-            {
               "id": "EXTRA_PROMPT",
               "displayName": "EXTRA_PROMPT",
               "required": false,
@@ -7943,18 +7895,8 @@
               "removed": false
             },
             {
-              "id": "SUGGESTED_FORM",
-              "displayName": "SUGGESTED_FORM",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
-            },
-            {
-              "id": "SUGGESTED_SCENES",
-              "displayName": "SUGGESTED_SCENES",
+              "id": "SESSION_ID",
+              "displayName": "SESSION_ID",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -7985,6 +7927,16 @@
             {
               "id": "ROLE",
               "displayName": "ROLE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "READER_CYCLES",
+              "displayName": "READER_CYCLES",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -9347,6 +9299,14 @@
       }
     },
     {
+      "id": "77560483-ffb4-4ac0-aa24-ba40d69acc63",
+      "name": "if_blog_image",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        576
+      ],
       "parameters": {
         "conditions": {
           "options": {
@@ -9370,17 +9330,17 @@
           ]
         },
         "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        1120,
-        576
-      ],
-      "id": "77560483-ffb4-4ac0-aa24-ba40d69acc63",
-      "name": "if_blog_image"
+      }
     },
     {
+      "id": "1bcc4a3c-f340-4cfd-a600-dbb2cc88386e",
+      "name": "download_blog_image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1344,
+        192
+      ],
       "parameters": {
         "url": "={{ $('download_content').item.json.ogImageUrl }}",
         "options": {
@@ -9391,15 +9351,7 @@
           },
           "timeout": 600000
         }
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        1344,
-        192
-      ],
-      "id": "1bcc4a3c-f340-4cfd-a600-dbb2cc88386e",
-      "name": "download_blog_image"
+      }
     }
   ],
   "pinData": {},
@@ -9439,6 +9391,6 @@
   },
   "tags": [],
   "triggerCount": 1,
-  "updatedAt": "2026-12-02T21:36:42.680Z",
-  "versionId": "cec4ffcd-fa7d-465e-bf55-0e072cd3a7f5"
+  "updatedAt": "2026-12-03T18:01:08.997Z",
+  "versionId": "308d7180-a5d1-44c5-a8cb-14ac82bf6173"
 }

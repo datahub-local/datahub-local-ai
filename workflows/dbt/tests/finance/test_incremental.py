@@ -36,7 +36,7 @@ BALANCES_COLUMNS = {
 }
 CATEGORY_COLUMNS = {
     "payee_clean": "VARCHAR", "category": "VARCHAR", "subcategory": "VARCHAR",
-    "first_seen_institution": "VARCHAR", "categorized_at": "VARCHAR",
+    "first_seen_institution": "VARCHAR", "categorized_at": "TIMESTAMPTZ",
 }
 
 # First load: a payment that only has a positional ordinal so far, an unrelated row, and

@@ -22,7 +22,7 @@ changed_months AS (
     FROM {{ ref('transactions') }} AS t
     JOIN {{ source('finance_enrich', 'merchant_categories') }} AS categorised
         ON categorised.payee_clean = t.payee_clean
-    WHERE {{ finance_recently_ingested(source('finance_enrich', 'merchant_categories'), 'categorized_at') }}
+    WHERE {{ finance_recently_ingested(source('finance_enrich', 'merchant_categories'), 'categorized_at', is_timestamp=true) }}
 ),
 {% endif %}
 categories AS (

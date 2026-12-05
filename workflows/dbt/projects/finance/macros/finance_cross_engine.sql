@@ -67,10 +67,14 @@
    `finance_lookback_days` of overlap. Anchored to the source rather than to a watermark
    in the target, so a re-run with no new load recomputes the same window instead of
    drifting behind the data. The column is unqualified, so call it from a scope with one
-   relation: filter before a join, not after. #}
-{% macro finance_recently_ingested(relation, column='_ingested_at') -%}
-    {{ finance_iso_timestamp(column) }} >= (
-        SELECT MAX({{ finance_iso_timestamp(column) }})
+   relation: filter before a join, not after.
+   `is_timestamp` says the column is already a timestamp - `categorized_at` is, because
+   dlt infers an ISO string as one, and Trino's from_iso8601_timestamp rejects it.
+   `_ingested_at` is text by an ingest hint and is parsed here. #}
+{% macro finance_recently_ingested(relation, column='_ingested_at', is_timestamp=false) -%}
+    {%- set stamp = column if is_timestamp else finance_iso_timestamp(column) -%}
+    {{ stamp }} >= (
+        SELECT MAX({{ stamp }})
                - INTERVAL '{{ var("finance_lookback_days", 3) }}' DAY
         FROM {{ relation }}
     )

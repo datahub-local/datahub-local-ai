@@ -111,7 +111,8 @@ def warehouse(tmp_path_factory):
     # The enrich-owned dimension the gold model reads from the silver catalog.
     silver = duckdb.connect(paths["DBT_DUCKDB_SILVER_PATH"])
     _seed(silver, "finance", "merchant_categories",
-          _types(["payee_clean", "category", "subcategory", "first_seen_institution", "categorized_at"]),
+          _types(["payee_clean", "category", "subcategory", "first_seen_institution", "categorized_at"],
+                 {"categorized_at": "TIMESTAMPTZ"}),
           CATEGORY_ROWS)
     silver.close()
 

@@ -49,3 +49,29 @@
 {% macro duckdb__finance_iso_date(expr) -%}
     CAST(CAST({{ expr }} AS TIMESTAMPTZ) AS DATE)
 {%- endmacro %}
+
+{# An ISO-8601 timestamp with an offset as a TIMESTAMPTZ, for the incremental window
+   bound: casting to a DATE first would move the bound to midnight and widen the overlap
+   by up to a day. Used for `_ingested_at` and the enrich step's `categorized_at`. #}
+{% macro finance_iso_timestamp(expr) -%}
+    {{ return(adapter.dispatch('finance_iso_timestamp', 'finance')(expr)) }}
+{%- endmacro %}
+{% macro trino__finance_iso_timestamp(expr) -%}
+    from_iso8601_timestamp({{ expr }})
+{%- endmacro %}
+{% macro duckdb__finance_iso_timestamp(expr) -%}
+    CAST({{ expr }} AS TIMESTAMPTZ)
+{%- endmacro %}
+
+{# The incremental predicate: rows stamped since the newest stamp in this source, minus
+   `finance_lookback_days` of overlap. Anchored to the source rather than to a watermark
+   in the target, so a re-run with no new load recomputes the same window instead of
+   drifting behind the data. The column is unqualified, so call it from a scope with one
+   relation: filter before a join, not after. #}
+{% macro finance_recently_ingested(relation, column='_ingested_at') -%}
+    {{ finance_iso_timestamp(column) }} >= (
+        SELECT MAX({{ finance_iso_timestamp(column) }})
+               - INTERVAL '{{ var("finance_lookback_days", 3) }}' DAY
+        FROM {{ relation }}
+    )
+{%- endmacro %}

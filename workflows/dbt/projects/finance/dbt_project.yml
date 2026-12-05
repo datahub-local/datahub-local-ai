@@ -26,5 +26,24 @@ models:
       columns: true
     silver:
       +database: silver
+      +materialized: incremental
+      +incremental_strategy: delete+insert
+      transactions:
+        +unique_key: [booking_date]
+      accounts:
+        +unique_key: [provider, account_id]
+      balances:
+        +unique_key: [account_id, balance_date, balance_type]
     gold:
       +database: gold
+      +materialized: incremental
+      +incremental_strategy: delete+insert
+      monthly_category_spend:
+        +unique_key: [month_start]
+      account_balance_series:
+        +unique_key: [account_id, balance_date, balance_type]
+
+# Days of overlap between the newest bronze load and the incremental window; widen it
+# (`--vars '{finance_lookback_days: 28}'`) to reprocess a range without a full refresh.
+vars:
+  finance_lookback_days: 3

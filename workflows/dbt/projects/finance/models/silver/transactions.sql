@@ -23,8 +23,43 @@
    distinct same-day transactions can share every value the hash is built from
    (two same-amount payments, two identical card purchases); the adapter gives
    the second one an occurrence suffix so both keep their own stable_id and both
-   stay in the curated layer. #}
-WITH payment_rows AS (
+   stay in the curated layer.
+
+   Incremental: the unit is the booking date, not the row. Every row of a payment
+   key shares its booking_date (the key is partitioned by it), so recollapsing a
+   whole booking date sees the ordinal and its hash twin together and the
+   superseded copy is deleted with the rest of that date. A key-based merge would
+   leave it behind, because the two copies have different stable_ids.
+
+   A relabelled account joins here too: iban_masked is copied from silver.accounts,
+   so every date carrying that account's rows is recomputed, or old rows would keep
+   the previous IBAN's last four digits. Those dates come from this table (they are
+   the rows that need the new label), and the account is selected by comparing the
+   stored label with accounts - not by `accounts._ingested_at`, which the ingest
+   advances for every account on every run. #}
+WITH
+{% if is_incremental() %}
+changed_accounts AS (
+    SELECT a.account_id
+    FROM {{ ref('accounts') }} AS a
+    JOIN (
+        SELECT DISTINCT account_id, iban_masked
+        FROM {{ this }}
+    ) AS stored_label
+        ON stored_label.account_id = a.account_id
+    WHERE stored_label.iban_masked IS DISTINCT FROM a.iban_masked
+),
+changed_dates AS (
+    SELECT DISTINCT CAST(booking_date AS DATE) AS booking_date
+    FROM {{ source('finance', 'raw_transactions') }}
+    WHERE {{ finance_recently_ingested(source('finance', 'raw_transactions')) }}
+    UNION
+    SELECT DISTINCT booking_date
+    FROM {{ this }}
+    WHERE account_id IN (SELECT account_id FROM changed_accounts)
+),
+{% endif %}
+payment_rows AS (
     SELECT
         t.*,
         COUNT(CASE WHEN {{ finance_is_positional_id("t.stable_id") }} THEN NULL ELSE 1 END)
@@ -39,6 +74,9 @@ WITH payment_rows AS (
                     COALESCE(NULLIF(trim(t.creditor_name), ''), NULLIF(trim(t.debtor_name), ''))
             ) AS non_positional_rows
     FROM {{ source('finance', 'raw_transactions') }} AS t
+    {% if is_incremental() %}
+    WHERE CAST(t.booking_date AS DATE) IN (SELECT booking_date FROM changed_dates)
+    {% endif %}
 )
 SELECT
     t.provider,

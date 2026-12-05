@@ -2,7 +2,12 @@
    part of the key: Enable Banking can return several for one day (closing booked,
    available, ...), and collapsing them would silently drop all but one. Bronze already
    merges on (account_id, balance_type, reference_date) with the ingestion date standing
-   in when reference_date is NULL; the ranking here is the backstop for older loads. #}
+   in when reference_date is NULL; the ranking here is the backstop for older loads.
+
+   Incremental: only recently loaded snapshots are ranked, which is enough because the
+   newest of them beats anything stored; the merge deletes the touched
+   (account_id, balance_date, balance_type) keys before inserting, so a superseded
+   reading is replaced rather than kept beside the new one. #}
 WITH dated AS (
     SELECT
         account_id,
@@ -12,6 +17,9 @@ WITH dated AS (
         COALESCE(TRY_CAST(reference_date AS DATE), {{ finance_iso_date('_ingested_at') }}) AS balance_date,
         _ingested_at
     FROM {{ source('finance', 'raw_balances') }}
+    {% if is_incremental() %}
+    WHERE {{ finance_recently_ingested(source('finance', 'raw_balances')) }}
+    {% endif %}
 ),
 
 ranked AS (

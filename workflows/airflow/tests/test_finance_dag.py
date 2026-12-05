@@ -50,13 +50,12 @@ def test_ingest_date_window_env_vars():
     assert env_map["FINANCE_TO_DATE"].value == mod.TO_DATE_EXPR
 
 
-def test_sync_window_env_var():
+def test_sync_uses_the_same_window_as_the_ingest():
     mod = _module()
     sync = mod.dag.get_task("dlt_sync_sure")
     env_map = {e.name: e for e in sync.env_vars}
-    assert env_map["FINANCE_SYNC_FROM_DATE"].value == mod.SYNC_FROM_DATE_EXPR
-    assert "params.from_date or" in mod.SYNC_FROM_DATE_EXPR
-    assert "-59" in mod.SYNC_FROM_DATE_EXPR
+    assert env_map["FINANCE_SYNC_FROM_DATE"].value == mod.FROM_DATE_EXPR
+    assert env_map["FINANCE_SYNC_TO_DATE"].value == mod.TO_DATE_EXPR
 
 
 def test_ingest_wires_both_enablebanking_secrets():

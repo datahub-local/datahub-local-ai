@@ -222,8 +222,10 @@ uncategorised and is logged with its row count, never fatal.
 `local` is dry-run by default; `FINANCE_SYNC_DRY_RUN=true` makes a homelab run
 a dry run too. A dry run sends nothing and reports `would_add` as an upper
 bound, because it cannot know which rows Sure already holds without making the
-calls it is not making. A 60-day window re-reads silver, so late-posted
-corrections are picked up, and Sure answers `200` for a row it already holds, so
+calls it is not making. A run reads the window it is given: `finance_daily` passes the same
+`from_date`/`to_date` to the ingest and the sync, so the budget receives exactly
+what the run fetched, and a standalone run falls back to a 60-day window
+(`FINANCE_SYNC_WINDOW_DAYS`). Sure answers `200` for a row it already holds, so
 a re-run adds nothing.
 
 The first run can backfill by setting `FINANCE_SYNC_FROM_DATE` (or

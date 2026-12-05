@@ -52,17 +52,17 @@ default_args = {
 FROM_DATE_EXPR = "{{ params.from_date or macros.ds_add(macros.datetime.now() | ds, -28) }}"
 TO_DATE_EXPR = "{{ params.to_date or macros.ds_add(macros.datetime.now() | ds, 1) }}"
 
+# One window for the whole run: the ingest fetches it from the bank and the sync
+# pushes the same span to Sure. A historical backfill sets from_date and
+# skip_ingest together, so the bank is not asked for years of data while Sure
+# still receives them.
 FINANCE_ENV_VARS = {
     "FINANCE_FROM_DATE": FROM_DATE_EXPR,
     "FINANCE_TO_DATE": TO_DATE_EXPR,
 }
-# The sync re-reads a longer tail than the ingest by default, because re-reading
-# silver is free and the extra days catch late-posted corrections; an explicit
-# from_date scopes both halves of the run. A historical backfill therefore sets
-# from_date and skip_ingest together, so the bank is not asked for years of data.
-SYNC_FROM_DATE_EXPR = "{{ params.from_date or macros.ds_add(macros.datetime.now() | ds, -59) }}"
 SYNC_ENV_VARS = {
-    "FINANCE_SYNC_FROM_DATE": SYNC_FROM_DATE_EXPR,
+    "FINANCE_SYNC_FROM_DATE": FROM_DATE_EXPR,
+    "FINANCE_SYNC_TO_DATE": TO_DATE_EXPR,
 }
 
 # The ordered chain is spec 005 §4.8: ingest → silver → enrich → gold → sync.
@@ -82,13 +82,13 @@ with DAG(
             default=None,
             type=["string", "null"],
             format="date",
-            description="Start date (YYYY-MM-DD) for the ingest and the Sure sync. Defaults to 4 weeks before today for the ingest and 60 days for the sync; set it with skip_ingest for a full-history re-sync.",
+            description="Start date (YYYY-MM-DD), inclusive, for the ingest and the Sure sync. Defaults to 4 weeks before today; set it with skip_ingest for a full-history re-sync.",
         ),
         "to_date": Param(
             default=None,
             type=["string", "null"],
             format="date",
-            description="End date (YYYY-MM-DD). Defaults to today (run's wall-clock date).",
+            description="End date (YYYY-MM-DD), inclusive, for the ingest and the Sure sync. Defaults to tomorrow (run's wall-clock date).",
         ),
         "skip_ingest": Param(
             default=False,

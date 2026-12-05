@@ -151,8 +151,10 @@ row. Rows created earlier in the same run SHALL remain.
 
 The sync SHALL keep the configured window semantics: `FINANCE_SYNC_FROM_DATE`
 and `FINANCE_SYNC_TO_DATE` when set, otherwise `FINANCE_SYNC_WINDOW_DAYS`
-(default 60) ending today. A backfill SHALL be the same run over an earlier
-start date, and SHALL be idempotent for the same reason a daily run is.
+(default 60) ending today. The `finance_daily` DAG SHALL pass its own
+`from_date` and `to_date` to both the ingest and the sync, so one run processes
+one window. A backfill SHALL be the same run over an earlier start date, and
+SHALL be idempotent for the same reason a daily run is.
 
 #### Scenario: The default window is 60 days
 

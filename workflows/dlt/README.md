@@ -226,8 +226,9 @@ calls it is not making. A 60-day window re-reads silver, so late-posted
 corrections are picked up, and Sure answers `200` for a row it already holds, so
 a re-run adds nothing.
 
-The first run can backfill by setting `FINANCE_SYNC_FROM_DATE` (or the
-`finance_daily` `sync_from_date` param) to the earliest curated booking date.
+The first run can backfill by setting `FINANCE_SYNC_FROM_DATE` (or
+`finance_daily`'s `from_date` param with `skip_ingest`, so the bank is not asked
+for the same history) to the earliest curated booking date.
 That is the same call over an older window, not an import:
 the budget is projected from the lake, so every row carries its identity and a
 later default-window run adds nothing. Do not import an Actual Budget export

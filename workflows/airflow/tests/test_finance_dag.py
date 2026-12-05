@@ -36,11 +36,10 @@ def test_dag_schedule():
 
 def test_dag_params_default_to_none():
     dag = _dag()
-    assert set(dag.params) == {"from_date", "to_date", "skip_ingest", "sync_from_date"}
+    assert set(dag.params) == {"from_date", "to_date", "skip_ingest"}
     assert dag.params["from_date"] is None
     assert dag.params["to_date"] is None
     assert dag.params["skip_ingest"] is False
-    assert dag.params["sync_from_date"] is None
 
 
 def test_ingest_date_window_env_vars():
@@ -56,7 +55,7 @@ def test_sync_window_env_var():
     sync = mod.dag.get_task("dlt_sync_sure")
     env_map = {e.name: e for e in sync.env_vars}
     assert env_map["FINANCE_SYNC_FROM_DATE"].value == mod.SYNC_FROM_DATE_EXPR
-    assert "params.sync_from_date or" in mod.SYNC_FROM_DATE_EXPR
+    assert "params.from_date or" in mod.SYNC_FROM_DATE_EXPR
     assert "-59" in mod.SYNC_FROM_DATE_EXPR
 
 

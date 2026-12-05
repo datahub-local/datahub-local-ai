@@ -84,8 +84,9 @@ before this change is deployable.
       category UUID maps. Do not fill it by hand.
 - [ ] 7.2 Longest-data backfill: take
       `SELECT MIN(booking_date) FROM silver.finance.transactions` and trigger
-      `finance_daily` once with the `sync_from_date` param set to it; record
-      read/added/skipped.
+      `finance_daily` once with `skip_ingest` on and `from_date` set to it, so
+      the run widens the Sure sync without asking the bank for that history;
+      record read/added/skipped.
 - [ ] 7.3 Re-run the same backfill and confirm zero added rows.
 - [ ] 7.4 Run `finance_daily` once and confirm the transactions of the day are
       visible in Sure under the mapped accounts and categories.

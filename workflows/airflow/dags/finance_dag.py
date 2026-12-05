@@ -56,9 +56,11 @@ FINANCE_ENV_VARS = {
     "FINANCE_FROM_DATE": FROM_DATE_EXPR,
     "FINANCE_TO_DATE": TO_DATE_EXPR,
 }
-# The same 60-day default the sync uses when the env var is absent. A one-off
-# backfill sets the param to the earliest silver booking_date.
-SYNC_FROM_DATE_EXPR = "{{ params.sync_from_date or macros.ds_add(macros.datetime.now() | ds, -59) }}"
+# The sync re-reads a longer tail than the ingest by default, because re-reading
+# silver is free and the extra days catch late-posted corrections; an explicit
+# from_date scopes both halves of the run. A historical backfill therefore sets
+# from_date and skip_ingest together, so the bank is not asked for years of data.
+SYNC_FROM_DATE_EXPR = "{{ params.from_date or macros.ds_add(macros.datetime.now() | ds, -59) }}"
 SYNC_ENV_VARS = {
     "FINANCE_SYNC_FROM_DATE": SYNC_FROM_DATE_EXPR,
 }
@@ -80,7 +82,7 @@ with DAG(
             default=None,
             type=["string", "null"],
             format="date",
-            description="Start date (YYYY-MM-DD). Defaults to 4 weeks before today (run's wall-clock date).",
+            description="Start date (YYYY-MM-DD) for the ingest and the Sure sync. Defaults to 4 weeks before today for the ingest and 60 days for the sync; set it with skip_ingest for a full-history re-sync.",
         ),
         "to_date": Param(
             default=None,
@@ -92,12 +94,6 @@ with DAG(
             default=False,
             type="boolean",
             description="Skip the Enable Banking ingest and recalculate the layers from the existing bronze table.",
-        ),
-        "sync_from_date": Param(
-            default=None,
-            type=["string", "null"],
-            format="date",
-            description="First date the Sure sync reads (YYYY-MM-DD). Defaults to 60 days; set it to the earliest silver booking_date for a full-history backfill.",
         ),
     },
 ) as dag:

@@ -195,12 +195,13 @@
             "mode": "name"
           },
           "filePath": "={{ $json.repo_path }}/{{ $json.template_name }}",
-          "additionalParameters": {}
+          "additionalParameters": {},
+          "authentication": "githubAppApi"
         },
         "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
           }
         }
       },
@@ -682,12 +683,13 @@
           "mode": "name"
         },
         "filePath": "={{ $json.repo_path }}/{{ $json.template_name }}",
-        "additionalParameters": {}
+        "additionalParameters": {},
+        "authentication": "githubAppApi"
       },
       "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
         }
       }
     },

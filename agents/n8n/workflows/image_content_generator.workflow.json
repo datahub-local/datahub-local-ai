@@ -129,12 +129,13 @@
           "asBinaryProperty": false,
           "additionalParameters": {
             "reference": "={{ $('Init: Set GitHub Config').first().json.githubBranch }}"
-          }
+          },
+          "authentication": "githubAppApi"
         },
         "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
           }
         }
       },
@@ -509,12 +510,13 @@
           },
           "filePath": "={{ $('Init: Set GitHub Config').first().json.promptPath }}",
           "asBinaryProperty": false,
-          "additionalParameters": {}
+          "additionalParameters": {},
+          "authentication": "githubAppApi"
         },
         "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
           }
         }
       },
@@ -543,12 +545,13 @@
           },
           "filePath": "={{ $('Init: Set GitHub Config').first().json.stylesDatasetPath }}",
           "asBinaryProperty": false,
-          "additionalParameters": {}
+          "additionalParameters": {},
+          "authentication": "githubAppApi"
         },
         "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
           }
         }
       },
@@ -712,12 +715,13 @@
           },
           "filePath": "={{ $('Init: Set GitHub Config').first().json.colorPresetsDatasetPath }}",
           "asBinaryProperty": false,
-          "additionalParameters": {}
+          "additionalParameters": {},
+          "authentication": "githubAppApi"
         },
         "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
           }
         }
       },
@@ -827,12 +831,13 @@
           },
           "filePath": "{{ $('Init: Set GitHub Config').first().json.prefillPath }}",
           "asBinaryProperty": false,
-          "additionalParameters": {}
+          "additionalParameters": {},
+          "authentication": "githubAppApi"
         },
         "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
           }
         }
       }
@@ -1646,12 +1651,13 @@
         "asBinaryProperty": false,
         "additionalParameters": {
           "reference": "={{ $('Init: Set GitHub Config').first().json.githubBranch }}"
-        }
+        },
+        "authentication": "githubAppApi"
       },
       "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
         }
       }
     },
@@ -2026,12 +2032,13 @@
         },
         "filePath": "={{ $('Init: Set GitHub Config').first().json.promptPath }}",
         "asBinaryProperty": false,
-        "additionalParameters": {}
+        "additionalParameters": {},
+        "authentication": "githubAppApi"
       },
       "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
         }
       }
     },
@@ -2060,12 +2067,13 @@
         },
         "filePath": "={{ $('Init: Set GitHub Config').first().json.stylesDatasetPath }}",
         "asBinaryProperty": false,
-        "additionalParameters": {}
+        "additionalParameters": {},
+        "authentication": "githubAppApi"
       },
       "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
         }
       }
     },
@@ -2229,12 +2237,13 @@
         },
         "filePath": "={{ $('Init: Set GitHub Config').first().json.colorPresetsDatasetPath }}",
         "asBinaryProperty": false,
-        "additionalParameters": {}
+        "additionalParameters": {},
+        "authentication": "githubAppApi"
       },
       "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
         }
       }
     },
@@ -2344,12 +2353,13 @@
         },
         "filePath": "{{ $('Init: Set GitHub Config').first().json.prefillPath }}",
         "asBinaryProperty": false,
-        "additionalParameters": {}
+        "additionalParameters": {},
+        "authentication": "githubAppApi"
       },
       "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
         }
       }
     }

@@ -273,12 +273,13 @@
           },
           "filePath": "={{ $('input_sync_file').item.json.repo_path }}/{{ $('sanitize_filename').first().json.fileName }}",
           "asBinaryProperty": false,
-          "additionalParameters": {}
+          "additionalParameters": {},
+          "authentication": "githubAppApi"
         },
         "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
           }
         }
       },
@@ -449,12 +450,13 @@
           },
           "filePath": "={{ $('input_sync_file').item.json.repo_path }}/{{ $('sanitize_filename').first().json.fileName }}",
           "fileContent": "={{$('is_diff_or_new').item.json[\"n8n_data_stringy\"]}}",
-          "commitMessage": "=chore(n8n): update backup workflow {{ $('sanitize_filename').first().json.fileName }} ({{ $now.setZone('UTC').toFormat('yyyy-MM-dd') }})"
+          "commitMessage": "=chore(n8n): update backup workflow {{ $('sanitize_filename').first().json.fileName }} ({{ $now.setZone('UTC').toFormat('yyyy-MM-dd') }})",
+          "authentication": "githubAppApi"
         },
         "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
           }
         }
       },
@@ -482,12 +484,13 @@
           },
           "filePath": "={{ $('input_sync_file').item.json.repo_path }}/{{ $('sanitize_filename').first().json.fileName }}",
           "fileContent": "={{$('is_diff_or_new').item.json[\"n8n_data_stringy\"]}}",
-          "commitMessage": "=chore(n8n): add backup workflow {{ $('sanitize_filename').first().json.fileName }} ({{ $now.setZone('UTC').toFormat('yyyy-MM-dd') }})"
+          "commitMessage": "=chore(n8n): add backup workflow {{ $('sanitize_filename').first().json.fileName }} ({{ $now.setZone('UTC').toFormat('yyyy-MM-dd') }})",
+          "authentication": "githubAppApi"
         },
         "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
           }
         }
       },
@@ -1476,12 +1479,13 @@
         },
         "filePath": "={{ $('input_sync_file').item.json.repo_path }}/{{ $('sanitize_filename').first().json.fileName }}",
         "asBinaryProperty": false,
-        "additionalParameters": {}
+        "additionalParameters": {},
+        "authentication": "githubAppApi"
       },
       "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
         }
       }
     },
@@ -1652,12 +1656,13 @@
         },
         "filePath": "={{ $('input_sync_file').item.json.repo_path }}/{{ $('sanitize_filename').first().json.fileName }}",
         "fileContent": "={{$('is_diff_or_new').item.json[\"n8n_data_stringy\"]}}",
-        "commitMessage": "=chore(n8n): update backup workflow {{ $('sanitize_filename').first().json.fileName }} ({{ $now.setZone('UTC').toFormat('yyyy-MM-dd') }})"
+        "commitMessage": "=chore(n8n): update backup workflow {{ $('sanitize_filename').first().json.fileName }} ({{ $now.setZone('UTC').toFormat('yyyy-MM-dd') }})",
+        "authentication": "githubAppApi"
       },
       "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
         }
       }
     },
@@ -1685,12 +1690,13 @@
         },
         "filePath": "={{ $('input_sync_file').item.json.repo_path }}/{{ $('sanitize_filename').first().json.fileName }}",
         "fileContent": "={{$('is_diff_or_new').item.json[\"n8n_data_stringy\"]}}",
-        "commitMessage": "=chore(n8n): add backup workflow {{ $('sanitize_filename').first().json.fileName }} ({{ $now.setZone('UTC').toFormat('yyyy-MM-dd') }})"
+        "commitMessage": "=chore(n8n): add backup workflow {{ $('sanitize_filename').first().json.fileName }} ({{ $now.setZone('UTC').toFormat('yyyy-MM-dd') }})",
+        "authentication": "githubAppApi"
       },
       "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
         }
       }
     },

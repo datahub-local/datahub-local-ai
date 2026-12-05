@@ -3395,7 +3395,7 @@
         "parameters": {
           "url": "https://api.github.com/repos/alvsanand/alvsanand/contents/docs/blog/posts?ref=main",
           "authentication": "predefinedCredentialType",
-          "nodeCredentialType": "githubApi",
+          "nodeCredentialType": "githubAppApi",
           "sendHeaders": true,
           "headerParameters": {
             "parameters": [
@@ -3410,9 +3410,9 @@
           }
         },
         "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
           }
         }
       },
@@ -3448,11 +3448,11 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          13216,
+          13440,
           192
         ],
         "parameters": {
-          "jsCode": "// What each approved asset's bytes are, and where they have to come from.\n//\n// A raster hero has no durable handle of its own - the studio made its bytes inside n8n and\n// keeps no copy - so the review stored them on its asset row, which is the same shape\n// TemporalFiles uses for the same reason. An agent-authored asset does have one: its S3 key,\n// which the utils server signs a URL for on demand. A resumed commit run therefore still has\n// every byte it needs, which is what makes the persistence in section 4 worth anything.\nconst rows = $('read_asset_rows_for_publish').all().map((i) => i.json);\nconst rowOf = (type) => rows.find((r) => String(r.ASSET_TYPE || '') === type) || {};\nconst files = $('build_commit_files').all().map((i) => i.json).filter((j) => j.FILE_IS_BINARY);\nreturn files.map((j) => {\n  const row = rowOf(j.ASSET_TYPE);\n  const local = String(row.DATA_BASE64 || '');\n  if (local) {\n    return { json: { ...j, FILE_BASE64: local, FILE_BYTES: Buffer.from(local, 'base64').length, NEEDS_FETCH: false } };\n  }\n  if (!row.S3_KEY) throw new Error('asset ' + j.ASSET_TYPE + ' has neither stored bytes nor an object key');\n  return { json: { ...j, FILE_BASE64: '', NEEDS_FETCH: true, S3_KEY: row.S3_KEY } };\n});\n"
+          "jsCode": "// What each approved asset's bytes are, and where they have to come from.\n//\n// A raster hero has no durable handle of its own - the studio made its bytes inside n8n and\n// keeps no copy - so the review stored them on its asset row, which is the same shape\n// TemporalFiles uses for the same reason. An agent-authored asset does have one: its S3 key,\n// which the utils server signs a URL for on demand. A resumed commit run therefore still has\n// every byte it needs, which is what makes the persistence in section 4 worth anything.\nconst rows = $('read_asset_rows_for_publish').all().map((i) => i.json);\nconst rowOf = (type) => rows.find((r) => String(r.ASSET_TYPE || '') === type) || {};\nconst files = $('build_commit_files').all().map((i) => i.json).filter((j) => j.FILE_IS_BINARY);\nif (!files.length) return [{ json: { FILE_IS_BINARY: false, NEEDS_FETCH: false, SENTINEL: true } }];\nreturn files.map((j) => {\n  const row = rowOf(j.ASSET_TYPE);\n  const local = String(row.DATA_BASE64 || '');\n  if (local) {\n    return { json: { ...j, FILE_BASE64: local, FILE_BYTES: Buffer.from(local, 'base64').length, NEEDS_FETCH: false } };\n  }\n  if (!row.S3_KEY) throw new Error('asset ' + j.ASSET_TYPE + ' has neither stored bytes nor an object key');\n  return { json: { ...j, FILE_BASE64: '', NEEDS_FETCH: true, S3_KEY: row.S3_KEY } };\n});\n"
         }
       },
       {
@@ -3461,7 +3461,7 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          13440,
+          13664,
           192
         ],
         "parameters": {
@@ -3496,7 +3496,7 @@
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "position": [
-          13664,
+          13888,
           192
         ],
         "parameters": {
@@ -3516,7 +3516,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          13888,
+          14112,
           192
         ],
         "parameters": {
@@ -3531,7 +3531,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          14112,
+          14336,
           192
         ],
         "parameters": {
@@ -3552,372 +3552,11 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          14336,
-          192
-        ],
-        "parameters": {
-          "jsCode": "// The fetched bytes, as base64 for the blob API, carrying the same fields the local branch\n// already had so the two paths converge on one shape. The download keeps the item's json, so\n// each item carries its own S3 key and the plan is matched by key rather than by index; one\n// item per download is what keeps a hero + figure commit from collapsing to one blob. In queue\n// mode the payload lives in the binary store and binary.data.data is the literal \"database\", so\n// the bytes are read through the helper rather than the item field.\nconst plan = $('plan_asset_uploads').all().map((i) => i.json || {});\nconst out = [];\nconst inputs = $input.all();\nfor (let i = 0; i < inputs.length; i++) {\n  const item = inputs[i];\n  const key = String((item.json || {}).S3_KEY || '');\n  const asset = plan.find((j) => String(j.S3_KEY || '') === key);\n  if (!asset) throw new Error('a downloaded asset carries no S3 key the plan knows: ' + key);\n  if (!(item.binary || {}).data) throw new Error('the signed url served no bytes for ' + asset.ASSET_TYPE);\n  const buf = await helpers.getBinaryDataBuffer(i, 'data');\n  if (!buf.length) throw new Error('the signed url served no bytes for ' + asset.ASSET_TYPE);\n  out.push({ json: { ...asset, FILE_BASE64: buf.toString('base64'), FILE_BYTES: buf.length, NEEDS_FETCH: false } });\n}\nreturn out;\n"
-        }
-      },
-      {
-        "id": "e8af204f-61c6-46c5-a091-29f17d96105d",
-        "name": "create_blobs",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.4,
-        "position": [
           14560,
           192
         ],
         "parameters": {
-          "method": "POST",
-          "url": "https://api.github.com/repos/alvsanand/alvsanand/git/blobs",
-          "authentication": "predefinedCredentialType",
-          "nodeCredentialType": "githubApi",
-          "sendHeaders": true,
-          "headerParameters": {
-            "parameters": [
-              {
-                "name": "Accept",
-                "value": "application/vnd.github+json"
-              }
-            ]
-          },
-          "sendBody": true,
-          "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ content: $json.FILE_BASE64, encoding: 'base64' }) }}",
-          "options": {
-            "timeout": 300000,
-            "response": {
-              "response": {
-                "responseFormat": "file"
-              }
-            }
-          }
-        },
-        "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
-          }
-        }
-      },
-      {
-        "id": "32296340-fdff-4182-b8a5-948464bcc73f",
-        "name": "collect_tree_entries",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          14784,
-          192
-        ],
-        "parameters": {
-          "jsCode": "// The tree the commit carries: every text file inline (the Trees API takes utf-8 content) and\n// every asset as the blob sha it just got. The create_blobs node answers with the blob body as\n// a file and keeps the item it was given, so each answer is paired with its own path rather than\n// with a position in a list two branches fed; a mis-pair fails loudly instead of committing a\n// picture under another file's name. The blob API answers {sha, url} and no size, so the path is\n// the identity here; a size check would compare against nothing.\nconst files = $('build_commit_files').all().map((i) => i.json);\nconst blobs = files.filter((f) => f.FILE_IS_BINARY);\nconst answers = $('create_blobs').all();\nif (answers.length !== blobs.length) {\n  throw new Error('GitHub answered ' + answers.length + ' blobs for ' + blobs.length + ' assets');\n}\nconst shaOf = new Map();\nfor (let i = 0; i < answers.length; i++) {\n  const f = answers[i].json;\n  const buf = await helpers.getBinaryDataBuffer(i, 'data');\n  let answer;\n  try { answer = JSON.parse(buf.toString('utf8')); } catch (e) {\n    throw new Error('GitHub answered no JSON for ' + f.FILE_PATH);\n  }\n  if (!answer.sha) throw new Error('GitHub answered no sha for ' + f.FILE_PATH);\n  shaOf.set(f.FILE_PATH, answer.sha);\n}\nconst entries = files.map((f) => {\n  const entry = { path: f.FILE_PATH, mode: '100644', type: 'blob' };\n  if (!f.FILE_IS_BINARY) {\n    entry.content = f.FILE_TEXT;\n    return entry;\n  }\n  const sha = shaOf.get(f.FILE_PATH);\n  if (!sha) throw new Error('no blob was uploaded for ' + f.FILE_PATH);\n  entry.sha = sha;\n  return entry;\n});\nreturn [{ json: { ...$('build_commit_files').first().json, TREE_ENTRIES: entries, FILE_COUNT: files.length } }];\n"
-        }
-      },
-      {
-        "id": "2db98a3f-f8af-44ee-9fdb-fc04d02ba20f",
-        "name": "get_base_ref",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.4,
-        "retryOnFail": true,
-        "maxTries": 3,
-        "position": [
-          15008,
-          192
-        ],
-        "parameters": {
-          "url": "https://api.github.com/repos/alvsanand/alvsanand/git/ref/heads/main",
-          "authentication": "predefinedCredentialType",
-          "nodeCredentialType": "githubApi",
-          "sendHeaders": true,
-          "headerParameters": {
-            "parameters": [
-              {
-                "name": "Accept",
-                "value": "application/vnd.github+json"
-              }
-            ]
-          },
-          "options": {
-            "timeout": 300000
-          }
-        },
-        "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
-          }
-        }
-      },
-      {
-        "id": "ce0e0c20-7079-4322-a9fa-9c16a0477d89",
-        "name": "create_tree",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.4,
-        "position": [
-          15232,
-          192
-        ],
-        "parameters": {
-          "method": "POST",
-          "url": "https://api.github.com/repos/alvsanand/alvsanand/git/trees",
-          "authentication": "predefinedCredentialType",
-          "nodeCredentialType": "githubApi",
-          "sendHeaders": true,
-          "headerParameters": {
-            "parameters": [
-              {
-                "name": "Accept",
-                "value": "application/vnd.github+json"
-              }
-            ]
-          },
-          "sendBody": true,
-          "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ base_tree: $('get_base_ref').first().json.object.sha, tree: $('collect_tree_entries').first().json.TREE_ENTRIES }) }}",
-          "options": {
-            "timeout": 300000
-          }
-        },
-        "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
-          }
-        }
-      },
-      {
-        "id": "04c89a1c-bd98-45e7-9707-980b777adf03",
-        "name": "create_commit",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.4,
-        "position": [
-          15456,
-          192
-        ],
-        "parameters": {
-          "method": "POST",
-          "url": "https://api.github.com/repos/alvsanand/alvsanand/git/commits",
-          "authentication": "predefinedCredentialType",
-          "nodeCredentialType": "githubApi",
-          "sendHeaders": true,
-          "headerParameters": {
-            "parameters": [
-              {
-                "name": "Accept",
-                "value": "application/vnd.github+json"
-              }
-            ]
-          },
-          "sendBody": true,
-          "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ message: $('collect_tree_entries').first().json.COMMIT_MESSAGE || $('build_commit_files').first().json.COMMIT_MESSAGE, tree: $json.sha, parents: [$('get_base_ref').first().json.object.sha] }) }}",
-          "options": {
-            "timeout": 300000
-          }
-        },
-        "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
-          }
-        }
-      },
-      {
-        "id": "178c5807-1732-4f4e-bda9-d9afbfa0e6c8",
-        "name": "patch_ref",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.4,
-        "onError": "continueErrorOutput",
-        "position": [
-          15680,
-          192
-        ],
-        "parameters": {
-          "method": "PATCH",
-          "url": "https://api.github.com/repos/alvsanand/alvsanand/git/refs/heads/main",
-          "authentication": "predefinedCredentialType",
-          "nodeCredentialType": "githubApi",
-          "sendHeaders": true,
-          "headerParameters": {
-            "parameters": [
-              {
-                "name": "Accept",
-                "value": "application/vnd.github+json"
-              }
-            ]
-          },
-          "sendBody": true,
-          "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ sha: $json.sha, force: false }) }}",
-          "options": {
-            "timeout": 300000
-          }
-        },
-        "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
-          }
-        }
-      },
-      {
-        "id": "a72d5ea1-c39e-48ab-ab1d-feb8f4b06def",
-        "name": "get_base_ref_again",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.4,
-        "retryOnFail": true,
-        "maxTries": 3,
-        "position": [
-          15904,
-          192
-        ],
-        "parameters": {
-          "url": "https://api.github.com/repos/alvsanand/alvsanand/git/ref/heads/main",
-          "authentication": "predefinedCredentialType",
-          "nodeCredentialType": "githubApi",
-          "sendHeaders": true,
-          "headerParameters": {
-            "parameters": [
-              {
-                "name": "Accept",
-                "value": "application/vnd.github+json"
-              }
-            ]
-          },
-          "options": {
-            "timeout": 300000
-          }
-        },
-        "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
-          }
-        }
-      },
-      {
-        "id": "5f2e6a41-13d0-4621-9b0d-abf16fa550fb",
-        "name": "create_tree_again",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.4,
-        "position": [
-          16128,
-          192
-        ],
-        "parameters": {
-          "method": "POST",
-          "url": "https://api.github.com/repos/alvsanand/alvsanand/git/trees",
-          "authentication": "predefinedCredentialType",
-          "nodeCredentialType": "githubApi",
-          "sendHeaders": true,
-          "headerParameters": {
-            "parameters": [
-              {
-                "name": "Accept",
-                "value": "application/vnd.github+json"
-              }
-            ]
-          },
-          "sendBody": true,
-          "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ base_tree: $('get_base_ref_again').first().json.object.sha, tree: $('collect_tree_entries').first().json.TREE_ENTRIES }) }}",
-          "options": {
-            "timeout": 300000
-          }
-        },
-        "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
-          }
-        }
-      },
-      {
-        "id": "1a520917-5e97-488b-9511-a55e0c1550c0",
-        "name": "create_commit_again",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.4,
-        "position": [
-          16352,
-          192
-        ],
-        "parameters": {
-          "method": "POST",
-          "url": "https://api.github.com/repos/alvsanand/alvsanand/git/commits",
-          "authentication": "predefinedCredentialType",
-          "nodeCredentialType": "githubApi",
-          "sendHeaders": true,
-          "headerParameters": {
-            "parameters": [
-              {
-                "name": "Accept",
-                "value": "application/vnd.github+json"
-              }
-            ]
-          },
-          "sendBody": true,
-          "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ message: $('collect_tree_entries').first().json.COMMIT_MESSAGE, tree: $json.sha, parents: [$('get_base_ref_again').first().json.object.sha] }) }}",
-          "options": {
-            "timeout": 300000
-          }
-        },
-        "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
-          }
-        }
-      },
-      {
-        "id": "2a890221-9268-4eea-9d1f-48457f19e432",
-        "name": "patch_ref_again",
-        "type": "n8n-nodes-base.httpRequest",
-        "typeVersion": 4.4,
-        "position": [
-          16576,
-          192
-        ],
-        "parameters": {
-          "method": "PATCH",
-          "url": "https://api.github.com/repos/alvsanand/alvsanand/git/refs/heads/main",
-          "authentication": "predefinedCredentialType",
-          "nodeCredentialType": "githubApi",
-          "sendHeaders": true,
-          "headerParameters": {
-            "parameters": [
-              {
-                "name": "Accept",
-                "value": "application/vnd.github+json"
-              }
-            ]
-          },
-          "sendBody": true,
-          "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({ sha: $json.sha, force: false }) }}",
-          "options": {
-            "timeout": 300000
-          }
-        },
-        "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
-          }
-        }
-      },
-      {
-        "id": "73b48280-8abe-4715-b335-8936ac3bec13",
-        "name": "check_ref_retry",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
-        "position": [
-          16800,
-          192
-        ],
-        "parameters": {
-          "jsCode": "// The retry is only worth anything if the second PATCH also failed: a first failure means the\n// branch moved, and the tree and commit above were rebuilt on the branch's new head. A second\n// failure is reported rather than looped, which is what the spec asks for.\nconst resp = $input.first().json || {};\nif (resp.error || resp.message) {\n  throw new Error('the commit could not be fast-forwarded twice: ' + String(resp.message || resp.error).slice(0, 300));\n}\nreturn [{ json: { ...$('collect_tree_entries').first().json, COMMIT_SHA: resp.sha || ($('create_commit_again').isExecuted ? $('create_commit_again').first().json.sha : $('create_commit').first().json.sha) } }];\n"
+          "jsCode": "// The fetched bytes, as base64 for the blob API, carrying the same fields the local branch\n// already had so the two paths converge on one shape. The download keeps the item's json, so\n// each item carries its own S3 key and the plan is matched by key rather than by index; one\n// item per download is what keeps a hero + figure commit from collapsing to one blob. In queue\n// mode the payload lives in the binary store and binary.data.data is the literal \"database\", so\n// the bytes are read through the helper rather than the item field.\nconst plan = $('plan_asset_uploads').all().map((i) => i.json || {});\nconst out = [];\nconst inputs = $input.all();\nfor (let i = 0; i < inputs.length; i++) {\n  const item = inputs[i];\n  const key = String((item.json || {}).S3_KEY || '');\n  const asset = plan.find((j) => String(j.S3_KEY || '') === key);\n  if (!asset) throw new Error('a downloaded asset carries no S3 key the plan knows: ' + key);\n  if (!(item.binary || {}).data) throw new Error('the signed url served no bytes for ' + asset.ASSET_TYPE);\n  const buf = await helpers.getBinaryDataBuffer(i, 'data');\n  if (!buf.length) throw new Error('the signed url served no bytes for ' + asset.ASSET_TYPE);\n  out.push({ json: { ...asset, FILE_BASE64: buf.toString('base64'), FILE_BYTES: buf.length, NEEDS_FETCH: false } });\n}\nreturn out;\n"
         }
       },
       {
@@ -3928,7 +3567,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          17024,
+          15456,
           192
         ],
         "parameters": {
@@ -3952,7 +3591,7 @@
               "row_number": "={{ $('select_article_to_queue').first().json.row_number }}",
               "STATUS": "PUBLISHED",
               "PUBLISHED_URL": "={{ $('build_commit_files').first().json.PUBLISHED_URL }}",
-              "COMMIT_REF": "={{ $('create_commit_again').isExecuted ? $('create_commit_again').first().json.sha : $('create_commit').first().json.sha }}",
+              "COMMIT_REF": "={{ $('parse_git_result').first().json.COMMIT_SHA }}",
               "PUBLISHED_AT": "={{ (new Date()).toISOString() }}",
               "ERROR": "",
               "UPDATE_DATE": "={{ (new Date()).toISOString() }}"
@@ -4198,7 +3837,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          17248,
+          15680,
           192
         ],
         "parameters": {
@@ -4211,7 +3850,7 @@
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1.1,
         "position": [
-          17472,
+          15904,
           192
         ],
         "parameters": {
@@ -4346,7 +3985,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          17696,
+          16128,
           192
         ],
         "parameters": {
@@ -4357,7 +3996,7 @@
             "mode": "list",
             "cachedResultName": "workflows"
           },
-          "text": "=Published row {{ $('select_article_to_queue').first().json.row_number }}: {{ $('build_commit_files').first().json.PUBLISHED_URL }} (commit {{ $('create_commit').first().json.sha }}, {{ $('collect_tree_entries').first().json.FILE_COUNT }} files, one commit)",
+          "text": "=Published row {{ $('select_article_to_queue').first().json.row_number }}: {{ $('build_commit_files').first().json.PUBLISHED_URL }} (commit {{ $('parse_git_result').first().json.COMMIT_SHA }}, {{ $('write_repo_files').first().json.FILE_COUNT }} files, one commit)",
           "otherOptions": {
             "includeLinkToWorkflow": true
           }
@@ -5661,6 +5300,62 @@
             "name": "Google Sheets account"
           }
         }
+      },
+      {
+        "id": "f05a2ff4-72a2-439c-9365-db2932534dee",
+        "name": "git_clone_repo",
+        "type": "n8n-nodes-base.executeCommand",
+        "typeVersion": 1,
+        "position": [
+          13216,
+          192
+        ],
+        "parameters": {
+          "executeOnce": true,
+          "command": "=ROOT=/tmp/alvsanand-{{ $execution.id }}\nrm -rf \"$ROOT\"\ncp /n8n-deploy-keys/alvsanand-deploykey /tmp/key-{{ $execution.id }}\nchmod 600 /tmp/key-{{ $execution.id }}\nGIT_SSH_COMMAND=\"ssh -i /tmp/key-{{ $execution.id }} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/known_hosts-{{ $execution.id }}\" git clone --depth 1 git@github.com:alvsanand/alvsanand.git \"$ROOT\"\n"
+        }
+      },
+      {
+        "id": "60cff066-cb21-401d-b8a9-9ed081400bb9",
+        "name": "write_repo_files",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          14784,
+          192
+        ],
+        "parameters": {
+          "jsCode": "const fs = require('fs');\nconst path = require('path');\nconst root = '/tmp/alvsanand-' + $execution.id;\nconst files = $('build_commit_files').all().map((i) => i.json);\nconst bin = new Map();\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  if (j.FILE_PATH && j.FILE_BASE64) bin.set(String(j.FILE_PATH), String(j.FILE_BASE64));\n}\nfor (const f of files) {\n  const abs = path.join(root, String(f.FILE_PATH));\n  fs.mkdirSync(path.dirname(abs), { recursive: true });\n  if (f.FILE_IS_BINARY) {\n    const b64 = bin.get(String(f.FILE_PATH));\n    if (!b64) throw new Error('no bytes for ' + f.FILE_PATH);\n    fs.writeFileSync(abs, Buffer.from(b64, 'base64'));\n  } else {\n    fs.writeFileSync(abs, String(f.FILE_TEXT || ''), 'utf8');\n  }\n}\nconst msg = String(files[0].COMMIT_MESSAGE || 'docs(blog): publish article');\nfs.writeFileSync('/tmp/commit-msg-' + $execution.id + '.txt', msg);\nreturn [{ json: { ...files[0], FILE_COUNT: files.length, COMMIT_MESSAGE: msg } }];\n"
+        },
+        "executeOnce": true
+      },
+      {
+        "id": "e365be38-8b81-452a-bf10-27891d4d55e8",
+        "name": "git_commit_push",
+        "type": "n8n-nodes-base.executeCommand",
+        "typeVersion": 1,
+        "position": [
+          15008,
+          192
+        ],
+        "parameters": {
+          "executeOnce": true,
+          "command": "=set -e\nROOT=/tmp/alvsanand-{{ $execution.id }}\ncd \"$ROOT\"\ngit config user.name 'alvsanand'\ngit config user.email 'alvsanand@gmail.com'\ngit add -A\nif git diff --cached --quiet; then\n  echo 'no changes to commit'\nelse\n  git commit -F /tmp/commit-msg-{{ $execution.id }}.txt\nfi\npushed=\nfor i in 1 2 3; do\n  if GIT_SSH_COMMAND=\"ssh -i /tmp/key-{{ $execution.id }} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/known_hosts-{{ $execution.id }}\" git push origin main; then pushed=1; break; fi\n  git fetch origin main --depth 1\n  git rebase FETCH_HEAD\ndone\n[ \"$pushed\" = 1 ] || { echo 'push failed after 3 attempts'; exit 1; }\ngit rev-parse HEAD | sed 's/^/COMMIT_SHA=/'\n"
+        }
+      },
+      {
+        "id": "e10fdd48-fef7-4e90-82e7-1d9149082de8",
+        "name": "parse_git_result",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          15232,
+          192
+        ],
+        "parameters": {
+          "jsCode": "const fs = require('fs');\nconst id = $execution.id;\nconst out = String($input.first().json.stdout || '');\nconst m = out.match(/^COMMIT_SHA=([0-9a-f]{40})$/m);\ntry {\n  fs.rmSync('/tmp/alvsanand-' + id, { recursive: true, force: true });\n  for (const f of ['/tmp/key-' + id, '/tmp/commit-msg-' + id + '.txt', '/tmp/known_hosts-' + id]) {\n    try { fs.rmSync(f, { force: true }); } catch (e) {}\n  }\n} catch (e) {}\nif (!m) throw new Error('git push did not report a commit sha: ' + out.slice(-500));\nreturn [{ json: { ...$('build_commit_files').first().json, COMMIT_SHA: m[1] } }];\n"
+        },
+        "executeOnce": true
       }
     ],
     "connections": {
@@ -6277,7 +5972,7 @@
         "main": [
           [
             {
-              "node": "plan_asset_uploads",
+              "node": "git_clone_repo",
               "type": "main",
               "index": 0
             }
@@ -6306,7 +6001,7 @@
           ],
           [
             {
-              "node": "create_blobs",
+              "node": "write_repo_files",
               "type": "main",
               "index": 0
             }
@@ -6350,135 +6045,7 @@
         "main": [
           [
             {
-              "node": "create_blobs",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "create_blobs": {
-        "main": [
-          [
-            {
-              "node": "collect_tree_entries",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "collect_tree_entries": {
-        "main": [
-          [
-            {
-              "node": "get_base_ref",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "get_base_ref": {
-        "main": [
-          [
-            {
-              "node": "create_tree",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "create_tree": {
-        "main": [
-          [
-            {
-              "node": "create_commit",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "create_commit": {
-        "main": [
-          [
-            {
-              "node": "patch_ref",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "patch_ref": {
-        "main": [
-          [
-            {
-              "node": "record_published",
-              "type": "main",
-              "index": 0
-            }
-          ],
-          [
-            {
-              "node": "get_base_ref_again",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "get_base_ref_again": {
-        "main": [
-          [
-            {
-              "node": "create_tree_again",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "create_tree_again": {
-        "main": [
-          [
-            {
-              "node": "create_commit_again",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "create_commit_again": {
-        "main": [
-          [
-            {
-              "node": "patch_ref_again",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "patch_ref_again": {
-        "main": [
-          [
-            {
-              "node": "check_ref_retry",
-              "type": "main",
-              "index": 0
-            }
-          ]
-        ]
-      },
-      "check_ref_retry": {
-        "main": [
-          [
-            {
-              "node": "record_published",
+              "node": "write_repo_files",
               "type": "main",
               "index": 0
             }
@@ -6817,6 +6384,50 @@
           [
             {
               "node": "execute_article_creator",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "git_clone_repo": {
+        "main": [
+          [
+            {
+              "node": "plan_asset_uploads",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "write_repo_files": {
+        "main": [
+          [
+            {
+              "node": "git_commit_push",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "git_commit_push": {
+        "main": [
+          [
+            {
+              "node": "parse_git_result",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "parse_git_result": {
+        "main": [
+          [
+            {
+              "node": "record_published",
               "type": "main",
               "index": 0
             }
@@ -7447,7 +7058,7 @@
       "main": [
         [
           {
-            "node": "plan_asset_uploads",
+            "node": "git_clone_repo",
             "type": "main",
             "index": 0
           }
@@ -7476,7 +7087,7 @@
         ],
         [
           {
-            "node": "create_blobs",
+            "node": "write_repo_files",
             "type": "main",
             "index": 0
           }
@@ -7520,135 +7131,7 @@
       "main": [
         [
           {
-            "node": "create_blobs",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "create_blobs": {
-      "main": [
-        [
-          {
-            "node": "collect_tree_entries",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "collect_tree_entries": {
-      "main": [
-        [
-          {
-            "node": "get_base_ref",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "get_base_ref": {
-      "main": [
-        [
-          {
-            "node": "create_tree",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "create_tree": {
-      "main": [
-        [
-          {
-            "node": "create_commit",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "create_commit": {
-      "main": [
-        [
-          {
-            "node": "patch_ref",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "patch_ref": {
-      "main": [
-        [
-          {
-            "node": "record_published",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "get_base_ref_again",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "get_base_ref_again": {
-      "main": [
-        [
-          {
-            "node": "create_tree_again",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "create_tree_again": {
-      "main": [
-        [
-          {
-            "node": "create_commit_again",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "create_commit_again": {
-      "main": [
-        [
-          {
-            "node": "patch_ref_again",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "patch_ref_again": {
-      "main": [
-        [
-          {
-            "node": "check_ref_retry",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "check_ref_retry": {
-      "main": [
-        [
-          {
-            "node": "record_published",
+            "node": "write_repo_files",
             "type": "main",
             "index": 0
           }
@@ -7987,6 +7470,50 @@
         [
           {
             "node": "execute_article_creator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "git_clone_repo": {
+      "main": [
+        [
+          {
+            "node": "plan_asset_uploads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "write_repo_files": {
+      "main": [
+        [
+          {
+            "node": "git_commit_push",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "git_commit_push": {
+      "main": [
+        [
+          {
+            "node": "parse_git_result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parse_git_result": {
+      "main": [
+        [
+          {
+            "node": "record_published",
             "type": "main",
             "index": 0
           }
@@ -11392,7 +10919,7 @@
       "parameters": {
         "url": "https://api.github.com/repos/alvsanand/alvsanand/contents/docs/blog/posts?ref=main",
         "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "githubApi",
+        "nodeCredentialType": "githubAppApi",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -11407,9 +10934,9 @@
         }
       },
       "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
         }
       }
     },
@@ -11445,11 +10972,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        13216,
+        13440,
         192
       ],
       "parameters": {
-        "jsCode": "// What each approved asset's bytes are, and where they have to come from.\n//\n// A raster hero has no durable handle of its own - the studio made its bytes inside n8n and\n// keeps no copy - so the review stored them on its asset row, which is the same shape\n// TemporalFiles uses for the same reason. An agent-authored asset does have one: its S3 key,\n// which the utils server signs a URL for on demand. A resumed commit run therefore still has\n// every byte it needs, which is what makes the persistence in section 4 worth anything.\nconst rows = $('read_asset_rows_for_publish').all().map((i) => i.json);\nconst rowOf = (type) => rows.find((r) => String(r.ASSET_TYPE || '') === type) || {};\nconst files = $('build_commit_files').all().map((i) => i.json).filter((j) => j.FILE_IS_BINARY);\nreturn files.map((j) => {\n  const row = rowOf(j.ASSET_TYPE);\n  const local = String(row.DATA_BASE64 || '');\n  if (local) {\n    return { json: { ...j, FILE_BASE64: local, FILE_BYTES: Buffer.from(local, 'base64').length, NEEDS_FETCH: false } };\n  }\n  if (!row.S3_KEY) throw new Error('asset ' + j.ASSET_TYPE + ' has neither stored bytes nor an object key');\n  return { json: { ...j, FILE_BASE64: '', NEEDS_FETCH: true, S3_KEY: row.S3_KEY } };\n});\n"
+        "jsCode": "// What each approved asset's bytes are, and where they have to come from.\n//\n// A raster hero has no durable handle of its own - the studio made its bytes inside n8n and\n// keeps no copy - so the review stored them on its asset row, which is the same shape\n// TemporalFiles uses for the same reason. An agent-authored asset does have one: its S3 key,\n// which the utils server signs a URL for on demand. A resumed commit run therefore still has\n// every byte it needs, which is what makes the persistence in section 4 worth anything.\nconst rows = $('read_asset_rows_for_publish').all().map((i) => i.json);\nconst rowOf = (type) => rows.find((r) => String(r.ASSET_TYPE || '') === type) || {};\nconst files = $('build_commit_files').all().map((i) => i.json).filter((j) => j.FILE_IS_BINARY);\nif (!files.length) return [{ json: { FILE_IS_BINARY: false, NEEDS_FETCH: false, SENTINEL: true } }];\nreturn files.map((j) => {\n  const row = rowOf(j.ASSET_TYPE);\n  const local = String(row.DATA_BASE64 || '');\n  if (local) {\n    return { json: { ...j, FILE_BASE64: local, FILE_BYTES: Buffer.from(local, 'base64').length, NEEDS_FETCH: false } };\n  }\n  if (!row.S3_KEY) throw new Error('asset ' + j.ASSET_TYPE + ' has neither stored bytes nor an object key');\n  return { json: { ...j, FILE_BASE64: '', NEEDS_FETCH: true, S3_KEY: row.S3_KEY } };\n});\n"
       }
     },
     {
@@ -11458,7 +10985,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        13440,
+        13664,
         192
       ],
       "parameters": {
@@ -11493,7 +11020,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        13664,
+        13888,
         192
       ],
       "parameters": {
@@ -11513,7 +11040,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        13888,
+        14112,
         192
       ],
       "parameters": {
@@ -11528,7 +11055,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        14112,
+        14336,
         192
       ],
       "parameters": {
@@ -11549,372 +11076,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        14336,
-        192
-      ],
-      "parameters": {
-        "jsCode": "// The fetched bytes, as base64 for the blob API, carrying the same fields the local branch\n// already had so the two paths converge on one shape. The download keeps the item's json, so\n// each item carries its own S3 key and the plan is matched by key rather than by index; one\n// item per download is what keeps a hero + figure commit from collapsing to one blob. In queue\n// mode the payload lives in the binary store and binary.data.data is the literal \"database\", so\n// the bytes are read through the helper rather than the item field.\nconst plan = $('plan_asset_uploads').all().map((i) => i.json || {});\nconst out = [];\nconst inputs = $input.all();\nfor (let i = 0; i < inputs.length; i++) {\n  const item = inputs[i];\n  const key = String((item.json || {}).S3_KEY || '');\n  const asset = plan.find((j) => String(j.S3_KEY || '') === key);\n  if (!asset) throw new Error('a downloaded asset carries no S3 key the plan knows: ' + key);\n  if (!(item.binary || {}).data) throw new Error('the signed url served no bytes for ' + asset.ASSET_TYPE);\n  const buf = await helpers.getBinaryDataBuffer(i, 'data');\n  if (!buf.length) throw new Error('the signed url served no bytes for ' + asset.ASSET_TYPE);\n  out.push({ json: { ...asset, FILE_BASE64: buf.toString('base64'), FILE_BYTES: buf.length, NEEDS_FETCH: false } });\n}\nreturn out;\n"
-      }
-    },
-    {
-      "id": "e8af204f-61c6-46c5-a091-29f17d96105d",
-      "name": "create_blobs",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
         14560,
         192
       ],
       "parameters": {
-        "method": "POST",
-        "url": "https://api.github.com/repos/alvsanand/alvsanand/git/blobs",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "githubApi",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Accept",
-              "value": "application/vnd.github+json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ content: $json.FILE_BASE64, encoding: 'base64' }) }}",
-        "options": {
-          "timeout": 300000,
-          "response": {
-            "response": {
-              "responseFormat": "file"
-            }
-          }
-        }
-      },
-      "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
-        }
-      }
-    },
-    {
-      "id": "32296340-fdff-4182-b8a5-948464bcc73f",
-      "name": "collect_tree_entries",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        14784,
-        192
-      ],
-      "parameters": {
-        "jsCode": "// The tree the commit carries: every text file inline (the Trees API takes utf-8 content) and\n// every asset as the blob sha it just got. The create_blobs node answers with the blob body as\n// a file and keeps the item it was given, so each answer is paired with its own path rather than\n// with a position in a list two branches fed; a mis-pair fails loudly instead of committing a\n// picture under another file's name. The blob API answers {sha, url} and no size, so the path is\n// the identity here; a size check would compare against nothing.\nconst files = $('build_commit_files').all().map((i) => i.json);\nconst blobs = files.filter((f) => f.FILE_IS_BINARY);\nconst answers = $('create_blobs').all();\nif (answers.length !== blobs.length) {\n  throw new Error('GitHub answered ' + answers.length + ' blobs for ' + blobs.length + ' assets');\n}\nconst shaOf = new Map();\nfor (let i = 0; i < answers.length; i++) {\n  const f = answers[i].json;\n  const buf = await helpers.getBinaryDataBuffer(i, 'data');\n  let answer;\n  try { answer = JSON.parse(buf.toString('utf8')); } catch (e) {\n    throw new Error('GitHub answered no JSON for ' + f.FILE_PATH);\n  }\n  if (!answer.sha) throw new Error('GitHub answered no sha for ' + f.FILE_PATH);\n  shaOf.set(f.FILE_PATH, answer.sha);\n}\nconst entries = files.map((f) => {\n  const entry = { path: f.FILE_PATH, mode: '100644', type: 'blob' };\n  if (!f.FILE_IS_BINARY) {\n    entry.content = f.FILE_TEXT;\n    return entry;\n  }\n  const sha = shaOf.get(f.FILE_PATH);\n  if (!sha) throw new Error('no blob was uploaded for ' + f.FILE_PATH);\n  entry.sha = sha;\n  return entry;\n});\nreturn [{ json: { ...$('build_commit_files').first().json, TREE_ENTRIES: entries, FILE_COUNT: files.length } }];\n"
-      }
-    },
-    {
-      "id": "2db98a3f-f8af-44ee-9fdb-fc04d02ba20f",
-      "name": "get_base_ref",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "retryOnFail": true,
-      "maxTries": 3,
-      "position": [
-        15008,
-        192
-      ],
-      "parameters": {
-        "url": "https://api.github.com/repos/alvsanand/alvsanand/git/ref/heads/main",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "githubApi",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Accept",
-              "value": "application/vnd.github+json"
-            }
-          ]
-        },
-        "options": {
-          "timeout": 300000
-        }
-      },
-      "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
-        }
-      }
-    },
-    {
-      "id": "ce0e0c20-7079-4322-a9fa-9c16a0477d89",
-      "name": "create_tree",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        15232,
-        192
-      ],
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.github.com/repos/alvsanand/alvsanand/git/trees",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "githubApi",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Accept",
-              "value": "application/vnd.github+json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ base_tree: $('get_base_ref').first().json.object.sha, tree: $('collect_tree_entries').first().json.TREE_ENTRIES }) }}",
-        "options": {
-          "timeout": 300000
-        }
-      },
-      "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
-        }
-      }
-    },
-    {
-      "id": "04c89a1c-bd98-45e7-9707-980b777adf03",
-      "name": "create_commit",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        15456,
-        192
-      ],
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.github.com/repos/alvsanand/alvsanand/git/commits",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "githubApi",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Accept",
-              "value": "application/vnd.github+json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ message: $('collect_tree_entries').first().json.COMMIT_MESSAGE || $('build_commit_files').first().json.COMMIT_MESSAGE, tree: $json.sha, parents: [$('get_base_ref').first().json.object.sha] }) }}",
-        "options": {
-          "timeout": 300000
-        }
-      },
-      "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
-        }
-      }
-    },
-    {
-      "id": "178c5807-1732-4f4e-bda9-d9afbfa0e6c8",
-      "name": "patch_ref",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "onError": "continueErrorOutput",
-      "position": [
-        15680,
-        192
-      ],
-      "parameters": {
-        "method": "PATCH",
-        "url": "https://api.github.com/repos/alvsanand/alvsanand/git/refs/heads/main",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "githubApi",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Accept",
-              "value": "application/vnd.github+json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ sha: $json.sha, force: false }) }}",
-        "options": {
-          "timeout": 300000
-        }
-      },
-      "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
-        }
-      }
-    },
-    {
-      "id": "a72d5ea1-c39e-48ab-ab1d-feb8f4b06def",
-      "name": "get_base_ref_again",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "retryOnFail": true,
-      "maxTries": 3,
-      "position": [
-        15904,
-        192
-      ],
-      "parameters": {
-        "url": "https://api.github.com/repos/alvsanand/alvsanand/git/ref/heads/main",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "githubApi",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Accept",
-              "value": "application/vnd.github+json"
-            }
-          ]
-        },
-        "options": {
-          "timeout": 300000
-        }
-      },
-      "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
-        }
-      }
-    },
-    {
-      "id": "5f2e6a41-13d0-4621-9b0d-abf16fa550fb",
-      "name": "create_tree_again",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        16128,
-        192
-      ],
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.github.com/repos/alvsanand/alvsanand/git/trees",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "githubApi",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Accept",
-              "value": "application/vnd.github+json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ base_tree: $('get_base_ref_again').first().json.object.sha, tree: $('collect_tree_entries').first().json.TREE_ENTRIES }) }}",
-        "options": {
-          "timeout": 300000
-        }
-      },
-      "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
-        }
-      }
-    },
-    {
-      "id": "1a520917-5e97-488b-9511-a55e0c1550c0",
-      "name": "create_commit_again",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        16352,
-        192
-      ],
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.github.com/repos/alvsanand/alvsanand/git/commits",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "githubApi",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Accept",
-              "value": "application/vnd.github+json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ message: $('collect_tree_entries').first().json.COMMIT_MESSAGE, tree: $json.sha, parents: [$('get_base_ref_again').first().json.object.sha] }) }}",
-        "options": {
-          "timeout": 300000
-        }
-      },
-      "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
-        }
-      }
-    },
-    {
-      "id": "2a890221-9268-4eea-9d1f-48457f19e432",
-      "name": "patch_ref_again",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        16576,
-        192
-      ],
-      "parameters": {
-        "method": "PATCH",
-        "url": "https://api.github.com/repos/alvsanand/alvsanand/git/refs/heads/main",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "githubApi",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Accept",
-              "value": "application/vnd.github+json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ sha: $json.sha, force: false }) }}",
-        "options": {
-          "timeout": 300000
-        }
-      },
-      "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
-        }
-      }
-    },
-    {
-      "id": "73b48280-8abe-4715-b335-8936ac3bec13",
-      "name": "check_ref_retry",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        16800,
-        192
-      ],
-      "parameters": {
-        "jsCode": "// The retry is only worth anything if the second PATCH also failed: a first failure means the\n// branch moved, and the tree and commit above were rebuilt on the branch's new head. A second\n// failure is reported rather than looped, which is what the spec asks for.\nconst resp = $input.first().json || {};\nif (resp.error || resp.message) {\n  throw new Error('the commit could not be fast-forwarded twice: ' + String(resp.message || resp.error).slice(0, 300));\n}\nreturn [{ json: { ...$('collect_tree_entries').first().json, COMMIT_SHA: resp.sha || ($('create_commit_again').isExecuted ? $('create_commit_again').first().json.sha : $('create_commit').first().json.sha) } }];\n"
+        "jsCode": "// The fetched bytes, as base64 for the blob API, carrying the same fields the local branch\n// already had so the two paths converge on one shape. The download keeps the item's json, so\n// each item carries its own S3 key and the plan is matched by key rather than by index; one\n// item per download is what keeps a hero + figure commit from collapsing to one blob. In queue\n// mode the payload lives in the binary store and binary.data.data is the literal \"database\", so\n// the bytes are read through the helper rather than the item field.\nconst plan = $('plan_asset_uploads').all().map((i) => i.json || {});\nconst out = [];\nconst inputs = $input.all();\nfor (let i = 0; i < inputs.length; i++) {\n  const item = inputs[i];\n  const key = String((item.json || {}).S3_KEY || '');\n  const asset = plan.find((j) => String(j.S3_KEY || '') === key);\n  if (!asset) throw new Error('a downloaded asset carries no S3 key the plan knows: ' + key);\n  if (!(item.binary || {}).data) throw new Error('the signed url served no bytes for ' + asset.ASSET_TYPE);\n  const buf = await helpers.getBinaryDataBuffer(i, 'data');\n  if (!buf.length) throw new Error('the signed url served no bytes for ' + asset.ASSET_TYPE);\n  out.push({ json: { ...asset, FILE_BASE64: buf.toString('base64'), FILE_BYTES: buf.length, NEEDS_FETCH: false } });\n}\nreturn out;\n"
       }
     },
     {
@@ -11925,7 +11091,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        17024,
+        15456,
         192
       ],
       "parameters": {
@@ -11949,7 +11115,7 @@
             "row_number": "={{ $('select_article_to_queue').first().json.row_number }}",
             "STATUS": "PUBLISHED",
             "PUBLISHED_URL": "={{ $('build_commit_files').first().json.PUBLISHED_URL }}",
-            "COMMIT_REF": "={{ $('create_commit_again').isExecuted ? $('create_commit_again').first().json.sha : $('create_commit').first().json.sha }}",
+            "COMMIT_REF": "={{ $('parse_git_result').first().json.COMMIT_SHA }}",
             "PUBLISHED_AT": "={{ (new Date()).toISOString() }}",
             "ERROR": "",
             "UPDATE_DATE": "={{ (new Date()).toISOString() }}"
@@ -12195,7 +11361,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        17248,
+        15680,
         192
       ],
       "parameters": {
@@ -12208,7 +11374,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        17472,
+        15904,
         192
       ],
       "parameters": {
@@ -12343,7 +11509,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        17696,
+        16128,
         192
       ],
       "parameters": {
@@ -12354,7 +11520,7 @@
           "mode": "list",
           "cachedResultName": "workflows"
         },
-        "text": "=Published row {{ $('select_article_to_queue').first().json.row_number }}: {{ $('build_commit_files').first().json.PUBLISHED_URL }} (commit {{ $('create_commit').first().json.sha }}, {{ $('collect_tree_entries').first().json.FILE_COUNT }} files, one commit)",
+        "text": "=Published row {{ $('select_article_to_queue').first().json.row_number }}: {{ $('build_commit_files').first().json.PUBLISHED_URL }} (commit {{ $('parse_git_result').first().json.COMMIT_SHA }}, {{ $('write_repo_files').first().json.FILE_COUNT }} files, one commit)",
         "otherOptions": {
           "includeLinkToWorkflow": true
         }
@@ -13658,6 +12824,62 @@
           "name": "Google Sheets account"
         }
       }
+    },
+    {
+      "id": "505f0b6a-b03d-43e7-a6cf-7dce16f8497e",
+      "name": "git_clone_repo",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        13216,
+        192
+      ],
+      "parameters": {
+        "executeOnce": true,
+        "command": "=ROOT=/tmp/alvsanand-{{ $execution.id }}\nrm -rf \"$ROOT\"\ncp /n8n-deploy-keys/alvsanand-deploykey /tmp/key-{{ $execution.id }}\nchmod 600 /tmp/key-{{ $execution.id }}\nGIT_SSH_COMMAND=\"ssh -i /tmp/key-{{ $execution.id }} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/known_hosts-{{ $execution.id }}\" git clone --depth 1 git@github.com:alvsanand/alvsanand.git \"$ROOT\"\n"
+      }
+    },
+    {
+      "id": "c3975f3c-c61c-415a-be55-1f4fd6148043",
+      "name": "write_repo_files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        14784,
+        192
+      ],
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst path = require('path');\nconst root = '/tmp/alvsanand-' + $execution.id;\nconst files = $('build_commit_files').all().map((i) => i.json);\nconst bin = new Map();\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  if (j.FILE_PATH && j.FILE_BASE64) bin.set(String(j.FILE_PATH), String(j.FILE_BASE64));\n}\nfor (const f of files) {\n  const abs = path.join(root, String(f.FILE_PATH));\n  fs.mkdirSync(path.dirname(abs), { recursive: true });\n  if (f.FILE_IS_BINARY) {\n    const b64 = bin.get(String(f.FILE_PATH));\n    if (!b64) throw new Error('no bytes for ' + f.FILE_PATH);\n    fs.writeFileSync(abs, Buffer.from(b64, 'base64'));\n  } else {\n    fs.writeFileSync(abs, String(f.FILE_TEXT || ''), 'utf8');\n  }\n}\nconst msg = String(files[0].COMMIT_MESSAGE || 'docs(blog): publish article');\nfs.writeFileSync('/tmp/commit-msg-' + $execution.id + '.txt', msg);\nreturn [{ json: { ...files[0], FILE_COUNT: files.length, COMMIT_MESSAGE: msg } }];\n"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "63bb0862-726a-4c9b-afe6-1ea6508f7ef1",
+      "name": "git_commit_push",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        15008,
+        192
+      ],
+      "parameters": {
+        "executeOnce": true,
+        "command": "=set -e\nROOT=/tmp/alvsanand-{{ $execution.id }}\ncd \"$ROOT\"\ngit config user.name 'alvsanand'\ngit config user.email 'alvsanand@gmail.com'\ngit add -A\nif git diff --cached --quiet; then\n  echo 'no changes to commit'\nelse\n  git commit -F /tmp/commit-msg-{{ $execution.id }}.txt\nfi\npushed=\nfor i in 1 2 3; do\n  if GIT_SSH_COMMAND=\"ssh -i /tmp/key-{{ $execution.id }} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/known_hosts-{{ $execution.id }}\" git push origin main; then pushed=1; break; fi\n  git fetch origin main --depth 1\n  git rebase FETCH_HEAD\ndone\n[ \"$pushed\" = 1 ] || { echo 'push failed after 3 attempts'; exit 1; }\ngit rev-parse HEAD | sed 's/^/COMMIT_SHA=/'\n"
+      }
+    },
+    {
+      "id": "845b5068-7ec8-4100-84cb-0fe8a0935903",
+      "name": "parse_git_result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        15232,
+        192
+      ],
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst id = $execution.id;\nconst out = String($input.first().json.stdout || '');\nconst m = out.match(/^COMMIT_SHA=([0-9a-f]{40})$/m);\ntry {\n  fs.rmSync('/tmp/alvsanand-' + id, { recursive: true, force: true });\n  for (const f of ['/tmp/key-' + id, '/tmp/commit-msg-' + id + '.txt', '/tmp/known_hosts-' + id]) {\n    try { fs.rmSync(f, { force: true }); } catch (e) {}\n  }\n} catch (e) {}\nif (!m) throw new Error('git push did not report a commit sha: ' + out.slice(-500));\nreturn [{ json: { ...$('build_commit_files').first().json, COMMIT_SHA: m[1] } }];\n"
+      },
+      "executeOnce": true
     }
   ],
   "pinData": {},

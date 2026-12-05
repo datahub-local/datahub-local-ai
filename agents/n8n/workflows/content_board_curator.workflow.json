@@ -184,12 +184,13 @@
             "state": "={{ $json.state }}",
             "sort": "created",
             "direction": "asc"
-          }
+          },
+          "authentication": "githubAppApi"
         },
         "credentials": {
-          "githubApi": {
-            "id": "x1DjxYsMLFm3vUiv",
-            "name": "GitHub account"
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
           }
         }
       },
@@ -1488,12 +1489,13 @@
           "state": "={{ $json.state }}",
           "sort": "created",
           "direction": "asc"
-        }
+        },
+        "authentication": "githubAppApi"
       },
       "credentials": {
-        "githubApi": {
-          "id": "x1DjxYsMLFm3vUiv",
-          "name": "GitHub account"
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
         }
       }
     },

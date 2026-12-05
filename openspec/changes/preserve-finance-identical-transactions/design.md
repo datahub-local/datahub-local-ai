@@ -107,7 +107,7 @@ keeps the common singleton path stable.
 
 **[The silver model now emits two rows for an identical payment key.]** → That is
 the point: the curated layer holds what bronze held. The downstream sync uses
-`stable_id`, so both reach Actual Budget under distinct `imported_id`s, and gold
+`stable_id`, so both reach the budget app under distinct identities, and gold
 sums both.
 
 ## Open Questions

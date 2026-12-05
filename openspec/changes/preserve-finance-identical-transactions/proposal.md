@@ -60,7 +60,7 @@ bronze could load both.
 - `workflows/dbt/projects/finance/models/schema.yml`,
   `workflows/dlt/README.md` — the identity description.
 - No schema, secret or downstream contract change: silver still exposes
-  `stable_id`, and the sync still keys `imported_id` on it.
+  `stable_id`, and the sync still keys `external_id` on it.
 
 ## Non-goals
 
@@ -68,7 +68,7 @@ bronze could load both.
   durable identity; it is used only to keep two rows in one fetch distinct.
 - **No re-key of existing rows.** A transaction that is unique in its fetch
   keeps its current hash id.
-- **No automatic pruning of bronze or Actual Budget rows.** This change only
+- **No automatic pruning of bronze or budget-app rows.** This change only
   decides how a new collision lands.
 - **No attempt to recover the days already missed.** The next successful run
   re-fetches the 28-day window; older gaps need the documented backfill.

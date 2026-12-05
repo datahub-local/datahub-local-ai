@@ -24,7 +24,7 @@ def test_dag_importable():
         "dbt_silver_finance",
         "dlt_enrich_finance",
         "dbt_gold_finance",
-        "dlt_sync_actual",
+        "dlt_sync_sure",
     }
 
 
@@ -36,10 +36,11 @@ def test_dag_schedule():
 
 def test_dag_params_default_to_none():
     dag = _dag()
-    assert set(dag.params) == {"from_date", "to_date", "skip_ingest"}
+    assert set(dag.params) == {"from_date", "to_date", "skip_ingest", "sync_from_date"}
     assert dag.params["from_date"] is None
     assert dag.params["to_date"] is None
     assert dag.params["skip_ingest"] is False
+    assert dag.params["sync_from_date"] is None
 
 
 def test_ingest_date_window_env_vars():
@@ -48,6 +49,15 @@ def test_ingest_date_window_env_vars():
     env_map = {e.name: e for e in ingest.env_vars}
     assert env_map["FINANCE_FROM_DATE"].value == mod.FROM_DATE_EXPR
     assert env_map["FINANCE_TO_DATE"].value == mod.TO_DATE_EXPR
+
+
+def test_sync_window_env_var():
+    mod = _module()
+    sync = mod.dag.get_task("dlt_sync_sure")
+    env_map = {e.name: e for e in sync.env_vars}
+    assert env_map["FINANCE_SYNC_FROM_DATE"].value == mod.SYNC_FROM_DATE_EXPR
+    assert "params.sync_from_date or" in mod.SYNC_FROM_DATE_EXPR
+    assert "-59" in mod.SYNC_FROM_DATE_EXPR
 
 
 def test_ingest_wires_both_enablebanking_secrets():
@@ -98,15 +108,15 @@ def test_enrich_wires_iceberg_and_litellm_secrets():
     assert env_map["LITELLM_API_KEY"].value_from.secret_key_ref.key == "api_key"
 
 
-def test_sync_wires_the_actual_secret():
+def test_sync_wires_the_sure_secret():
     mod = _module()
-    sync = mod.dag.get_task("dlt_sync_actual")
+    sync = mod.dag.get_task("dlt_sync_sure")
     env_map = {e.name: e for e in sync.env_vars}
-    assert env_map["FINANCE_ACTUAL_BASE_URL"].value_from.secret_key_ref.name == "finance-actual"
-    assert env_map["FINANCE_ACTUAL_BASE_URL"].value_from.secret_key_ref.key == "base_url"
-    assert env_map["FINANCE_ACTUAL_PASSWORD"].value_from.secret_key_ref.key == "password"
-    assert env_map["FINANCE_ACTUAL_FILE"].value_from.secret_key_ref.key == "file"
-    assert env_map["FINANCE_ACTUAL_ACCOUNTS"].value_from.secret_key_ref.key == "accounts.json"
+    assert env_map["FINANCE_SURE_BASE_URL"].value_from.secret_key_ref.name == "finance-sure"
+    assert env_map["FINANCE_SURE_BASE_URL"].value_from.secret_key_ref.key == "base_url"
+    assert env_map["FINANCE_SURE_API_KEY"].value_from.secret_key_ref.key == "api_key"
+    assert env_map["FINANCE_SURE_ACCOUNTS"].value_from.secret_key_ref.key == "accounts.json"
+    assert env_map["FINANCE_SURE_CATEGORIES"].value_from.secret_key_ref.key == "categories.json"
 
 
 def test_task_chain_order():
@@ -117,7 +127,7 @@ def test_task_chain_order():
         "dbt_silver_finance",
         "dlt_enrich_finance",
         "dbt_gold_finance",
-        "dlt_sync_actual",
+        "dlt_sync_sure",
     ]
     for upstream, downstream in pairwise(order):
         assert downstream in {

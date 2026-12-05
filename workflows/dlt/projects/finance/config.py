@@ -171,38 +171,42 @@ def ingest_to_date() -> str | None:
     return env("FINANCE_TO_DATE")
 
 
-def actual_base_url() -> str:
-    """Actual Budget server URL (no default: a guessed host reaches nothing)."""
-    return os.environ["FINANCE_ACTUAL_BASE_URL"]
+def sure_base_url() -> str:
+    """Sure server URL (no default: a guessed host reaches nothing)."""
+    return os.environ["FINANCE_SURE_BASE_URL"]
 
 
-def actual_password() -> str:
-    return os.environ["FINANCE_ACTUAL_PASSWORD"]
+def sure_api_key() -> str:
+    """API key with the ``read_write`` scope, generated in Sure's settings."""
+    return os.environ["FINANCE_SURE_API_KEY"]
 
 
-def actual_file() -> str:
-    """The budget to sync, by its sync id (stable) or its unique display name.
+def sure_account_map() -> dict[str, str]:
+    """Bank ``account_id`` (the alias) -> Sure account UUID.
 
-    The sync id is preferred: Actual resets a budget's display name to its own
-    metadata name on upload, so a name-pinned value drifts (it did on
-    2026-09-24). The sync id survives renames and uploads; only a sync reset
-    mints a new one, and the run then fails loudly naming the setting.
+    Shape — the ``accounts.json`` key of the ``finance-sure`` secret::
+
+        {"<alias>": "<Sure account uuid>"}
+
+    Accounts must pre-exist in Sure (created once by hand in the UI); the API has
+    no create endpoint, and a row whose alias is missing fails the sync naming the
+    account rather than being silently skipped.
     """
-    return os.environ["FINANCE_ACTUAL_FILE"]
+    raw = env("FINANCE_SURE_ACCOUNTS")
+    return json.loads(raw) if raw else {}
 
 
-def actual_account_map() -> dict[str, str]:
-    """Bank ``account_id`` (the alias) -> Actual account name.
+def sure_category_map() -> dict[str, str]:
+    """Lake category -> Sure category UUID.
 
-    Shape — the ``accounts.json`` key of the ``finance-actual`` secret::
+    Shape — the ``categories.json`` key of the ``finance-sure`` secret::
 
-        {"<alias>": "<Actual account name>"}
+        {"<LAKE CATEGORY>": "<Sure category uuid>"}
 
-    Accounts must pre-exist in the budget (created once by hand in the UI); a
-    row whose alias is missing fails the sync naming the account rather than
-    being silently skipped (§4.6).
+    Optional: an unmapped category leaves the row uncategorised and is reported by
+    the sync, never fatal.
     """
-    raw = env("FINANCE_ACTUAL_ACCOUNTS")
+    raw = env("FINANCE_SURE_CATEGORIES")
     return json.loads(raw) if raw else {}
 
 
@@ -222,15 +226,5 @@ def sync_to_date() -> str | None:
 
 
 def sync_dry_run() -> bool:
-    """When true, stop before ``actual.commit()`` and only log the counts."""
+    """When true, report what would be sent without calling Sure."""
     return env("FINANCE_SYNC_DRY_RUN", "false").lower() in ("1", "true", "yes")
-
-
-def prune_apply() -> bool:
-    """When true, the prune pipeline tombstones the superseded budget rows.
-
-    Off by default on every target, unlike the sync: the sync re-runs daily and a
-    dry run is a convenience, while prune is a one-off destructive operation and
-    must be asked for explicitly.
-    """
-    return env("FINANCE_PRUNE_APPLY", "false").lower() in ("1", "true", "yes")

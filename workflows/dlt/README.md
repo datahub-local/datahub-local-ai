@@ -88,8 +88,8 @@ docker run --rm -e DBT_DUCKDB_DIR=/data datahub-local-ai-dlt \
 The bank consent is a browser flow (PSD2 strong customer authentication) and is
 the **only manual step** in the finance pipeline. It happens once per account per
 consent window (~180 days); the daily DAG reuses the session the onboarding
-produced and never consents on its own. Actual Budget's *built-in* bank sync
-must stay unconfigured — it would become a second fetcher competing for the same
+produced and never consents on its own. Sure's *own* provider sync must stay
+unconfigured — it would become a second fetcher competing for the same
 per-account daily budget (spec 005 §5, the recorded ordering mistake).
 
 ### Transaction identity
@@ -197,92 +197,47 @@ persists — because a session can fail every call while `GET /sessions/{id}`
 reports `AUTHORIZED` (2026-09-30: one session `500`ed on every data call and on
 `DELETE` for 5 h 40 min, and only a new consent cleared it).
 
-## Actual Budget sync (`--pipeline sync`)
+## Sure sync (`--pipeline sync`)
 
-Pushes `silver.finance.transactions` into Actual Budget, deduped on
-`imported_id = enablebanking:<stable_id>`. The `finance-actual` secret in
-`datahub-local-secrets` carries `base_url`, `password`, `file` and
-`accounts.json` (bank alias -> Actual account name).
+Pushes `silver.finance.transactions` into Sure through its HTTP API, deduped by
+Sure itself on `external_id = <stable_id>` plus `source = enablebanking`, scoped
+to the account. The core bootstrap Job creates the accounts, the categories and a
+`read_write` API key named `finance-sync`, then writes the `finance-sure` secret
+in `data` with `base_url`, `api_key`, `accounts.json` (bank alias -> Sure account
+UUID) and `categories.json` (lake category -> Sure category UUID). The pipeline
+only reads that secret; it never creates budget-app objects.
 
-Operator setup, once, before the first sync:
+The lists the Job materialises come from `sure-credentials` in
+`datahub-local-secrets`:
 
-1. Log into Actual and set the server password to the value in
-   `finance-actual.password` (Actual has no env for it — the UI stores a hash).
-2. Map each Enable Banking alias to an Actual account name in
-   `finance-actual.accounts.json`. An unmapped alias fails the run naming it.
-   The account is created on the first sync if it does not exist
-   (`get_or_create_account`, matched by name); actualpy sets only the name and
-   `offbudget`, so create it by hand first if it needs a specific type. Names
-   must stay stable — a UI rename makes the next sync create a new account.
-3. Set `finance-actual.file` to the budget's **sync id** (the UUID in the
-   budget's settings in the Actual UI), not its display name. Actual resets a
-   budget's display name to its own metadata name on upload, so a name-pinned
-   value drifts and the run then fails with `ActualBudgetNotFound`; the sync id
-   survives renames and uploads. `actualpy` matches the file id, the sync id or
-   the unique name, but only the id is stable. A sync reset mints a new id, and
-   the run fails loudly until this line is updated.
+- `accounts.json` — alias -> `{"name": ..., "currency": ...}`; one Depository
+  account per alias.
+- `categories.json` — the lake category names; one root category per name.
+
+Adding a bank alias or a lake category means adding it to those lists and
+re-syncing; the Job is idempotent and only creates what is missing. An unmapped
+alias fails the sync naming it; an unmapped category leaves the row
+uncategorised and is logged with its row count, never fatal.
 
 `local` is dry-run by default; `FINANCE_SYNC_DRY_RUN=true` makes a homelab run
-log what it would add without committing. A 60-day window re-reads silver, so
-late-posted corrections are picked up and the `imported_id` check keeps
-re-runs idempotent.
+a dry run too. A dry run sends nothing and reports `would_add` as an upper
+bound, because it cannot know which rows Sure already holds without making the
+calls it is not making. A 60-day window re-reads silver, so late-posted
+corrections are picked up, and Sure answers `200` for a row it already holds, so
+a re-run adds nothing.
 
-Actual never runs the budget's rules over transactions inserted through
-actualpy, so the sync calls `run_rules()` itself: on the new rows, and on any
-existing transaction still lacking a category (a backfill that never overwrites
-a category a human set). Categorisation is still the budget's — the pipeline
-only triggers the rules, it never picks a category itself.
+The first run can backfill by setting `FINANCE_SYNC_FROM_DATE` (or the
+`finance_daily` `sync_from_date` param) to the earliest curated booking date.
+That is the same call over an older window, not an import:
+the budget is projected from the lake, so every row carries its identity and a
+later default-window run adds nothing. Do not import an Actual Budget export
+instead — those rows carry no `external_id` and the next sync would duplicate
+every one inside its window.
 
-Those rules are seeded from the lake, not invented: every merchant in
-`silver.finance.merchant_categories` becomes a category under the
-`Auto-categorised` group and one `payee -> category` rule, and a catch-all
-`amount_inflow > 0 -> Income` rule makes credits count as income. Generated
-rules are upserted by deterministic id (`uuid5` of the merchant key) and run in
-the `pre` stage, so a re-run never duplicates them and any rule you write in the
-Actual UI overrides them. The payee is the clean merchant key (`payee_clean`);
-the raw bank text is kept as `imported_payee`. The lake's `INCOME` category maps
-onto Actual's own `Income` category.
-
-Every sync also reconciles the payee of rows it already imported onto
-`payee_clean`, so transactions landed before that key existed become matchable
-by the merchant rules; a payee a human renamed is left alone.
-
-## Retiring superseded identities (`--pipeline prune`)
-
-The sync only ever inserts, so a payment whose identity changed after it was
-imported keeps both rows in the budget. That happened once: the 2026-10-09
-identity change re-keyed transactions from a booking-date ordinal onto a hash,
-and because `imported_id` is the dedup key the sync then imported every
-re-keyed payment a second time (2026-10-11: `read 297, added 123, skipped 174`).
-
-`prune` removes exactly those rows and nothing else. It is a one-off migration,
-not part of the daily chain:
-
-```bash
-# 1. no superseded positional identity in the curated layer, first
-uv run python -m dbt_runner --project finance --target homelab --select "silver.* gold.*"
-
-# 2. read-only plan - prints every candidate, writes nothing
-uv run python -m dlt_runner --pipeline prune --project finance --target homelab
-
-# 3. only after reading the plan
-FINANCE_PRUNE_APPLY=true uv run python -m dlt_runner --pipeline prune --project finance --target homelab
-```
-
-A candidate is a transaction whose `imported_id` starts with `enablebanking:`,
-whose stable id is positional in shape, and whose stable id no longer appears in
-`silver.finance.transactions`. Consequences worth knowing:
-
-- Running it before the dbt rebuild is a no-op, not a mistake: silver still holds
-  the positional ids, so the plan is empty. There is no ordering trap.
-- A payment whose only row is the positional one, because no fetch has covered
-  its booking date since the identity rule changed, is still in silver and is
-  kept (2026-10-11: 29 of them).
-- A genuine provider reference is not positional in shape and is never touched,
-  and neither is anything an operator wrote: only the pipeline's own prefix is
-  read.
-- An empty silver is a hard error, the one input that would make every
-  positional row a candidate.
+Sure runs its own rules on a transaction created through the API, and the
+pipeline only ever creates. Categorisation sent at create time is the lake's
+mapping; an operator's later category, merchant, name or tag edit is never
+overwritten by a re-run.
 
 ## Environment variables
 
@@ -308,6 +263,6 @@ whose stable id is positional in shape, and whose stable id no longer appears in
 | `FINANCE_SYNC_WINDOW_DAYS`                                   | `60`                                                      | finance (sync)   |
 | `FINANCE_SYNC_FROM_DATE` / `FINANCE_SYNC_TO_DATE`            | — (full-history first run / today)                        | finance (sync)   |
 | `FINANCE_SYNC_DRY_RUN`                                       | `false` (`local` target is dry-run regardless)            | finance (sync)   |
-| `FINANCE_PRUNE_APPLY`                                        | `false` (every target, including `homelab`)               | finance (prune)  |
-| `FINANCE_ACTUAL_BASE_URL` / `FINANCE_ACTUAL_PASSWORD` / `FINANCE_ACTUAL_FILE` | — (finance-actual secret)            | finance (sync)   |
-| `FINANCE_ACTUAL_ACCOUNTS`                                    | — (`{"<alias>": "<Actual account>"}` JSON)                | finance (sync)   |
+| `FINANCE_SURE_BASE_URL` / `FINANCE_SURE_API_KEY`             | — (finance-sure secret)                                   | finance (sync)   |
+| `FINANCE_SURE_ACCOUNTS`                                      | — (`{"<alias>": "<Sure account uuid>"}` JSON)             | finance (sync)   |
+| `FINANCE_SURE_CATEGORIES`                                    | — (`{"<LAKE CATEGORY>": "<Sure category uuid>"}` JSON)    | finance (sync)   |

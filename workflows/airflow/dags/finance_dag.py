@@ -25,14 +25,14 @@ ICEBERG_SECRET_ENV_VARS = S3_SECRET_ENV_VARS + (
 LITELLM_SECRET_ENV_VARS = (
     SecretEnvVarRef(secret_name="litellm-auth-credentials", secret_key="api_key", env_name="LITELLM_API_KEY"),
 )
-# The Actual Budget server address lives in the secret too, so core owns it
-# alongside the password: the service name is decided when the release lands
-# (INFRA-1), and a guessed host would reach nothing.
-ACTUAL_SECRET_ENV_VARS = (
-    SecretEnvVarRef(secret_name="finance-actual", secret_key="base_url", env_name="FINANCE_ACTUAL_BASE_URL"),
-    SecretEnvVarRef(secret_name="finance-actual", secret_key="password", env_name="FINANCE_ACTUAL_PASSWORD"),
-    SecretEnvVarRef(secret_name="finance-actual", secret_key="file", env_name="FINANCE_ACTUAL_FILE"),
-    SecretEnvVarRef(secret_name="finance-actual", secret_key="accounts.json", env_name="FINANCE_ACTUAL_ACCOUNTS"),
+# The Sure service address lives in the secret too, so core owns it alongside
+# the API key: the service name is decided when the release lands, and a guessed
+# host would reach nothing.
+SURE_SECRET_ENV_VARS = (
+    SecretEnvVarRef(secret_name="finance-sure", secret_key="base_url", env_name="FINANCE_SURE_BASE_URL"),
+    SecretEnvVarRef(secret_name="finance-sure", secret_key="api_key", env_name="FINANCE_SURE_API_KEY"),
+    SecretEnvVarRef(secret_name="finance-sure", secret_key="accounts.json", env_name="FINANCE_SURE_ACCOUNTS"),
+    SecretEnvVarRef(secret_name="finance-sure", secret_key="categories.json", env_name="FINANCE_SURE_CATEGORIES"),
 )
 
 default_args = {
@@ -56,12 +56,18 @@ FINANCE_ENV_VARS = {
     "FINANCE_FROM_DATE": FROM_DATE_EXPR,
     "FINANCE_TO_DATE": TO_DATE_EXPR,
 }
+# The same 60-day default the sync uses when the env var is absent. A one-off
+# backfill sets the param to the earliest silver booking_date.
+SYNC_FROM_DATE_EXPR = "{{ params.sync_from_date or macros.ds_add(macros.datetime.now() | ds, -59) }}"
+SYNC_ENV_VARS = {
+    "FINANCE_SYNC_FROM_DATE": SYNC_FROM_DATE_EXPR,
+}
 
 # The ordered chain is spec 005 §4.8: ingest → silver → enrich → gold → sync.
 with DAG(
     dag_id="finance_daily",
     default_args=default_args,
-    description="finance pipeline: Enable Banking → dlt ingest → dbt silver → dlt enrich → dbt gold → Actual sync",
+    description="finance pipeline: Enable Banking → dlt ingest → dbt silver → dlt enrich → dbt gold → Sure sync",
     # 13:00 UTC, not 06:00: Openbank drops the consent 9-19h after each renewal
     # (spec 005 §4.2.1), so the run sits next to a morning re-link instead of
     # always landing after it.
@@ -86,6 +92,12 @@ with DAG(
             default=False,
             type="boolean",
             description="Skip the Enable Banking ingest and recalculate the layers from the existing bronze table.",
+        ),
+        "sync_from_date": Param(
+            default=None,
+            type=["string", "null"],
+            format="date",
+            description="First date the Sure sync reads (YYYY-MM-DD). Defaults to 60 days; set it to the earliest silver booking_date for a full-history backfill.",
         ),
     },
 ) as dag:
@@ -133,12 +145,13 @@ with DAG(
         )
     )
 
-    dlt_sync_actual = create_dlt_task(
+    dlt_sync_sure = create_dlt_task(
         DltTaskConfig(
-            task_id="dlt_sync_actual",
+            task_id="dlt_sync_sure",
             project="finance",
             pipeline="sync",
-            secret_env_vars=ACTUAL_SECRET_ENV_VARS,
+            env_vars=SYNC_ENV_VARS,
+            secret_env_vars=SURE_SECRET_ENV_VARS,
         )
     )
 
@@ -147,4 +160,4 @@ with DAG(
 
     route_ingest_task >> dlt_ingest_finance >> dbt_silver_finance
     route_ingest_task >> skip_ingest_task >> dbt_silver_finance
-    dbt_silver_finance >> dlt_enrich_finance >> dbt_gold_finance >> dlt_sync_actual
+    dbt_silver_finance >> dlt_enrich_finance >> dbt_gold_finance >> dlt_sync_sure

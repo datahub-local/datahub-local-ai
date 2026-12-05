@@ -64,7 +64,7 @@ def test_create_dlt_task_uses_dlt_image():
 
 
 def test_sync_pipeline_is_valid():
-    # spec 005 gate 9: VALID_PIPELINES grows by one for the Actual Budget push
+    # spec 005 gate 9: VALID_PIPELINES includes the budget-app push
     task_config = DltTaskConfig(task_id="dlt_sync", project="example_db", pipeline="sync")
     assert build_dlt_arguments(task_config) == [
         "--pipeline", "sync", "--project", "example_db", "--target", task_config.target,

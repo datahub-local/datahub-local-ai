@@ -29,7 +29,7 @@ FROM node:22-bookworm-slim
 # v2 tag and passes it as this build argument; the default is for local builds.
 ARG OPENCODE_VERSION=2.2.5
 # renovate: datasource=github-releases depName=helm/helm
-ARG HELM_VERSION=v4.3.1
+ARG HELM_VERSION=4.3.2
 # renovate: datasource=github-releases depName=helmfile/helmfile
 ARG HELMFILE_VERSION=1.8.2
 # renovate: datasource=github-releases depName=kubernetes/kubernetes

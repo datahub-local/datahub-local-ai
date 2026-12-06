@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "b5f713de-4872-4930-833a-650482d297e1",
+    "versionId": "ac99fdf1-0804-4a28-b470-40b36fdcfb5a",
     "workflowId": "sKsjxDDW40TATaS6",
     "nodes": [
       {
@@ -5302,7 +5302,7 @@
         }
       },
       {
-        "id": "f05a2ff4-72a2-439c-9365-db2932534dee",
+        "id": "505f0b6a-b03d-43e7-a6cf-7dce16f8497e",
         "name": "git_clone_repo",
         "type": "n8n-nodes-base.executeCommand",
         "typeVersion": 1,
@@ -5316,21 +5316,21 @@
         }
       },
       {
-        "id": "60cff066-cb21-401d-b8a9-9ed081400bb9",
+        "id": "c3975f3c-c61c-415a-be55-1f4fd6148043",
         "name": "write_repo_files",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
+        "executeOnce": true,
         "position": [
           14784,
           192
         ],
         "parameters": {
           "jsCode": "const fs = require('fs');\nconst path = require('path');\nconst root = '/tmp/alvsanand-' + $execution.id;\nconst files = $('build_commit_files').all().map((i) => i.json);\nconst bin = new Map();\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  if (j.FILE_PATH && j.FILE_BASE64) bin.set(String(j.FILE_PATH), String(j.FILE_BASE64));\n}\nfor (const f of files) {\n  const abs = path.join(root, String(f.FILE_PATH));\n  fs.mkdirSync(path.dirname(abs), { recursive: true });\n  if (f.FILE_IS_BINARY) {\n    const b64 = bin.get(String(f.FILE_PATH));\n    if (!b64) throw new Error('no bytes for ' + f.FILE_PATH);\n    fs.writeFileSync(abs, Buffer.from(b64, 'base64'));\n  } else {\n    fs.writeFileSync(abs, String(f.FILE_TEXT || ''), 'utf8');\n  }\n}\nconst msg = String(files[0].COMMIT_MESSAGE || 'docs(blog): publish article');\nfs.writeFileSync('/tmp/commit-msg-' + $execution.id + '.txt', msg);\nreturn [{ json: { ...files[0], FILE_COUNT: files.length, COMMIT_MESSAGE: msg } }];\n"
-        },
-        "executeOnce": true
+        }
       },
       {
-        "id": "e365be38-8b81-452a-bf10-27891d4d55e8",
+        "id": "63bb0862-726a-4c9b-afe6-1ea6508f7ef1",
         "name": "git_commit_push",
         "type": "n8n-nodes-base.executeCommand",
         "typeVersion": 1,
@@ -5344,18 +5344,18 @@
         }
       },
       {
-        "id": "e10fdd48-fef7-4e90-82e7-1d9149082de8",
+        "id": "845b5068-7ec8-4100-84cb-0fe8a0935903",
         "name": "parse_git_result",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
+        "executeOnce": true,
         "position": [
           15232,
           192
         ],
         "parameters": {
           "jsCode": "const fs = require('fs');\nconst id = $execution.id;\nconst out = String($input.first().json.stdout || '');\nconst m = out.match(/^COMMIT_SHA=([0-9a-f]{40})$/m);\ntry {\n  fs.rmSync('/tmp/alvsanand-' + id, { recursive: true, force: true });\n  for (const f of ['/tmp/key-' + id, '/tmp/commit-msg-' + id + '.txt', '/tmp/known_hosts-' + id]) {\n    try { fs.rmSync(f, { force: true }); } catch (e) {}\n  }\n} catch (e) {}\nif (!m) throw new Error('git push did not report a commit sha: ' + out.slice(-500));\nreturn [{ json: { ...$('build_commit_files').first().json, COMMIT_SHA: m[1] } }];\n"
-        },
-        "executeOnce": true
+        }
       }
     ],
     "connections": {
@@ -6440,10 +6440,10 @@
     "name": null,
     "description": null,
     "autosaved": false,
-    "createdAt": "2026-12-02T21:36:44.667Z",
-    "updatedAt": "2026-12-02T21:36:44.667Z"
+    "createdAt": "2026-12-05T17:04:48.206Z",
+    "updatedAt": "2026-12-05T17:04:48.206Z"
   },
-  "activeVersionId": "b5f713de-4872-4930-833a-650482d297e1",
+  "activeVersionId": "ac99fdf1-0804-4a28-b470-40b36fdcfb5a",
   "connections": {
     "click_trigger": {
       "main": [
@@ -12844,14 +12844,14 @@
       "name": "write_repo_files",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
+      "executeOnce": true,
       "position": [
         14784,
         192
       ],
       "parameters": {
         "jsCode": "const fs = require('fs');\nconst path = require('path');\nconst root = '/tmp/alvsanand-' + $execution.id;\nconst files = $('build_commit_files').all().map((i) => i.json);\nconst bin = new Map();\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  if (j.FILE_PATH && j.FILE_BASE64) bin.set(String(j.FILE_PATH), String(j.FILE_BASE64));\n}\nfor (const f of files) {\n  const abs = path.join(root, String(f.FILE_PATH));\n  fs.mkdirSync(path.dirname(abs), { recursive: true });\n  if (f.FILE_IS_BINARY) {\n    const b64 = bin.get(String(f.FILE_PATH));\n    if (!b64) throw new Error('no bytes for ' + f.FILE_PATH);\n    fs.writeFileSync(abs, Buffer.from(b64, 'base64'));\n  } else {\n    fs.writeFileSync(abs, String(f.FILE_TEXT || ''), 'utf8');\n  }\n}\nconst msg = String(files[0].COMMIT_MESSAGE || 'docs(blog): publish article');\nfs.writeFileSync('/tmp/commit-msg-' + $execution.id + '.txt', msg);\nreturn [{ json: { ...files[0], FILE_COUNT: files.length, COMMIT_MESSAGE: msg } }];\n"
-      },
-      "executeOnce": true
+      }
     },
     {
       "id": "63bb0862-726a-4c9b-afe6-1ea6508f7ef1",
@@ -12872,14 +12872,14 @@
       "name": "parse_git_result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
+      "executeOnce": true,
       "position": [
         15232,
         192
       ],
       "parameters": {
         "jsCode": "const fs = require('fs');\nconst id = $execution.id;\nconst out = String($input.first().json.stdout || '');\nconst m = out.match(/^COMMIT_SHA=([0-9a-f]{40})$/m);\ntry {\n  fs.rmSync('/tmp/alvsanand-' + id, { recursive: true, force: true });\n  for (const f of ['/tmp/key-' + id, '/tmp/commit-msg-' + id + '.txt', '/tmp/known_hosts-' + id]) {\n    try { fs.rmSync(f, { force: true }); } catch (e) {}\n  }\n} catch (e) {}\nif (!m) throw new Error('git push did not report a commit sha: ' + out.slice(-500));\nreturn [{ json: { ...$('build_commit_files').first().json, COMMIT_SHA: m[1] } }];\n"
-      },
-      "executeOnce": true
+      }
     }
   ],
   "pinData": {},
@@ -12913,6 +12913,6 @@
   },
   "tags": [],
   "triggerCount": 2,
-  "updatedAt": "2026-12-02T21:36:44.662Z",
-  "versionId": "b5f713de-4872-4930-833a-650482d297e1"
+  "updatedAt": "2026-12-05T17:04:48.201Z",
+  "versionId": "ac99fdf1-0804-4a28-b470-40b36fdcfb5a"
 }

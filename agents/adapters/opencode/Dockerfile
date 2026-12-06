@@ -37,7 +37,7 @@ ARG KUBECTL_VERSION=1.37.3
 # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize
 ARG KUSTOMIZE_VERSION=5.8.3
 # renovate: datasource=github-releases depName=mikefarah/yq
-ARG YQ_VERSION=v4.54.1
+ARG YQ_VERSION=4.54.1
 # renovate: datasource=github-releases depName=cli/cli
 ARG GH_VERSION=2.103.3
 # renovate: datasource=github-releases depName=astral-sh/uv
@@ -74,12 +74,12 @@ RUN case "$TARGETARCH" in \
     && curl -fsSL "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-${opencode_arch}.tar.gz" \
        | tar -xz -C "$tmp" opencode \
     && install -m 0755 "$tmp/opencode" /usr/local/bin/opencode \
-    # helm and kubectl publish their binaries from non-GitHub hosts; the version
-    # ARGs above are still what Renovate tracks.
-    && curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-${helm_arch}.tar.gz" \
+    # helm, kubectl and yq publish under a `v` tag but Renovate writes the bare
+    # version into the ARG, so the `v` belongs in every URL below, not in the value.
+    && curl -fsSL "https://get.helm.sh/helm-v${HELM_VERSION}-linux-${helm_arch}.tar.gz" \
        | tar -xz -C "$tmp" --strip-components=1 "linux-${helm_arch}/helm" \
     && install -m 0755 "$tmp/helm" /usr/local/bin/helm \
-    && curl -fsSL "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${kubectl_arch}/kubectl" \
+    && curl -fsSL "https://dl.k8s.io/release/v${KUBECTL_VERSION}/bin/linux/${kubectl_arch}/kubectl" \
        -o "$tmp/kubectl" \
     && install -m 0755 "$tmp/kubectl" /usr/local/bin/kubectl \
     && curl -fsSL "https://github.com/helmfile/helmfile/releases/download/v${HELMFILE_VERSION}/helmfile_${HELMFILE_VERSION}_linux_${helmfile_arch}.tar.gz" \
@@ -88,7 +88,7 @@ RUN case "$TARGETARCH" in \
     && curl -fsSL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_${kustomize_arch}.tar.gz" \
        | tar -xz -C "$tmp" kustomize \
     && install -m 0755 "$tmp/kustomize" /usr/local/bin/kustomize \
-    && curl -fsSL "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_${yq_arch}" \
+    && curl -fsSL "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_${yq_arch}" \
        -o "$tmp/yq" \
     && install -m 0755 "$tmp/yq" /usr/local/bin/yq \
     && curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_${gh_arch}.tar.gz" \

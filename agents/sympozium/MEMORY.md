@@ -1913,7 +1913,7 @@ A `MCPServer.spec.timeout` is only the fallback. The controller writes the bridg
 timeout from `AgentRun.spec.mcpServers[].timeout` and inherits the catalog value
 only when that entry is absent (`resolveMCPServerURLs`, v0.13.0:
 `if srv.Timeout == 0 && mcpServer.Spec.Timeout > 0`). Every persona stated 30, so
-raising the catalog alone changed no agent's call. Both places now state 90 for
+raising the catalog alone changed no agent's call. Both places then stated 90 for
 `homelab-facts`, and `templates/ensembles.yaml` fails a persona below its catalog
 entry.
 

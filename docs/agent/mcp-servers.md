@@ -36,9 +36,9 @@ What stays this repository's concern:
   mounts one of this chart's four servers states the same value as the entry this
   chart renders, and the render fails when one is lower. `homelab-facts` is 70s
   because its name-resolving tools list thirteen kinds from the Kubernetes API;
-  after the 2026-12-06 executor and fan-out change the measured p-max was 24.5s,
-  with a 60s server deadline underneath it. The effective values and the ordering
-  rule are in
+  after the 2026-12-06 executor, fan-out and memory changes the measured p-max
+  was 24.5s, with a 60s server deadline underneath it. The effective values and
+  the ordering rule are in
   [`datahub-local-ai-mcp/docs/deployment.md`](https://github.com/datahub-local/datahub-local-ai-mcp/blob/main/docs/deployment.md#timeouts).
 
 | Server             | ConfigMap              | Source of the data                                                                                                                                         |

@@ -31,7 +31,7 @@ ARG OPENCODE_VERSION=2.2.5
 # renovate: datasource=github-releases depName=helm/helm
 ARG HELM_VERSION=4.3.2
 # renovate: datasource=github-releases depName=helmfile/helmfile
-ARG HELMFILE_VERSION=1.8.2
+ARG HELMFILE_VERSION=1.8.6
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
 ARG KUBECTL_VERSION=v1.37.2
 # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize

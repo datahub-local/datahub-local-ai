@@ -1907,7 +1907,7 @@ refuses a second comment per PR per run. Until it exists, read the PRs after a
 reviewer run; the failure is silent (three calls, `Succeeded`, 1,415 bytes of
 result).
 
-## The bridge timeout is the persona's, and the facts server is one worker (2026-11-14)
+## The bridge timeout is the persona's (2026-11-14, rerun 2026-12-06)
 
 A `MCPServer.spec.timeout` is only the fallback. The controller writes the bridge
 timeout from `AgentRun.spec.mcpServers[].timeout` and inherits the catalog value
@@ -1925,7 +1925,14 @@ running pod. Every 30s call was cut at 30.01s. A retry behind the abandoned call
 took 64.9s, because `server.py` runs every JSON-RPC request, `initialize`
 included, on a one-worker executor, so an abandoned tool keeps the worker until
 it finishes. Shortening the fan-out or widening the executor is the next fix;
-the bridge number is 90.
+the bridge number was 90.
+
+**2026-12-06:** the executor now keeps protocol methods off the tool pool, the
+13-kind fan-out runs concurrently, and `homelab-facts` stops at a 60s server
+deadline. The live rerun measured `find_object` p50 17.8s / max 20.3s, `logs`
+19.8 / 23.7, `why_failed` 22.4 / 24.5, and `ping` 33ms while a tool was in
+flight. The p-max is 24.5s, so the bridge is 70: 45s above the p-max and 10s
+above the 60s server deadline. The catalog and every persona moved together.
 
 ## The facts server: code gathers, the model writes
 

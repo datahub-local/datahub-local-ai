@@ -2065,6 +2065,12 @@ the honest form.
 roughly ten workloads here; a CPU limit would add an eleventh permanently-firing
 alert to a fleet whose whole problem was noise.
 
+**512Mi for `homelab-facts`, not the 256Mi default.** Its 13-kind fan-out holds
+one full cluster-wide list per kind in flight; on 2026-12-06 the #138 rerun
+reached 187Mi and the pod was `OOMKilled` (exit 137) at 256Mi. 512Mi is headroom
+for a full fan-out. Do not lower it without re-running the
+`find_object`/`logs` measurement.
+
 **An emptyDir for the snapshot state, not a PVC.** Losing the snapshots degrades a
 computed diff to "first observation", which every tool states explicitly, so it can
 never produce a *wrong* diff. A PVC would put a volume under this chart's

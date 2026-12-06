@@ -34,10 +34,9 @@ What stays this repository's concern:
   (Sympozium `resolveMCPServerURLs`, v0.13.0), so raising the catalog alone
   changes nothing for an agent that states its own value. Every persona that
   mounts one of this chart's four servers states the same value as the entry this
-  chart renders, and the render fails when one is lower. `homelab-facts` is 70s
-  because its name-resolving tools list thirteen kinds from the Kubernetes API;
-  after the 2026-12-06 executor, fan-out and memory changes the measured p-max
-  was 24.5s, with a 60s server deadline underneath it. The effective values and
+  chart renders, and the render fails when one is lower. `homelab-facts` sits
+  above the chart default because its name-resolving tools list thirteen kinds
+  from the Kubernetes API; the recorded p-max, the effective bridge value and
   the ordering rule are in
   [`datahub-local-ai-mcp/docs/deployment.md`](https://github.com/datahub-local/datahub-local-ai-mcp/blob/main/docs/deployment.md#timeouts).
 

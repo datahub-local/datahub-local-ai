@@ -7,6 +7,12 @@ sympozium_mcp_servers:
     tag: main
     toolsPrefix: facts
     timeout: 90
+    resources:
+      requests:
+        cpu: 25m
+        memory: 96Mi
+      limits:
+        memory: 512Mi
     configMap: mcp-homelab-facts
     garageSecret: mcp-s3-token
     garageTokenKey: GARAGE_ADMIN_TOKEN

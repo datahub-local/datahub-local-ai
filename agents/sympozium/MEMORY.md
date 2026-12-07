@@ -1907,13 +1907,13 @@ refuses a second comment per PR per run. Until it exists, read the PRs after a
 reviewer run; the failure is silent (three calls, `Succeeded`, 1,415 bytes of
 result).
 
-## The bridge timeout is the persona's, and the facts server is one worker (2026-11-14)
+## The bridge timeout is the persona's (2026-11-14, rerun 2026-12-06)
 
 A `MCPServer.spec.timeout` is only the fallback. The controller writes the bridge
 timeout from `AgentRun.spec.mcpServers[].timeout` and inherits the catalog value
 only when that entry is absent (`resolveMCPServerURLs`, v0.13.0:
 `if srv.Timeout == 0 && mcpServer.Spec.Timeout > 0`). Every persona stated 30, so
-raising the catalog alone changed no agent's call. Both places now state 90 for
+raising the catalog alone changed no agent's call. Both places then stated 90 for
 `homelab-facts`, and `templates/ensembles.yaml` fails a persona below its catalog
 entry.
 
@@ -1925,7 +1925,14 @@ running pod. Every 30s call was cut at 30.01s. A retry behind the abandoned call
 took 64.9s, because `server.py` runs every JSON-RPC request, `initialize`
 included, on a one-worker executor, so an abandoned tool keeps the worker until
 it finishes. Shortening the fan-out or widening the executor is the next fix;
-the bridge number is 90.
+the bridge number was 90.
+
+**2026-12-06:** the executor now keeps protocol methods off the tool pool, the
+13-kind fan-out runs concurrently, and `homelab-facts` stops at a 60s server
+deadline. The live rerun measured `find_object` p50 17.8s / max 20.3s, `logs`
+19.8 / 23.7, `why_failed` 22.4 / 24.5, and `ping` 33ms while a tool was in
+flight. The p-max is 24.5s, so the bridge is 70: 45s above the p-max and 10s
+above the 60s server deadline. The catalog and every persona moved together.
 
 ## The facts server: code gathers, the model writes
 
@@ -2064,6 +2071,12 @@ the honest form.
 **A memory limit and no CPU limit.** `CPUThrottlingHigh` is already chronic across
 roughly ten workloads here; a CPU limit would add an eleventh permanently-firing
 alert to a fleet whose whole problem was noise.
+
+**512Mi for `homelab-facts`, not the 256Mi default.** Its 13-kind fan-out holds
+one full cluster-wide list per kind in flight; on 2026-12-06 the #138 rerun
+reached 187Mi and the pod was `OOMKilled` (exit 137) at 256Mi. 512Mi is headroom
+for a full fan-out. Do not lower it without re-running the
+`find_object`/`logs` measurement.
 
 **An emptyDir for the snapshot state, not a PVC.** Losing the snapshots degrades a
 computed diff to "first observation", which every tool states explicitly, so it can

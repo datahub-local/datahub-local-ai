@@ -40,7 +40,7 @@ mcpServers:
   # 1. Pre-computed readings and the whole resolve-and-investigate chain, one
   #    call per question. Try these first.
   - name: datahub-local-ai-mcp-homelab-facts
-    timeout: 90
+    timeout: 70
     toolsPrefix: facts
     toolsAllow:
       - find_object

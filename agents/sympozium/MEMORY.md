@@ -1928,11 +1928,17 @@ it finishes. Shortening the fan-out or widening the executor is the next fix;
 the bridge number was 90.
 
 **2026-12-06:** the executor now keeps protocol methods off the tool pool, the
-13-kind fan-out runs concurrently, and `homelab-facts` stops at a 60s server
-deadline. The live rerun measured `find_object` p50 17.8s / max 20.3s, `logs`
-19.8 / 23.7, `why_failed` 22.4 / 24.5, and `ping` 33ms while a tool was in
-flight. The p-max is 24.5s, so the bridge is 70: 45s above the p-max and 10s
+13-list image runs the fan-out concurrently, and `homelab-facts` stops at a 60s
+server deadline. The live rerun measured `find_object` p50 17.8s / max 20.3s,
+`logs` 19.8 / 23.7, `why_failed` 22.4 / 24.5, and `ping` 33ms while a tool was in
+flight. The p-max is 24.5s, so the bridge is 70: 45.5s above the p-max and 10s
 above the 60s server deadline. The catalog and every persona moved together.
+
+**2026-12-07:** the two-at-a-time cap merged and deployed. The capped image
+measured `find_object` p50 24.6s / max 27.7s (n=10), `logs` 24.6 / 37.5 (n=6),
+`why_failed` 25.9 / 35.5 (n=6), and `ping` 53ms while a tool was in flight. The
+p-max is 37.5s, still under the 60s server deadline and the 70s bridge. Memory was
+177Mi after 28 calls, no restart.
 
 ## The facts server: code gathers, the model writes
 

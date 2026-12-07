@@ -1907,7 +1907,7 @@ refuses a second comment per PR per run. Until it exists, read the PRs after a
 reviewer run; the failure is silent (three calls, `Succeeded`, 1,415 bytes of
 result).
 
-## The bridge timeout is the persona's (2026-11-14, rerun 2026-12-06)
+## The bridge timeout is the persona's (2026-11-14, reruns 2026-12-06 and 2026-12-07)
 
 A `MCPServer.spec.timeout` is only the fallback. The controller writes the bridge
 timeout from `AgentRun.spec.mcpServers[].timeout` and inherits the catalog value

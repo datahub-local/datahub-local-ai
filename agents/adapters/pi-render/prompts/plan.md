@@ -9,12 +9,13 @@ A plan is one of two things, and the instruction above names which this turn is.
 
 - `sequence` - scenes that play one after another. Every scene carries a `transition` into
   the next, and `close` is the last thing on screen. The object below is a sequence.
-- `ambient` - one page whose parts settle in place. Nothing follows anything, so no
+- `ambient` - one page whose parts move in place. Nothing follows anything, so no
   `transition`, no opening title scene and no closing slide; `close` is the page's last
   line, with its Source. `scenes` keeps its name and each entry is a **part** of the page,
   written under `part`; a `beat` is read as one. A part is a place on the page, not a step in
   a playback: no part waits for another, and no part is a title card, a numbered slide or a
-  closing footer.
+  closing footer. Each part names how its own content moves - arrows that travel, a graph
+  that draws, a mechanism that cycles - not a light or a sheen over a still.
 
 ```json
 {
@@ -28,7 +29,7 @@ A plan is one of two things, and the instruction above names which this turn is.
       "part": "what this part of the page is",
       "line": "the words at this part",
       "device": "the shape that carries it",
-      "motion": "how it settles in place"
+      "motion": "how its own content moves (arrows travel, a graph draws, a mechanism cycles)"
     }
   ],
   "close": {"line": "the page's last line, naming the subject and the outcome", "source": "who is cited"},
@@ -74,7 +75,7 @@ A plan is one of two things, and the instruction above names which this turn is.
 - `scenes` is the storyboard in playing order, numbered from 1 - or, in an ambient plan,
   the parts of the page. `beat` (or `part`) is the one thing that happens or sits there;
   `line` is the text that lands it; `device` names the shape carrying it (a labelled node,
-  a bar, a terminal line, a panel); `motion` is how it arrives or settles; and `transition`
+  a bar, a terminal line, a panel); `motion` is how it arrives, or how its own content moves in place; and `transition`
   is how the next scene follows, in a sequence only.
 - `close` is the last thing on screen - or, in an ambient plan, the page's last line:
   `line` is the conclusion the brief argues for, and `source` is where it comes from, or

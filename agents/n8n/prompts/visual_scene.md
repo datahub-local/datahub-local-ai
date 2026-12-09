@@ -16,12 +16,13 @@ read. Scenes play in the order the storyboard names.
 When the plan's mode is `ambient`, the artifact is one page, not a clip: `scene` reads as
 `part` of that page.
 
-- The parts settle in place; no part follows another, so there is no transition between
-  them.
-- The page is complete on arrival: every part is at its final place and legible within two
-  seconds, and nothing appears later because another part finished first.
-- Idle motion moves light, strokes or the field only. It never moves settled text, and no
-  sweep or scan crosses a label.
+- It is one scene, not a still: its own content moves for the whole length - arrows that
+  travel between nodes, a graph that draws and replays, a mechanism whose parts cycle. The
+  motion is what makes the mechanism visible, not decoration on top of it.
+- The text is placed and readable within two seconds and does not move after that. The
+  content keeps moving; a page whose content stops is a still, not an animated poster.
+- Nothing cuts to a new frame: the same composition keeps moving, and no part has to wait
+  for another to finish.
 - No deck chrome: no part numbers ("01"), no eyebrow chip naming the product category, no
   viewfinder corners and no footer strip that states a verdict the post argues later.
 - There is no opening title scene and no close slide. The page's first line names the

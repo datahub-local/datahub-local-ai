@@ -270,7 +270,7 @@ export function planInstruction({ format, isIteration, mode = "sequence" } = {})
   const planMode = mode === "ambient" ? "ambient" : "sequence";
   const ambient = planMode === "ambient";
   const shape = ambient
-    ? "one page whose parts settle in place, with no transition, and a close that is the page's last line"
+    ? "one page whose parts move in place, its own content animating - arrows travelling, a graph drawing, a mechanism cycling - with no transition and a close that is the page's last line"
     : "scenes that play in order, each carrying a transition, and a close that is the last thing on screen";
   const ideaLine = ambient
     ? "One idea per part: name the question the page answers, the conclusion its last line settles, and the Source the brief cites."
@@ -419,7 +419,7 @@ export function planOptionsInstruction({ format, form = "", count = 3, mode = "s
   const chosen = String(form ?? "").trim().toLowerCase();
   const planMode = mode === "ambient" ? "ambient" : "sequence";
   const shape = planMode === "ambient"
-    ? "Each plan is one page whose parts settle in place, with no transition, and a close that is the page's last line."
+    ? "Each plan is one page whose parts move in place, its own content animating - arrows travelling, a graph drawing, a mechanism cycling - with no transition and a close that is the page's last line."
     : "Each plan is a sequence: its scenes play in order, each carrying a transition, and its close is the last thing on screen.";
   return [
     `Plan the ${safeFormat(format)} visual as ${chosen ? `the ${chosen} form` : "the form the content needs"}, before it is authored.`,

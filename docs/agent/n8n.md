@@ -664,10 +664,10 @@ kept on the asset as `STORYBOARD` in the run record, so a bad visual is diagnosa
 `mode: "sequence" | "ambient"`; a request with none is `sequence`, so every caller that
 predates the mode is unchanged. The workflow derives it, never the model: `FORMAT` html, a
 declared `SCENES`, the `story` form, or — with no form chosen — a type declaring
-`introScene` is `sequence`; a chosen one-frame form is one page whatever the type says, and
-everything else is `ambient`. A rendered video's form options may not include `poster` (a 6 s
-card with its own GIF type): execution 19216 picked one from the card and shipped a dense
-30 s page that barely moved. An ambient plan's `scenes` are the parts of one page — no
+`introScene` is `sequence`; a chosen one-frame form is one scene whatever the type says, and
+everything else is `ambient`. Execution 19216 showed why the form card must say what a
+one-scene composition is: a `poster` picked for a 30 s video shipped a dense page with only a
+sheen moving. An ambient plan's `scenes` are the parts of one page — no
 transition, no opening title scene and no closing slide, and `close` is the page's last
 line — and a part answered as `beat` is read as `part`. `build_author_brief` records
 `PLAN_MODE` and `build_plan_brief`/`build_plans_brief` derive it again, because the form
@@ -676,11 +676,12 @@ stage may choose `story` on an ambient type. `visual_types.json` does not move: 
 
 **A one-page figure is read, not watched.** The ambient mode fixes the plan's shape; the page's
 grammar is prompt rules, because a reader gives a figure two or three seconds and never serves it
-after that. `prompts/visual_scene.md` and `prompts/visual_forms.md` require every part to be at its
-final place and legible within two seconds, at most 25 words besides labels and the Source, no deck
-chrome (part numbers, a category eyebrow, viewfinder corners, a footer verdict), and idle motion
-confined to the field so it never moves settled text — `visual_motion_rules.md` scopes "nothing fully
-stops" and the camera move to the field for a one-page artifact. The three critics enforce the same
+after that. `prompts/visual_scene.md` and `prompts/visual_forms.md` require the text to be placed and
+readable within two seconds and never to move, the content itself to keep moving for the whole length
+(arrows travelling, a graph drawing, a mechanism cycling), at most 25 words besides labels and the
+Source, and no deck chrome (part numbers, a category eyebrow, viewfinder corners, a footer verdict) —
+`visual_motion_rules.md` scopes "nothing fully stops" and the camera move to the content for a
+one-page artifact. The three critics enforce the same
 rules on the plan and the stills. The published alt no longer names the asset: a lead image's alt is
 the article title, a figure's is its section heading. Measured on the two posts published before this:
 `run-your-first-sympozium-agent-with-kubectl` settled its last informational element at 3.6 s under a

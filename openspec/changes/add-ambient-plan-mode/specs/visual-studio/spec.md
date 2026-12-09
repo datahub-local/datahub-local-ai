@@ -51,12 +51,14 @@ judged as the thing it was asked to be.
 - **THEN** it is read as `part`
 - **AND** the plan is not rejected for the field name alone
 
-### Requirement: A one-page figure is read, not watched
+### Requirement: A one-page figure is legible at rest and alive in its content
 
-A one-page artifact that a text column shows inline SHALL be complete when it arrives: every part
-SHALL be at its final place and legible within two seconds, and no part SHALL appear because another
-finished. Its idle motion SHALL move light, strokes or the field only; it MUST NOT move settled text,
-and no sweep or scan SHALL cross a label.
+A one-page artifact that a text column shows inline SHALL be legible at rest and alive in its
+content: its text SHALL be placed and readable within two seconds and SHALL NOT move after that, and
+its own content SHALL keep moving for the whole length — arrows that travel between nodes, a graph
+that draws and replays, a mechanism whose parts cycle. It MUST NOT be a still card with a sheen or a
+light over it. It SHALL be one scene: nothing SHALL cut to a new frame, and no part SHALL wait for
+another to finish.
 
 The page SHALL carry at most 25 words besides labels and the Source, with no element over six words,
 and its smallest text SHALL be legible at the width the column renders it — for a 1280-wide page,
@@ -67,16 +69,28 @@ the prose cannot — a mechanism, a shape or a comparison — and MUST NOT resta
 post's conclusion as text.
 
 The mode describes the plan's shape only; it MUST NOT make a still type animate. Whether the artifact
-moves is the type's declaration: an animated SVG settles its parts in place, and a still figure is
-composed complete and carries no animation because its plan is ambient.
+moves is the type's declaration: an animated SVG keeps its own content moving in place, and a still
+figure is composed complete and carries no animation because its plan is ambient.
 
 An article SHALL carry one moving visual, its lead; a section figure SHALL be still.
 
-#### Scenario: A page that builds for five seconds
+#### Scenario: A page whose content stops
 
-- **WHEN** a part is still arriving, or not in its final place, two seconds after the page loads
-- **THEN** the review rejects the page
-- **AND** the correction brings every part to its place inside the bound
+- **WHEN** a page's content is static two seconds after it loads
+- **THEN** the review rejects it as a still card
+- **AND** the correction names the content motion the mechanism needs
+
+#### Scenario: Text that arrives late
+
+- **WHEN** the page's text is unreadable, or still arriving, two seconds after it loads
+- **THEN** the review rejects it
+- **AND** the text is placed inside the bound
+
+#### Scenario: Text that moves
+
+- **WHEN** a camera move, drift or scan crosses a label, or settled text animates
+- **THEN** the review rejects it
+- **AND** the motion is confined to the content
 
 #### Scenario: Slide chrome on a comparison
 
@@ -99,14 +113,8 @@ An article SHALL carry one moving visual, its lead; a section figure SHALL be st
 
 #### Scenario: Text smaller than the column
 
-- **WHEN** the smallest type on a 1280-wide page is under about 20 units
+- **WHEN** the smallest glyph on a 1280-wide page is under about 20 units
 - **THEN** it is illegible at column width and the review rejects it
-
-#### Scenario: Idle motion over settled text
-
-- **WHEN** a camera move, drift or scan crosses a label after the page has settled
-- **THEN** the review rejects it
-- **AND** the motion is confined to the field or the decoration
 
 #### Scenario: A second moving visual
 
@@ -119,30 +127,25 @@ An article SHALL carry one moving visual, its lead; a section figure SHALL be st
 - **THEN** the artifact is composed complete and animates nothing
 - **AND** the plan does not add motion the type does not declare
 
-#### Scenario: Type under the legibility bound
+### Requirement: A one-page form carries motion for the container's length
 
-- **WHEN** the smallest glyph on a 1280-wide page is under about 20 units
-- **THEN** it is illegible at column width and the review rejects it
+A form offered before the plan SHALL be one the artifact's container can hold, and every option SHALL
+carry motion for the whole length: a sequence of scenes, or one scene whose own content animates —
+arrows that flow, a graph that draws, a mechanism that cycles. A one-page option that only moves a
+sheen or a light SHALL NOT be offered. The chosen form SHALL decide the plan mode: `story` is a
+sequence, and any other chosen form is one scene, whatever the type declares.
 
-### Requirement: A form option fits the artifact's container
+#### Scenario: A one-scene video animates its content
 
-A form offered before the plan SHALL be one the artifact's container can hold. A rendered video's
-options SHALL carry motion for its whole length, and `poster` — a 6 s one-card GIF with its own type
-— SHALL NOT be offered for a rendered video of any other length. An option that contradicts the
-container SHALL be dropped before the card is built, and a submission naming it SHALL fall back to
-the recommendation rather than be rendered.
+- **WHEN** a 30 s video is planned as one scene
+- **THEN** the scene names how its own content moves for the whole 30 s
+- **AND** the form card labelled it as one scene
 
-#### Scenario: A 30 s video never offers a poster
+#### Scenario: A sheen is not motion
 
-- **WHEN** the requested artifact is a rendered video of 30 s
-- **THEN** no option's form is `poster`
-- **AND** every option carries motion for the whole 30 s
-
-#### Scenario: A stale card names a poster
-
-- **WHEN** a submission picks `poster` for a rendered video
-- **THEN** the run uses the recommendation, or the first option the container can hold
-- **AND** no poster is rendered for that video
+- **WHEN** a one-page option's only motion is a light, a sweep or a camera drift
+- **THEN** the form is not offered
+- **AND** a render that carries only that motion is a finding
 
 #### Scenario: A chosen one-frame form plans one page
 

@@ -34,9 +34,10 @@ When the brief asks for a still, its final state is the artifact: compose it com
 nothing animate. An article page carries one moving visual, its lead image; every section
 figure beside it is still, and its labels are read at the width it is rendered at.
 
-On a one-page artifact these two rules apply to the field and the decoration, never to text:
-the idle breathe, drift or sheen never moves a settled label, and the continuous camera move
-moves light or texture, not the words the reader is reading.
+On a one-page artifact these two rules apply to the content, and never to the text: the idle
+breathe, drift or sheen keeps the content alive - arrows travelling, a graph tracing, a
+mechanism cycling - while the words stay still and readable. A page whose content stops
+moving is a still; a page whose text moves is unreadable.
 
 ## Prove it
 

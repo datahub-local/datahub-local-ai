@@ -45,8 +45,9 @@ becoming a sequence.
   Two options that show the same section are one option, whatever their shapes.
 - Each option answers the brief the caller sent, including the person's requirements and
   any correction it carried. Do not propose a focus the source cannot fill.
-- The brief names the container. A video's option must carry motion for its whole length;
-  `poster` is a 6 s card with its own type, so it is not an option for a longer video.
+- Every option carries motion for the whole length: a sequence of scenes, or one scene
+  whose own content animates — arrows that flow, a graph that draws, a mechanism that
+  cycles. A one-page option that only moves a sheen or a light is not an option.
 - A sequence, a mechanism or a failure over time needs a shape with scenes; a whole
   argument on one page needs `poster`; a structure needs `diagram`; a measured comparison
   needs `chart` or `data`. The vocabulary beside the brief defines each form.

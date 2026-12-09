@@ -74,10 +74,13 @@ are ambient-correct and still read as slides:
 These are prompt rules, not a code path: a reader gives a figure 2–3 seconds and never serves it
 after that.
 
-- **Settle inside two seconds**, every part at its final place; no part waits for another.
-- **Idle motion is field and decoration only** — never settled text, never a sweep across a label.
-  `visual_motion_rules.md`'s "nothing fully stops" and camera move are scoped to the field for a
-  one-page artifact, or rule 8 is argued away at render time.
+- **The content moves for the whole length.** A one-scene composition animates its own subject —
+  arrows travelling between nodes, a graph drawing and replaying, a mechanism's parts cycling. A
+  static page with a sheen or a camera drift is a still card and a finding.
+- **The text is at rest and readable inside two seconds**; settled text never moves, and no sweep
+  crosses a label. `visual_motion_rules.md`'s "nothing fully stops" and camera move are scoped to
+  the content for a one-page artifact.
+- **One scene, no cuts**; nothing waits for another part to finish.
 - **25 words** on the page besides labels and the Source, no element over six; smallest type ≥ 1.6 %
   of canvas width (~20 units at 1280).
 - **No deck chrome**: part numbers, category eyebrow, viewfinder corners, footer verdict.
@@ -85,6 +88,10 @@ after that.
 - **One moving visual per article** — the lead; section figures are still (already in
   `visual_motion_rules.md`; the dbt post's inverted placement came from a hand fix, `ec79b54`, not
   the lane).
+
+The 19216 render is the evidence for the first rule: a `poster` chosen from the card for a 30 s video
+became a full page of copy — headline, diagram, four gate rows, a tail and a close — with only a
+sheen and a glow moving. A one-scene poster is legitimate at any length; a still card is not.
 
 *Rejected:* a taller canvas or a still-only blog figure. The width is a lane/format decision and the
 owner asked for ambient motion; bound the motion instead of removing it.

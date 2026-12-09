@@ -20,8 +20,8 @@
 
 ## 3. Live apply
 
-- [ ] 3.1 Apply `LinkedIn Post Sharing` and `Content Feed Curator` with
-      `scripts/apply_workflow_changes.py --changes`, then re-read and diff both against the export.
+- [x] 3.1 Applied 2026-12-09 with `--changes`; re-read reports both fields `already` the export's and
+      `nothing to change`.
 - [ ] 3.2 Confirm one run picks by `PRIORITY` then `row_number` with a personal row present, and the
       log line names the rotated pool rather than "personal first".
 

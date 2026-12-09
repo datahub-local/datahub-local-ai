@@ -40,13 +40,16 @@
 
 - [x] 4.1 `node --test 'agents/adapters/pi-render/test/*.test.mjs'` passes.
 - [x] 4.2 `openspec validate add-ambient-plan-mode` and `openspec validate --all` pass.
-- [ ] 4.3 Manual render: `svg_wide` and `figure` → ambient plan, one page, no progress line demanded;
-      `animation_linkedin_video` → sequence unchanged.
+- [ ] 4.3 Manual render: `svg_wide` and `figure` → one page, no progress line demanded;
+      `animation_linkedin_video` → sequence unchanged. The live plan probe passed (200, `mode: ambient`,
+      six parts, no `transition`); the render is still to run.
 
 ## 5. Apply and archive
 
-- [ ] 5.1 Rebuild the `pi-render` image (adapter prompts and parsers changed) and pin it.
-- [ ] 5.2 Apply `Visual Studio` with `--changes`, re-read and diff. Ask before applying.
+- [x] 5.1 Rebuild the `pi-render` image and pin it. Landed 2026-12-09: publish run 48391010788, digest
+      `sha256:e1986094…`, ArgoCD synced and the pod rolled. `pi-writer` was rebuilt by the same run.
+- [x] 5.2 Apply `Visual Studio` with `--changes`. Landed: the three plan-body nodes match the export and
+      the read-back reports `nothing to change`.
 - [ ] 5.3 Archive once the image is live and 4.1–4.3 have run.
 
 ## 6. The page's grammar

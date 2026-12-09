@@ -35,6 +35,12 @@ the only sequential form — so the studio can derive it and nothing in `visual_
 - **The two plan prompts, the two plan-option instructions and the two critics carry the mode**, and
   `visual_scene.md` stops demanding a progress line from an animated SVG (it is neither a video/GIF
   nor a still).
+- **A form option fits the container.** A rendered video's options must carry motion for its
+  whole length, so `poster` (a 6 s card with its own GIF type) is dropped before the card and a
+  stale pick of it falls back. The chosen form decides the plan mode: `story` is a sequence, any
+  other chosen form is one page, and the type's `introScene` decides only when no form is chosen.
+  Execution 19216 picked `poster` from the card for a 30 s video and shipped a dense page that
+  barely moved.
 - **The page's grammar is stated where the model reads it**: a one-page figure settles within two
   seconds, carries at most 25 words besides labels and the Source, has no deck chrome, keeps idle
   motion off settled text, and is legible at the column width it is shown at. The motion rules'

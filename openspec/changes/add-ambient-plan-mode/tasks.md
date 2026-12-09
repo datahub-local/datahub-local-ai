@@ -69,6 +69,12 @@
       the numeric legibility bound; `content-writer` alt and placement delta; the `FORCE` enum gains
       `launch` and `sketch`; the vocabulary names each form's temporal shape; the reader-recall pass
       reads parts, not scenes.
+- [x] 6.7 A form option fits the container: `build_forms_brief` and `parse_form_choice` drop
+      `poster` for a rendered video, `parse_form_submission` falls back from a stale poster pick,
+      and the plan mode follows the chosen form. `forms.md`, `visual_forms.md`,
+      `visual_review_forms.md` state it.
+- [ ] 6.8 Retry execution 19211's asset with *Choose a new form or focus* and confirm the card
+      offers no poster and the video animates for its length.
 - [ ] 6.5 Re-check one named blog row end-to-end after the image and graph are live: the hero settles
       inside two seconds with no chrome, its labels survive at column width, and the alt carries the
       article title.

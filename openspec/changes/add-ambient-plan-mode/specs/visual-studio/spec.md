@@ -6,9 +6,10 @@
 
 The plan turn SHALL take a mode from the request — `sequence` or `ambient` — and SHALL NOT infer it
 from the content. `sequence` SHALL apply when the format is a deck, the request declares a scene
-count, the type declares an intro scene, or the chosen form is `story`; every other request SHALL be
-`ambient`. A plan read without a mode SHALL be read as `sequence`, so a caller that does not name one
-keeps the behaviour it had.
+count, the chosen form is `story`, or — when no form is chosen — the type declares an intro scene;
+any other request SHALL be `ambient`. A chosen form SHALL decide before the type does: a one-frame
+form plans one page whatever the type declares. A plan read without a mode SHALL be read as
+`sequence`, so a caller that does not name one keeps the behaviour it had.
 
 In `sequence` mode the plan SHALL carry ordered scenes, each with a transition, and a close that is
 the last thing on screen. In `ambient` mode the plan SHALL describe one frame: the parts of that page,
@@ -123,6 +124,32 @@ An article SHALL carry one moving visual, its lead; a section figure SHALL be st
 - **WHEN** the smallest glyph on a 1280-wide page is under about 20 units
 - **THEN** it is illegible at column width and the review rejects it
 
+### Requirement: A form option fits the artifact's container
+
+A form offered before the plan SHALL be one the artifact's container can hold. A rendered video's
+options SHALL carry motion for its whole length, and `poster` — a 6 s one-card GIF with its own type
+— SHALL NOT be offered for a rendered video of any other length. An option that contradicts the
+container SHALL be dropped before the card is built, and a submission naming it SHALL fall back to
+the recommendation rather than be rendered.
+
+#### Scenario: A 30 s video never offers a poster
+
+- **WHEN** the requested artifact is a rendered video of 30 s
+- **THEN** no option's form is `poster`
+- **AND** every option carries motion for the whole 30 s
+
+#### Scenario: A stale card names a poster
+
+- **WHEN** a submission picks `poster` for a rendered video
+- **THEN** the run uses the recommendation, or the first option the container can hold
+- **AND** no poster is rendered for that video
+
+#### Scenario: A chosen one-frame form plans one page
+
+- **WHEN** a video type with a declared intro scene is planned for a chosen one-frame form
+- **THEN** its plan mode is `ambient`
+- **AND** the type's intro scene does not override the chosen form
+
 ## MODIFIED Requirements
 
 ### Requirement: A visual is authored by one agent
@@ -181,4 +208,3 @@ only sequential form.
 - **WHEN** the form vocabulary is read
 - **THEN** every form except `story` is stated as one frame
 - **AND** `story` is stated as the only sequence
-

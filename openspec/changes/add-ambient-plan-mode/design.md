@@ -18,8 +18,8 @@ The mode is derived by the caller from what the request and the type already dec
 ```
 sequence = format === 'html'            // a deck is slides
         || Number(SCENES) > 0           // the caller asked for a sequence
-        || INTRO_SCENE === true         // the type sequences its content
-        || form === 'story';            // the only sequential form
+        || (form ? form === 'story'     // a chosen form decides before the type does
+                 : INTRO_SCENE === true); // no form: the type says which it is
 ambient  = otherwise
 ```
 

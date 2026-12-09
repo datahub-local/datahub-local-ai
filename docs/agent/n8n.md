@@ -663,8 +663,11 @@ kept on the asset as `STORYBOARD` in the run record, so a bad visual is diagnosa
 **A plan is a sequence or one page, and the caller names which.** The plan turn carries
 `mode: "sequence" | "ambient"`; a request with none is `sequence`, so every caller that
 predates the mode is unchanged. The workflow derives it, never the model: `FORMAT` html, a
-declared `SCENES`, a type declaring `introScene`, or the `story` form is `sequence`;
-everything else is `ambient`. An ambient plan's `scenes` are the parts of one page — no
+declared `SCENES`, the `story` form, or — with no form chosen — a type declaring
+`introScene` is `sequence`; a chosen one-frame form is one page whatever the type says, and
+everything else is `ambient`. A rendered video's form options may not include `poster` (a 6 s
+card with its own GIF type): execution 19216 picked one from the card and shipped a dense
+30 s page that barely moved. An ambient plan's `scenes` are the parts of one page — no
 transition, no opening title scene and no closing slide, and `close` is the page's last
 line — and a part answered as `beat` is read as `part`. `build_author_brief` records
 `PLAN_MODE` and `build_plan_brief`/`build_plans_brief` derive it again, because the form

@@ -20,6 +20,8 @@ An announcement with a general-availability claim, several sources, a loop and a
 
 ### 3. The composition
 
+- The brief names the container. A `poster` is one 6 s card with its own GIF type: for a rendered video of any other length it is not the choice, and a video option that does not carry motion for its whole length is not the choice.
+
 - The sketch must be able to hold the argument's beats without crowding one scene or splitting one idea across two.
 - A sequence, a mechanism or a failure over time needs scenes. A structure needs labelled nodes and connections. A measured comparison needs axes or a scale. A whole-argument page may be one `poster`, with its mechanism, figures, risk and Source on it.
 - The shape states relationships the content states. A shape that implies cause, hierarchy or a trend the post does not claim is not the choice.

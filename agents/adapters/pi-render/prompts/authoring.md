@@ -40,7 +40,11 @@ above is the work; this file is only a map of the sandbox you run in.
    and `check` validate HTML compositions, and a standalone SVG fails them by design (no
    composition attributes, no timeline registration). Author well-formed SVG XML directly,
    write no `index.html`, run no `lint`, `render` or `check`, and keep every animated element
-   ending visible. Steps 1-4 below are for a rendered composition.
+   ending visible. Size the type for the width the figure is shown at: a text column renders
+   a 1280-wide SVG near half size, so the smallest text is at least 1.6% of the canvas width
+   (about 20 units at 1280). Every part of the page is legible and at rest within two seconds,
+   no animation moves settled text, and no sweep crosses a label.
+   Steps 1-4 below are for a rendered composition.
 1. Run `hyperframes lint` and fix every error it reports, re-running until it is clean.
 2. Render in the **foreground** and let it finish:
 

@@ -201,8 +201,9 @@ content states no outcome SHALL print the Source alone.
 
 Before a render is offered, a reader reviewer parameterised by the committed
 reader profile SHALL review the chosen plan; after the render it SHALL review the stills.
-Its recall pass SHALL see only the artifact — for a plan, the on-screen lines in play order
-and the close; for a render, the stills — and MUST NOT receive the brief, the post, the
+Its recall pass SHALL see only the artifact — for a sequence plan, the on-screen lines in
+play order and the close; for a one-page plan, the page's parts in reading order and its
+last line; for a render, the stills — and MUST NOT receive the brief, the post, the
 person's feedback, or the plan's subject, question and arc. It SHALL answer in the reader's own words what the
 artifact is about, what it now believes, what it would repeat, what it skipped, what it
 expected and did not get, and what it read in each still.

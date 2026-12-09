@@ -34,6 +34,11 @@ pays for a storyboard.
 The brief carries the article source beside the post. Read it before choosing a focus; a
 focus the source does not carry is not an option.
 
+The **form** settles the composition; the plan's **mode** settles the motion, and the
+instruction above names it. `poster` and `diagram` are one frame whatever the post argues,
+so they may animate in place - a few lines, shapes or light settling on the page - without
+becoming a sequence.
+
 ## What makes an option good
 
 - The options are different **drafts of what to show**, not three shapes of the same angle.

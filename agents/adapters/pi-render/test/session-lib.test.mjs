@@ -869,7 +869,7 @@ test("a plan is read through a code fence and the prose around it", () => {
   const answer = `Here is the storyboard.\n\n\`\`\`json\n${JSON.stringify(PLAN, null, 2)}\n\`\`\`\n\nThe first scene asks the question.`;
   const { plan, error } = parsePlan(answer);
   assert.equal(error, "");
-  assert.deepEqual(plan, PLAN);
+  assert.deepEqual(plan, { ...PLAN, mode: "sequence" });
 });
 
 test("a plan that cannot be read is an error, not a throw", () => {
@@ -914,6 +914,86 @@ test("a plan names a form from the vocabulary, not an invented one", () => {
   const { plan, error } = parsePlan(JSON.stringify({ ...PLAN, form: "infographic" }));
   assert.equal(plan, null);
   assert.match(error, /infographic/);
+});
+
+// An ambient plan is one page: its `scenes` entries are parts, and nothing follows
+// anything, so no entry carries a transition.
+const AMBIENT = {
+  form: "diagram",
+  take: "The log earns its place when its lag is visible.",
+  subject: "Kafka between the database and the lakehouse",
+  question: "Where does an agent read the balance it acts on?",
+  scenes: [
+    { n: 1, part: "the database commits", line: "one transaction", device: "a labelled box", motion: "settles in" },
+    { n: 2, part: "the log announces the change", line: "every move is a message", device: "an arrow to a topic", motion: "draws on" },
+  ],
+  close: { line: "The log earns its place when its lag is visible.", source: "kai-waehner.de" },
+  arc: "the question, the mechanism, the condition",
+};
+
+test("a plan read without a mode is a sequence", () => {
+  const { plan, error } = parsePlan(JSON.stringify(PLAN));
+  assert.equal(error, "");
+  assert.equal(plan.mode, "sequence");
+  assert.equal(plan.scenes[0].transition, "cut to the log", "a sequence still requires and keeps its transition");
+  assert.equal(parsePlan(JSON.stringify(PLAN), { mode: "sequence" }).plan.mode, "sequence");
+});
+
+test("an ambient plan is one page: parts, no transition, and the mode stamped", () => {
+  const { plan, error } = parsePlan(JSON.stringify(AMBIENT), { mode: "ambient" });
+  assert.equal(error, "");
+  assert.equal(plan.mode, "ambient");
+  assert.equal(plan.scenes.length, 2);
+  assert.equal(plan.scenes[0].part, "the database commits");
+  assert.equal("transition" in plan.scenes[0], false, "an ambient part needs no transition");
+  // The close is the page's last line, with its Source, not a following slide.
+  assert.deepEqual(plan.close, AMBIENT.close);
+  // A plan that answers in the sequence vocabulary's `beat` is read as a part.
+  const beats = { ...AMBIENT, scenes: [{ ...AMBIENT.scenes[0] }] };
+  delete beats.scenes[0].part;
+  beats.scenes[0].beat = "the database commits";
+  const read = parsePlan(JSON.stringify(beats), { mode: "ambient" });
+  assert.equal(read.error, "");
+  assert.equal(read.plan.scenes[0].part, "the database commits");
+});
+
+test("an ambient part missing its part or line is rejected, as a scene is in a sequence", () => {
+  const noPart = { ...AMBIENT, scenes: [{ n: 1, line: "one line", device: "a box", motion: "settles" }] };
+  const part = parsePlan(JSON.stringify(noPart), { mode: "ambient" });
+  assert.equal(part.plan, null);
+  assert.match(part.error, /part 1/);
+  assert.match(part.error, /part/);
+
+  const noLine = { ...AMBIENT, scenes: [{ ...AMBIENT.scenes[0], line: " " }] };
+  const line = parsePlan(JSON.stringify(noLine), { mode: "ambient" });
+  assert.equal(line.plan, null);
+  assert.match(line.error, /line/);
+});
+
+test("the plan instruction names the caller's mode", () => {
+  const sequence = planInstruction({ format: "mp4", isIteration: false, mode: "sequence" });
+  assert.match(sequence, /sequence/);
+  assert.match(sequence, /transition/);
+  assert.match(sequence, /one idea per scene/i);
+  const ambient = planInstruction({ format: "svg", isIteration: false, mode: "ambient" });
+  assert.match(ambient, /ambient/);
+  assert.match(ambient, /one page/i);
+  assert.match(ambient, /no transition/);
+  assert.match(ambient, /page's last line/);
+  assert.match(ambient, /one idea per part/i);
+  assert.doesNotMatch(ambient, /one idea per scene/i);
+  // An absent mode is the sequence every caller had.
+  assert.equal(planInstruction({ format: "mp4", isIteration: false }), sequence);
+});
+
+test("the plan-options instruction names the caller's mode", () => {
+  const ambient = planOptionsInstruction({ format: "mp4", form: "diagram", count: 2, mode: "ambient" });
+  assert.match(ambient, /ambient/);
+  assert.match(ambient, /one page/i);
+  assert.doesNotMatch(ambient, /storyboards of the same focus/);
+  const sequence = planOptionsInstruction({ format: "mp4", form: "diagram", count: 2 });
+  assert.match(sequence, /sequence/);
+  assert.match(sequence, /storyboards of the same focus/);
 });
 
 test("the plan instruction forbids authoring and asks for one idea per scene", () => {
@@ -988,6 +1068,15 @@ test("plan options are read and each plan is validated", () => {
   const wrong = parsePlanOptions(JSON.stringify({ options: [{ id: "a", plan: { ...PLAN, form: "poster" } }] }), { form: "diagram" });
   assert.deepEqual(wrong.plans, []);
   assert.match(wrong.error, /not the chosen "diagram"/);
+});
+
+test("plan options are parsed in the caller's mode", () => {
+  const ambient = parsePlanOptions(JSON.stringify({ options: [{ id: "a", plan: AMBIENT }] }), { form: "diagram", mode: "ambient" });
+  assert.equal(ambient.error, "");
+  assert.equal(ambient.plans[0].plan.mode, "ambient");
+  assert.equal(ambient.plans[0].plan.scenes[0].part, "the database commits");
+  const sequence = parsePlanOptions(JSON.stringify({ options: [{ id: "a", plan: PLAN }] }), { form: "diagram" });
+  assert.equal(sequence.plans[0].plan.mode, "sequence");
 });
 
 test("one invalid plan option is named while the valid ones survive", () => {

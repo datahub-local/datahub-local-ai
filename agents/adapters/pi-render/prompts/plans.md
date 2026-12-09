@@ -4,6 +4,10 @@ The instruction above says how to answer, and the plan method beside this file d
 plan object. This file says what an option carries, so a caller can choose a storyboard
 before it pays for the render.
 
+Every option is planned in the mode the instruction names. A `sequence` option's scenes
+play in order and each carries a `transition`; an `ambient` option's `scenes` are the parts
+of one page, each written under `part`, and it carries no `transition` at all.
+
 ## The object
 
 ```json
@@ -39,9 +43,10 @@ before it pays for the render.
 ## What makes an option good
 
 - The options are different **storyboards** of the same focus and form: a different opening
-  question, a different order of beats, a different close. Rephrasing one storyboard is one
-  option, not three.
+  question or layout, a different order of beats or parts, a different close. Rephrasing
+  one storyboard is one option, not three.
 - Each option is complete enough to render from: every scene carries its beat, line,
-  device, motion and transition, and the close carries its Source.
+  device, motion and transition, and the close carries its Source. An ambient plan's parts
+  carry their part, line, device and motion, and no transition.
 - One option may be bolder than another, but none may claim more than the source states.
   A storyboard that needs a fact the brief does not carry is not an option.

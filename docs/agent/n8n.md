@@ -645,10 +645,10 @@ asks the same `pi-render` session for a **plan** (`task: "plan"`, no tools, noth
 written): form, subject, the take the opening states, one move of the argument per scene
 with its line, device, motion and transition, the close (the post's own point and Source)
 and the arc. A scene per figure is a recital of the article, not its argument — since
-2026-11-30 the plan carries three to five content scenes and the figures ride in the scene
-whose claim they prove; the form picker (`prompts/visual_forms.md`) and the plan critic
-(`prompts/visual_review_plan.md`) state the same rule, so a pinned `data` form is refused
-when the numbers are only evidence. A text critic,
+2026-11-30 a sequence's plan carries three to five content scenes and the figures ride in
+the scene whose claim they prove; the form picker (`prompts/visual_forms.md`) and the plan
+critic (`prompts/visual_review_plan.md`) state the same rule, so a pinned `data` form is
+refused when the numbers are only evidence. A text critic,
 `prompts/visual_review_plan.md`, reviews it against the post, the content and the person's
 feedback before any render; a failed plan is revised once, and a plan still failing after
 that renders with its findings on the asset. Only an approved plan reaches the authoring
@@ -659,6 +659,30 @@ plan. The composer's report is kept on the asset as `STORYBOARD`; the approved p
 The workflow
 never sees the composition markup, only the rendered file; the composer's own report is
 kept on the asset as `STORYBOARD` in the run record, so a bad visual is diagnosable.
+
+**A plan is a sequence or one page, and the caller names which.** The plan turn carries
+`mode: "sequence" | "ambient"`; a request with none is `sequence`, so every caller that
+predates the mode is unchanged. The workflow derives it, never the model: `FORMAT` html, a
+declared `SCENES`, a type declaring `introScene`, or the `story` form is `sequence`;
+everything else is `ambient`. An ambient plan's `scenes` are the parts of one page — no
+transition, no opening title scene and no closing slide, and `close` is the page's last
+line — and a part answered as `beat` is read as `part`. `build_author_brief` records
+`PLAN_MODE` and `build_plan_brief`/`build_plans_brief` derive it again, because the form
+stage may choose `story` on an ambient type. `visual_types.json` does not move: a type's
+`introScene` already declares which it is.
+
+**A one-page figure is read, not watched.** The ambient mode fixes the plan's shape; the page's
+grammar is prompt rules, because a reader gives a figure two or three seconds and never serves it
+after that. `prompts/visual_scene.md` and `prompts/visual_forms.md` require every part to be at its
+final place and legible within two seconds, at most 25 words besides labels and the Source, no deck
+chrome (part numbers, a category eyebrow, viewfinder corners, a footer verdict), and idle motion
+confined to the field so it never moves settled text — `visual_motion_rules.md` scopes "nothing fully
+stops" and the camera move to the field for a one-page artifact. The three critics enforce the same
+rules on the plan and the stills. The published alt no longer names the asset: a lead image's alt is
+the article title, a figure's is its section heading. Measured on the two posts published before this:
+`run-your-first-sympozium-agent-with-kubectl` settled its last informational element at 3.6 s under a
+14 s full-canvas drift, and `choosing-between-dbt-v1-and-dbt-v2` printed `01/02/03`, viewfinder
+corners, a 9 s scan and a verdict footer, re-rendering the table above it.
 
 **A type with no form gets its shape from options, and its storyboard from options.**
 `animation_linkedin_video`, `animation`, `animation_linkedin`, `svg`, `launch_card` and
@@ -1971,11 +1995,20 @@ host cap; `pick_finalists` forces them into the judge queue; the judge loop skip
 (`pass_personal_finalist`) because there is nothing to select; `admit_to_backlog` writes them
 `ORIGIN=PERSONAL`, `PRIORITY=VERY_HIGH` and `POST_MEDIA=BLOG_IMAGE` and lets them past the category,
 host and global caps. They are never expired: `build_expire_rows` only touches `ORIGIN=AUTO` and
-`build_cancel_rows` skips `PERSONAL`, so the row waits for a slot. `select_article_to_post` takes
-the newest personal row before rotation, and `LinkedIn Post Sharing` downloads the post's
+`build_cancel_rows` skips `PERSONAL`, so the row waits for a slot. `select_article_to_post` sorts a
+personal row into the same `PRIORITY`-then-`row_number` order as every other row, with no
+newest-first or rotation exemption, and `LinkedIn Post Sharing` downloads the post's
 `og:image` and publishes it instead of generating a second image. The 120-day
 `personal_lookback_days` is the only bound: a blog post older than four months is not admitted at
 all.
+
+**A hand-placed row is never scored.** The judge only ever scores curator candidates, so a row typed
+into `content_queue` keeps a blank `SCORE`, is never displaced or expired (`build_expire_rows` is an
+`ORIGIN=AUTO` allow-list), and counts against the caps as a manual row. It is taken by the same
+order as everything else — `PRIORITY`, then `row_number` — but `priorityOrder[r.PRIORITY] ?? 4`
+puts a blank or unknown `PRIORITY` below `LOW`, so a hand row without one waits until nothing scored
+is queued. Fill `PRIORITY` when adding it. The one-week ceiling still cancels it if nobody touches
+it for `cancel_after_days`; only `PERSONAL` is exempt.
 
 The feed is generated by the blog build, not by n8n: `alvsanand/alvsanand` enables the
 `mkdocs-rss-plugin` and the Material `social` plugin, and its `site_url` is

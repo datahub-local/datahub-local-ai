@@ -48,6 +48,7 @@ import {
   formOptionsInstruction,
   planOptionsInstruction,
   PLAN_FORMS,
+  PLAN_MODES,
   expiredRunDirs,
   expiredTranscripts,
   DEFAULT_SESSION_WORKSPACE,
@@ -292,6 +293,16 @@ function promptFrom(messages) {
   const users = messages.filter((m) => m && m.role === "user" && typeof m.content === "string");
   if (!users.length) throw new Error("messages must contain a user message");
   return users.at(-1).content;
+}
+
+// The plan turn's mode is the caller's, never the model's. Absent is `sequence`, the mode
+// every caller was served before it existed; a mode this adapter does not implement is
+// refused rather than guessed at.
+function planModeOf(request) {
+  const mode = String(request.mode ?? "").trim();
+  if (!mode) return "sequence";
+  if (!PLAN_MODES.includes(mode)) throw new Error(`unknown plan mode ${mode}; a plan turn is sequence or ambient`);
+  return mode;
 }
 
 // The failure the caller reads. Pi reports a stalled call in one word from its own
@@ -655,11 +666,12 @@ http
         // sweeps nothing either: expiring sessions is the authoring turn's job.
         const planDir = resolveRunDir(workDir, sessionID);
         const isIteration = await exists(join(planDir, compositionMarker(format)));
-        const prompt = `${brief}\n\n---\n\n${planInstruction({ format, isIteration })}\n\n${planMethod}`;
+        const mode = planModeOf(request);
+        const prompt = `${brief}\n\n---\n\n${planInstruction({ format, isIteration, mode })}\n\n${planMethod}`;
         const response = await (queue = queue.catch(() => undefined).then(() =>
           runPi(prompt, sessionID, undefined, cancellation.signal, workDir, { noTools: true })
         ));
-        const { plan, error } = parsePlan(response);
+        const { plan, error } = parsePlan(response, { mode });
         const body = JSON.stringify({
           id,
           object: "chat.completion",
@@ -683,16 +695,17 @@ http
         if (task === "plans" && !PLAN_FORMS.includes(form)) {
           throw new Error(`unknown form ${form || "(none)"}; the plans turn needs a chosen form`);
         }
+        const mode = task === "plans" ? planModeOf(request) : "sequence";
         const instruction = task === "forms"
           ? `${formOptionsInstruction({ format, count })}\n\n${formsMethod}`
-          : `${planOptionsInstruction({ format, form, count })}\n\n${plansMethod}\n\n${planMethod}`;
+          : `${planOptionsInstruction({ format, form, count, mode })}\n\n${plansMethod}\n\n${planMethod}`;
         const prompt = `${brief}\n\n---\n\n${instruction}`;
         const response = await (queue = queue.catch(() => undefined).then(() =>
           runPi(prompt, sessionID, undefined, cancellation.signal, workDir, { noTools: true })
         ));
         const parsed = task === "forms"
           ? parseFormOptions(response)
-          : parsePlanOptions(response, { form });
+          : parsePlanOptions(response, { form, mode });
         const fields = task === "forms" ? { forms: parsed.forms } : { plans: parsed.plans };
         const body = JSON.stringify({
           id,

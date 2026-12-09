@@ -86,8 +86,8 @@ The workflow SHALL expose the same parameter contract on every trigger — a sub
 call, an HTTP API webhook and a form — taking `CONTENT` (the source text, required),
 `ASSET_TYPES`, `FEEDBACK`, `FORCE` and `STYLE`, and MAY also take `SCENES`,
 `EXTRA_PROMPT` and `SESSION_ID`. `FORCE` SHALL be one of `auto`, `diagram`, `story`,
-`data`, `poster`, `code`, `chart`, `timeline`, `quote`, `ui`, `manga`, `retro` or
-`tiles`, and `STYLE` SHALL name a brand scheme. `SCENES` SHALL be an optional positive
+`data`, `poster`, `code`, `chart`, `timeline`, `quote`, `ui`, `manga`, `retro`,
+`launch`, `sketch` or `tiles`, and `STYLE` SHALL name a brand scheme. `SCENES` SHALL be an optional positive
 integer requesting a sequence, and when it is blank the composer's own storyboard SHALL
 decide the scene count. `EXTRA_PROMPT` SHALL be optional free text appended to the brief
 after the content and the rules. `SESSION_ID` SHALL be an optional session identifier:

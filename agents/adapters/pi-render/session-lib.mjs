@@ -164,6 +164,12 @@ export const PLAN_FORMS = [
   "sketch",
 ];
 
+// A plan is one of two things, and the caller names which: a `sequence` of scenes, or one
+// `ambient` frame whose parts settle in place. The model never returns the mode; `parsePlan`
+// stamps the one the request carried, and a plan read without one is `sequence`, so every
+// caller that predates the mode keeps the plan it had.
+export const PLAN_MODES = ["sequence", "ambient"];
+
 // The first JSON object in a model answer, tolerating a code fence and prose around it.
 // The scan is brace-matched rather than a slice between the first `{` and the last `}`:
 // two objects in one answer would otherwise be cut into one unparsable string.
@@ -201,6 +207,9 @@ function firstJsonObject(text) {
 
 const PLAN_FIELDS = ["form", "subject", "question", "scenes", "close", "arc"];
 const PLAN_SCENE_FIELDS = ["n", "beat", "line", "device", "motion", "transition"];
+// An ambient plan's `scenes` entries are the parts of the one page: no transition, because
+// nothing follows anything; `part` names what sits there.
+const PLAN_PART_FIELDS = ["n", "part", "line", "device", "motion"];
 const PLAN_CLOSE_FIELDS = ["line"];
 
 function blank(value) {
@@ -214,10 +223,13 @@ function plainObject(value) {
 
 // The storyboard a plan turn returned, or why it cannot be read. It never throws: a bad
 // answer is the caller's signal to retry or ask again, not a failed turn, and the raw
-// answer is returned beside the plan so the caller can report what the model wrote.
-export function parsePlan(answer) {
+// answer is returned beside the plan so the caller can report what the model wrote. `mode`
+// selects the field set: a sequence's scenes each carry a transition, an ambient plan's
+// entries are the parts of one page and carry none.
+export function parsePlan(answer, { mode = "sequence" } = {}) {
   const plan = firstJsonObject(String(answer ?? ""));
   if (!plan) return { plan: null, error: "the answer carries no JSON object" };
+  const planMode = mode === "ambient" ? "ambient" : "sequence";
   for (const field of PLAN_FIELDS) {
     if (blank(plan[field])) return { plan: null, error: `the plan carries no ${field}` };
   }
@@ -226,13 +238,18 @@ export function parsePlan(answer) {
     return { plan: null, error: `the plan names form "${plan.form}", which is not in the form vocabulary` };
   }
   plan.form = form;
+  plan.mode = planMode;
   if (!Array.isArray(plan.scenes) || !plan.scenes.length) {
     return { plan: null, error: "the plan carries no scenes" };
   }
+  const sceneFields = planMode === "ambient" ? PLAN_PART_FIELDS : PLAN_SCENE_FIELDS;
   for (const [index, scene] of plan.scenes.entries()) {
-    const label = `scene ${index + 1}`;
+    const label = planMode === "ambient" ? `part ${index + 1}` : `scene ${index + 1}`;
     if (!plainObject(scene)) return { plan: null, error: `${label} is not an object` };
-    for (const field of PLAN_SCENE_FIELDS) {
+    // A model that answers in the sequence vocabulary's `beat` is read as the part rather
+    // than rejected for the field name alone.
+    if (planMode === "ambient" && blank(scene.part) && !blank(scene.beat)) scene.part = String(scene.beat).trim();
+    for (const field of sceneFields) {
       if (blank(scene[field])) return { plan: null, error: `${label} carries no ${field}` };
     }
   }
@@ -247,14 +264,27 @@ export function parsePlan(answer) {
 
 // The plan turn's mechanical instruction, as `turnInstruction` is the authoring turn's:
 // the caller's brief carries the content, this says that nothing is authored and what the
-// answer must hold. The planning method beside it is `prompts/plan.md`.
-export function planInstruction({ format, isIteration } = {}) {
+// answer must hold. The planning method beside it is `prompts/plan.md`. `mode` is the
+// caller's — a `sequence` of scenes or one `ambient` frame — and the model never returns it.
+export function planInstruction({ format, isIteration, mode = "sequence" } = {}) {
+  const planMode = mode === "ambient" ? "ambient" : "sequence";
+  const ambient = planMode === "ambient";
+  const shape = ambient
+    ? "one page whose parts settle in place, with no transition, and a close that is the page's last line"
+    : "scenes that play in order, each carrying a transition, and a close that is the last thing on screen";
+  const ideaLine = ambient
+    ? "One idea per part: name the question the page answers, the conclusion its last line settles, and the Source the brief cites."
+    : "One idea per scene: name the intro question the first scene asks, the conclusion the close settles, and the Source the brief cites.";
+  const takeLine = ambient
+    ? "State the post's take in `take`, one line of at most twelve words: the claim the page prints first."
+    : "State the post's take in `take`, one line of at most twelve words: the claim the title scene prints.";
   return [
     `Plan the ${safeFormat(format)} visual the brief above asks for, before it is authored.`,
+    `This plan's mode is ${planMode}: ${shape}.`,
     "This is a plan turn: write no file, run no render, and call no tool.",
     "Answer with one JSON object and nothing else - no prose around it and no code fence.",
-    "One idea per scene: name the intro question the first scene asks, the conclusion the close settles, and the Source the brief cites.",
-    "State the post's take in `take`, one line of at most twelve words: the claim the title scene prints.",
+    ideaLine,
+    takeLine,
     isIteration
       ? "This session already holds an authored artifact; plan the change the brief asks for, not a fresh piece."
       : "Plan the storyboard the brief calls for, from the beginning.",
@@ -314,9 +344,10 @@ export function parseFormOptions(answer) {
 }
 
 // The storyboard options for a chosen form, or why none is usable. Each plan is validated
-// through `parsePlan`; when `form` is given, an option that plans another form is rejected
-// too, because the caller asked for storyboards of the form it chose.
-export function parsePlanOptions(answer, { form = "" } = {}) {
+// through `parsePlan` in the caller's mode; when `form` is given, an option that plans
+// another form is rejected too, because the caller asked for storyboards of the form it
+// chose.
+export function parsePlanOptions(answer, { form = "", mode = "sequence" } = {}) {
   const value = firstJsonObject(String(answer ?? ""));
   if (!value) return { plans: [], error: "the answer carries no JSON object" };
   if (!Array.isArray(value.options)) return { plans: [], error: "the answer carries no options array" };
@@ -343,7 +374,7 @@ export function parsePlanOptions(answer, { form = "" } = {}) {
       rejected.push(`${label} repeats an id`);
       continue;
     }
-    const { plan, error } = parsePlan(JSON.stringify(option.plan));
+    const { plan, error } = parsePlan(JSON.stringify(option.plan), { mode });
     if (!plan) {
       rejected.push(`${label}: ${error}`);
       continue;
@@ -381,18 +412,27 @@ export function formOptionsInstruction({ format, count = 3 } = {}) {
 }
 
 // The plan-options turn's mechanical instruction. The plan method is `prompts/plan.md`,
-// which defines the plan object; `prompts/plans.md` defines the wrapper.
-export function planOptionsInstruction({ format, form = "", count = 3 } = {}) {
+// which defines the plan object; `prompts/plans.md` defines the wrapper. `mode` is the
+// caller's, and every option is planned as that thing.
+export function planOptionsInstruction({ format, form = "", count = 3, mode = "sequence" } = {}) {
   const n = optionCount(count);
   const chosen = String(form ?? "").trim().toLowerCase();
+  const planMode = mode === "ambient" ? "ambient" : "sequence";
+  const shape = planMode === "ambient"
+    ? "Each plan is one page whose parts settle in place, with no transition, and a close that is the page's last line."
+    : "Each plan is a sequence: its scenes play in order, each carrying a transition, and its close is the last thing on screen.";
   return [
     `Plan the ${safeFormat(format)} visual as ${chosen ? `the ${chosen} form` : "the form the content needs"}, before it is authored.`,
+    `This plan is ${planMode}.`,
+    shape,
     "This is a plan-options turn: write no file, run no render, and call no tool.",
     "Answer with one JSON object and nothing else - no prose around it and no code fence.",
     `Return up to ${n} options, each {"id","plan"}, where plan carries the fields the plan method defines: form, take, subject, question, scenes, close and arc.`,
     chosen ? `Every option uses the ${chosen} form.` : "Choose the form from the brief for each option.",
     "The brief names the chosen focus; every option shows that focus and does not substitute another section.",
-    "The options are different storyboards of the same focus, not paraphrases of one.",
+    planMode === "ambient"
+      ? "The options are different layouts of the one page, not paraphrases of one."
+      : "The options are different storyboards of the same focus, not paraphrases of one.",
   ].join(" ");
 }
 

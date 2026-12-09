@@ -543,6 +543,7 @@ test("a plan turn returns the storyboard and writes no artifact", async () => {
   const body = await res.json();
   assert.equal(body.plan.form, "poster");
   assert.equal(body.plan.scenes.length, 1);
+  assert.equal(body.plan.mode, "sequence", "a plan turn with no mode is a sequence");
   assert.ok(body.raw.includes('"form"'), "the raw answer is returned for diagnosis");
   assert.equal("error" in body, false, "a readable plan reports no error");
   for (const field of ["stills", "conformance", "check", "signals", "sheet"]) {
@@ -557,6 +558,7 @@ test("a plan turn returns the storyboard and writes no artifact", async () => {
   assert.ok(prompt.includes("make a card"), "the caller's brief reaches the plan turn");
   assert.match(prompt, /run no render/);
   assert.match(prompt, /one idea per scene/i);
+  assert.match(prompt, /This plan's mode is sequence/);
   assert.ok(!prompt.includes("hyperframes render"), "the plan turn carried the authoring method");
 
   // A plan-only session leaves no run directory and serves no artifact.
@@ -574,6 +576,55 @@ test("a plan turn returns the storyboard and writes no artifact", async () => {
   assert.ok(Array.isArray(authored.stills), "a request with no task takes the authoring path");
   const authoringArgs = await readFile(join(workspace, "runs", "run_after_plan", "args.log"), "utf8");
   assert.ok(!authoringArgs.split("\n").includes("--no-tools"), "the authoring turn lost its tools");
+});
+
+test("an ambient plan turn plans one page and writes no artifact", async () => {
+  // The mode is the caller's: the same stub answer is read as parts, and one answered as
+  // `beat` is read as `part` rather than rejected for the sequence vocabulary's field name.
+  const res = await fetch(`${base}/v1/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      task: "plan",
+      mode: "ambient",
+      messages: [{ role: "user", content: "draw the loop" }],
+      session_id: "run_plan_ambient",
+      format: "svg",
+    }),
+  });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.plan.mode, "ambient");
+  assert.equal(body.plan.scenes[0].part, "one beat");
+  assert.equal("error" in body, false, "a readable ambient plan reports no error");
+
+  const prompt = await readFile(join(workspace, "prompt.txt"), "utf8");
+  assert.match(prompt, /This plan's mode is ambient/);
+  assert.match(prompt, /one page/i);
+  assert.match(prompt, /one idea per part/i);
+  assert.equal((await fetch(`${base}/artifacts/run_plan_ambient/out.svg`)).status, 404);
+  await assert.rejects(
+    readFile(join(workspace, "runs", "run_plan_ambient", "out.svg")),
+    "an ambient plan turn wrote a composition"
+  );
+});
+
+test("a plan mode outside the two is refused, not guessed at", async () => {
+  for (const mode of ["cinematic", "SEQUENCE"]) {
+    const res = await fetch(`${base}/v1/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        task: "plan",
+        mode,
+        messages: [{ role: "user", content: "make a card" }],
+        session_id: "run_plan_bad",
+      }),
+    });
+    assert.equal(res.status, 400, `${mode} was accepted`);
+    const body = await res.json();
+    assert.match(body.error.message, /unknown plan mode/);
+  }
 });
 
 test("a forms turn returns the form options and writes no artifact", async () => {

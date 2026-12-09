@@ -10,7 +10,11 @@ Read `Feedback from the person` first. Every requirement it makes is a hard cons
 
 The clip makes one argument. It is not a summary of the article, and it does not try to cover every fact. Name the argument in one sentence; if the plan does not have one, that is a finding.
 
-A `poster` is one page, not one number: it may carry the post's headline, up to three figures, up to four short points and the Source in one card. A poster that carries the whole argument is valid; a poster that carries only the headline figure, or drops the mechanism or the residual risk, is a finding. A poster's motion is ambient - a line, a shape or a light moving on the page - not a sequence of scenes. For a video or story form, a one-scene plan for a post with a sequence, a mechanism, a before and after, a failure mode, or more than one number is a finding: the clip has to show the argument's beats. Name the dropped beat and the form the post needs. A plan with one scene per figure or quote recites the article's evidence, not its argument: the figures belong in the scene whose claim they prove. Name the merge.
+A `poster` is one page, not one number: it may carry the post's headline, up to three figures, up to four short points and the Source in one card. A poster that carries the whole argument is valid; a poster that carries only the headline figure, or drops the mechanism or the residual risk, is a finding. A poster's motion is ambient - a line, a shape or a light moving on the page - not a sequence of scenes.
+
+A plan whose `mode` is `ambient` is one page: its `scenes` are that page's parts, each carrying one takeaway, and no part carries a transition. Judge it on whether one page carries the argument - a part that repeats another, a beat the argument needs that no part holds, or parts that only make sense played in order are findings. Its parts are places on the page, not steps in a playback: a part whose motion waits for another to finish, a part numbered like a slide, or a part that is a title bar, footer strip or HUD corner is a finding. A part that restates, as text, a list or table the post gives the reader shows the recap, not the mechanism.
+
+For a video or story form (`mode: "sequence"`), a one-scene plan for a post with a sequence, a mechanism, a before and after, a failure mode, or more than one number is a finding: the clip has to show the argument's beats. Name the dropped beat and the form the post needs. A plan with one scene per figure or quote recites the article's evidence, not its argument: the figures belong in the scene whose claim they prove. Name the merge.
 
 ### 2. The take, the title and the close
 
@@ -19,11 +23,13 @@ A `poster` is one page, not one number: it may carry the post's headline, up to 
 - The close names the subject and states the outcome the take leads to, and prints the Source. A close that omits the subject, restates the title, lifts an unrelated body sentence or would fit any clip is a finding. When the content states no outcome, the Source stands alone.
 - The middle explains the mechanism or the trade-off in an order a viewer can follow: cause before effect, the state before the change, the failure after the design.
 
-A missing, repeated or misplaced beat is a finding. A video of more than five content scenes has not found its argument: name the two beats that merge.
+In an ambient plan the page's first line carries the subject and the take, and the close is the page's last line with its Source; there is no intro scene and no following slide to judge.
+
+A missing, repeated or misplaced beat is a finding. A sequence of more than five content scenes has not found its argument: name the two beats that merge.
 
 ### 3. One idea per scene
 
-For every scene, state the one idea it must leave with the viewer. If you cannot state it in one sentence, or the scene carries two ideas, that scene is a finding: name the missing or split idea and the fix. A scene must be understood without the post text; if it needs a word the post carries, put that word in the scene or split it.
+For every scene, state the one idea it must leave with the viewer. If you cannot state it in one sentence, or the scene carries two ideas, that scene is a finding: name the missing or split idea and the fix. A scene must be understood without the post text; if it needs a word the post carries, put that word in the scene or split it. In an ambient plan, read every `scene` as a `part` of the page.
 
 ### 4. The form
 

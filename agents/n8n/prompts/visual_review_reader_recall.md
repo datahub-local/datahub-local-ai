@@ -26,4 +26,4 @@ One JSON object and nothing else. No prose before or after it. Answer in your ow
 - `repeat` quotes short what you would tell someone else.
 - `skipped` names the scene or still and what you lost there.
 - `expected` names what the artifact led you to expect and did not deliver.
-- `scenes` has one entry per scene in play order, with the scene's number or the still's index. `read` is what you took from it; when it gave you nothing, say so.
+- `scenes` has one entry per scene in play order, with the scene's number or the still's index. `read` is what you took from it; when it gave you nothing, say so. For a one-page artifact, read the stills as moments of the same page and answer one entry per still.

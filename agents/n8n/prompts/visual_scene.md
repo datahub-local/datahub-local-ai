@@ -11,6 +11,25 @@ read. Scenes play in the order the storyboard names.
 - A scene has no fixed length; give each the time its idea needs to read, and keep the
   composition's total to the declared duration.
 
+## One frame
+
+When the plan's mode is `ambient`, the artifact is one page, not a clip: `scene` reads as
+`part` of that page.
+
+- The parts settle in place; no part follows another, so there is no transition between
+  them.
+- The page is complete on arrival: every part is at its final place and legible within two
+  seconds, and nothing appears later because another part finished first.
+- Idle motion moves light, strokes or the field only. It never moves settled text, and no
+  sweep or scan crosses a label.
+- No deck chrome: no part numbers ("01"), no eyebrow chip naming the product category, no
+  viewfinder corners and no footer strip that states a verdict the post argues later.
+- There is no opening title scene and no close slide. The page's first line names the
+  subject and states the take, and the close is the page's last line, with its Source on
+  the same page.
+- One takeaway per part, and the page as a whole still makes the one argument.
+- The progress line belongs to a rendered clip; one page carries none.
+
 ## The meaning line
 
 Every content scene carries one meaning line at the scene's title: what the scene shows and
@@ -44,13 +63,14 @@ The clip makes one argument, not a summary of the article.
 
 ## The progress line
 
-Every video and GIF carries a vertical progress line on the right edge: a 2px track inset
-32px from the right, running from the top safe margin to the bottom safe margin, with a
-fill in the brand accent whose height is the share of the clip already played. It is empty
-on the first frame, full on the last, visible through every scene transition and never
-fading. It is frame furniture, not a scene: no label, no tick, no time text, and no text,
-shape or figure crosses it — keep the rightmost 48px of the frame clear. A still, poster or
-image carries none.
+Every rendered video and GIF carries a vertical progress line on the right edge: a 2px
+track inset 32px from the right, running from the top safe margin to the bottom safe
+margin, with a fill in the brand accent whose height is the share of the clip already
+played. It is empty on the first frame, full on the last, visible through every scene
+transition and never fading. It is frame furniture, not a scene: no label, no tick, no
+time text, and no text, shape or figure crosses it — keep the rightmost 48px of the frame
+clear. A still, poster or image carries none, and neither does an animated SVG: it is one
+page, not a clip.
 
 ## The content is the only source
 
@@ -93,6 +113,10 @@ A shape or an arrow states a relationship. Use only the relationship the content
 
 A clip is watched, not read: a scene is read once, on a phone, and leaves before anyone
 finishes a sentence, so the words must land in the time it has.
+
+A page is read, not watched: besides labels and the Source it carries at most 25 words, no
+element over six, and every word legible at the width the figure is shown at. A word
+illegible at column width is not on the page.
 
 The person's feedback is a requirement, not advice. A line it asks for stays even where
 the budget below says otherwise; so does a line added because the feedback says a scene

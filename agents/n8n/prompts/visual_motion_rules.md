@@ -34,6 +34,10 @@ When the brief asks for a still, its final state is the artifact: compose it com
 nothing animate. An article page carries one moving visual, its lead image; every section
 figure beside it is still, and its labels are read at the width it is rendered at.
 
+On a one-page artifact these two rules apply to the field and the decoration, never to text:
+the idle breathe, drift or sheen never moves a settled label, and the continuous camera move
+moves light or texture, not the words the reader is reading.
+
 ## Prove it
 
 `check` verifies motion only when the composition ships a sidecar, so ship one:

@@ -16,20 +16,20 @@ The brief names the part of the source to show. A plan that shows another sectio
 
 The clip makes one argument. It is not a summary of the article, and it does not try to cover every fact. Name the argument in one sentence; a plan with none is not the choice.
 
-A `poster` is one page, not one number: it may carry the post's headline, up to three figures, up to four short points and the Source in one card. A poster that carries only the headline figure, or drops the mechanism or the residual risk, is not the choice. For a video or story form, a one-scene plan for a post with a sequence, a mechanism, a before and after, a failure mode, or more than one number is not the choice: the clip has to show the beats.
+A `poster` is one page, not one number: it may carry the post's headline, up to three figures, up to four short points and the Source in one card. A poster that carries only the headline figure, or drops the mechanism or the residual risk, is not the choice. A plan whose `mode` is `ambient` is one page: its `scenes` are that page's parts, each carrying one takeaway, and no part carries a transition. Such a plan is the weaker choice when one page cannot carry the argument - a part that repeats another, or a beat no part holds. Its parts are places on the page, not steps in a playback: a part whose motion waits for another to finish, a part numbered like a slide, or a part that is a title bar, footer strip or HUD corner is not the choice. A part that restates, as text, a list or table the post gives the reader makes the plan the weaker choice. For a video or story form (`mode: "sequence"`), a one-scene plan for a post with a sequence, a mechanism, a before and after, a failure mode, or more than one number is not the choice: the clip has to show the beats.
 
 ### 3. The take, the title and the close
 
 - The plan states `take`: one line, at most twelve words, the post's claim. Judge it against the post's opening and content; the plan's question is the question that take answers. A take that names the topic, restates the opening, asks a question or could head any post on the subject is not the choice.
-- The intro names the subject and states that take. The title line is the subject plus the take. A title that only names the subject, asks a question in place of the take, or lifts a sentence from the content is not the choice.
-- The close states the outcome the take leads to and prints the Source. A close that restates the title, lifts an unrelated body sentence or would fit any clip is not the choice. When the content states no outcome, the Source stands alone.
+- The intro names the subject and states that take. The title line is the subject plus the take. A title that only names the subject, asks a question in place of the take, or lifts a sentence from the content is not the choice. In an ambient plan the page's first line takes the intro's place.
+- The close states the outcome the take leads to and prints the Source. A close that restates the title, lifts an unrelated body sentence or would fit any clip is not the choice. When the content states no outcome, the Source stands alone. In an ambient plan the close is the page's last line, not a following slide.
 - The middle explains the mechanism or the trade-off in an order a viewer can follow: cause before effect, the state before the change, the failure after the design.
 
 A missing, repeated or misplaced beat makes a plan the weaker choice.
 
 ### 4. One idea per scene
 
-For every scene, state the one idea it must leave with the viewer. A scene that carries two ideas, or none, makes the plan the weaker choice. A scene must be understood without the post text; if it needs a word the post carries, that word belongs in the scene or the scene is split.
+For every scene, state the one idea it must leave with the viewer. A scene that carries two ideas, or none, makes the plan the weaker choice. A scene must be understood without the post text; if it needs a word the post carries, that word belongs in the scene or the scene is split. In an ambient plan, read every `scene` as a `part` of the page.
 
 ### 5. Attention and devices
 

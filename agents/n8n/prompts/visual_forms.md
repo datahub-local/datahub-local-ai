@@ -2,6 +2,12 @@ The form is the composition shape of an authored visual. One is chosen per reque
 the hook's default, or another when the content clearly needs it. `auto` pins nothing
 and lets the author choose from this list. Build the definition, not the name.
 
+`story` is the only sequence: every other form is one frame, animated in place.
+
+On a blog page a frame is a figure the reader passes, not a slide they sit through: no
+title bar, no part numbers, no viewfinder corners, no footer strip, and type sized for the
+column width it is read at.
+
 ## Choosing the form
 
 Choose from the post's argument, not the article's topic. The hook's `visual` is the
@@ -22,7 +28,7 @@ Pick the form from the argument, not from the presence of numbers: figures that
 support a claim ride inside the claim's form, so a post arguing one judgment is
 `story` or `poster` even when its evidence is measured.
 
-- `diagram`: make the structure or flow explicit - labelled nodes, boxes and arrows laid out so the path reads at a glance.
+- `diagram`: make the structure or flow explicit - labelled nodes, boxes and arrows laid out so the path reads at a glance. On a page it carries at most 25 words besides labels and the Source; a comparison that needs more is the post's table, not a figure.
 - `story`: tell it as a sequence in time - scenes that follow one another (cause, escalation, resolution), not one frame.
 - `data`: make the numbers the message - the measured value is the subject, shown as a figure or a comparison that settles on it. A post that argues a claim is not a `data` video even when its evidence is numbers.
 - `chart`: plot the series - axes, a scale and a trend or comparison read off the picture, not one figure.

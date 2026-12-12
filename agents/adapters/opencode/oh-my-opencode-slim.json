@@ -1,0 +1,36 @@
+{
+  "$schema": "https://unpkg.com/oh-my-opencode-slim@latest/oh-my-opencode-slim.schema.json",
+  "autoUpdate": false,
+  "tui": false,
+  "interview": {
+    "enabled": false
+  },
+  "marketplace": {
+    "enabled": false
+  },
+  "disabled_mcps": [
+    "context7",
+    "gh_grep"
+  ],
+  "disabled_skills": [
+    "oh-my-opencode-slim",
+    "reflect"
+  ],
+  "agents": {
+    "orchestrator": {
+      "model": "{env:OPENCODE_MODEL}"
+    },
+    "explorer": {
+      "model": "{env:OPENCODE_MODEL}"
+    },
+    "oracle": {
+      "model": "{env:OPENCODE_REVIEW_MODEL}"
+    },
+    "designer": {
+      "model": "{env:OPENCODE_MODEL}"
+    },
+    "fixer": {
+      "model": "{env:OPENCODE_MODEL}"
+    }
+  }
+}

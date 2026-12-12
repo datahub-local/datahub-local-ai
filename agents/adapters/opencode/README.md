@@ -19,6 +19,8 @@ See `datahub-local-core/openspec/changes/add-opencode-agent/` for the deployment
   binary, copied in unpatched.
 - The repository moved from `sst/opencode` to `anomalyco/opencode`; the tags did
   not change, and the release asset names are still `opencode-linux-*`.
+- `oh-my-opencode-slim` requires OpenCode 2.4.3 or newer, so the ARG default is
+  above that floor.
 
 ## Why the upstream image is not deployable
 
@@ -40,6 +42,7 @@ so the image is built here instead.
 | `python3`, `venv`, `pip` | base image (3.11) | system interpreter |
 | `uv` + managed Python 3.13 | `ARG UV_VERSION` | `datahub-local-ai-mcp` requires 3.13 |
 | `openspec` | `ARG OPENSPEC_VERSION` | `openspec validate --all`, part of the gate in three repositories |
+| `oh-my-opencode-slim` | `ARG OH_MY_OPENCODE_SLIM_VERSION` | the Orchestrator and specialist agents inside OpenCode |
 
 The agent authenticates as the coder GitHub App, never as a person: `gitconfig`
 carries the App's bot identity and noreply address, the credential helper mints an
@@ -58,12 +61,20 @@ machine-wide config from `/etc/opencode`, and git reads `/etc/gitconfig`.
 
 | Path | What it is |
 | --- | --- |
-| `/etc/opencode/opencode.json` | model, LiteLLM plugin, the `reviewer` subagent, MCP servers, skills path, permissions, `update: disable` |
+| `/etc/opencode/opencode.json` | model, LiteLLM plugin, Slim plugin, the `reviewer` subagent, MCP servers, skills path, permissions, `update: disable` |
+| `/etc/opencode/oh-my-opencode-slim.json` | the Orchestrator team and the models it routes to |
 | `/opt/opencode/AGENTS.md` | the contract, referenced by `instructions` |
 | `/opt/opencode/skills/<name>/SKILL.md` | the detail, loaded on demand: `router` first, then `repo-map`, `taskboard`, `code-shape`, `testing`, `debugging`, `change-shape`, `ship-it`, `review`, `verify` |
 | `/etc/gitconfig` | git identity and the credential helper |
 | `/usr/local/bin/git-credential-opencode` | answers git from `GITHUB_TOKEN`, else the minter |
 | `/usr/local/bin/opencode-minter.mjs` | GitHub App installation-token minter |
+
+`OPENCODE_CONFIG_DIR=/etc/opencode` is what makes the two config files visible to
+the Slim plugin, whose loader reads that variable before `~/.config/opencode`.
+Setting it also replaces `Global.Path.config`, so OpenCode's global `AGENTS.md`
+lookup no longer reaches the state volume; `opencode.json` therefore names
+`/opt/data/.config/opencode/AGENTS.md` in `instructions`, and a missing file is
+ignored until the owner writes the first preference.
 
 The contract is what every turn pays for: who decides what, what is authoritative,
 where the work lives, the taskboard flow, the hard boundaries, MCP-before-shell,
@@ -87,6 +98,19 @@ built-in `opencode` provider is disabled. Four values are substituted at runtime
 `LITELLM_API_KEY` comes from the environment. `OPENCODE_SERVER_PASSWORD` protects
 the API, and `GITHUB_TOKEN` is what the git helper and `gh` authenticate with.
 
+`oh-my-opencode-slim` runs the Orchestrator and its specialists. It is installed
+into `/opt/opencode/plugins` and loaded by absolute path rather than fetched from
+npm at server start, so the prompts and routing rules are part of the image digest.
+Its config pins every specialist to a model the release already supplies:
+Orchestrator, Explorer, Designer and Fixer on `{env:OPENCODE_MODEL}`, Oracle on
+`{env:OPENCODE_REVIEW_MODEL}`. That keeps model choice a values edit, and it keeps
+the Oracle review on the different model the `reviewer` subagent uses.
+
+Surfaces that need an interactive host or a hand-edited home directory are off:
+`tui`, `autoUpdate`, Interview, Marketplace, the `context7` and `gh_grep` MCPs
+(no egress for them), and the two self-configuring skills. The image is the only
+writer of its config, and the root filesystem is read-only.
+
 The three MCP servers are the agent's only route to the web, to the cluster and to
 n8n. The
 Pod's egress policy admits DNS, LiteLLM, the `mcpserver` pods on 8080 and the proxy,
@@ -97,34 +121,37 @@ why the k8s server is registered and `kubectl` is not the answer to anything.
 ## Verified / not verified
 
 Verified by the build: every tool above runs as uid 1000 with `HOME=/opt/data`,
-`git config` resolves `/etc/gitconfig`, the plugin pin parses, the skills path
+`git config` resolves `/etc/gitconfig`, the plugin pins parse, the skills path
 and the k8s entry are present in the config, the n8n entry carries its header,
-both model placeholders and the
-reviewer agent parse, and the minter passes `node --check`. The build asserts no
-individual skill file: the directory is copied whole, and the PR diff is the review.
+both model placeholders and the reviewer agent parse, the minter passes
+`node --check`, the Slim package version matches its ARG, its entry point imports,
+and the Orchestrator config parses with Oracle on the review model. The build
+asserts no individual skill file: the directory is copied whole, and the PR diff
+is the review.
 
 Not verified here: that a checkout's `uv sync` succeeds against the cluster's PyPI
 path, that `helmfile template` resolves every chart through the egress proxy, and
 that the plugin's first install from npm completes inside the server's startup
 probe. The first two are checked in `datahub-local-core`'s change tasks, in the
-running Pod; the plugin was checked the same way, in a throwaway `HOME`.
+running Pod; the plugin was checked the same way, in a throwaway `HOME`. Nor does
+the build prove that a real Orchestrator delegation completes under gVisor with
+the LiteLLM models: that needs the Pod, and it is the first check after rollout.
 
 ## Pins and rebuilds
 
 Every toolchain version is a Dockerfile `ARG` with a `# renovate:` annotation;
 `renovate.json`'s regex manager reads the annotation and the `ARG` that follows, so
-adding a tool needs no new manager. OpenCode is the exception: GitHub keeps **v1**
-as the repository's "latest" release, so `github-releases` cannot see the v2 line
-and Renovate would never propose a bump. `publish-images.yaml` resolves the newest
-v2 tag on every build and passes it as `OPENCODE_VERSION`; the `ARG` default is for
-local builds. The base image (`node:22-bookworm-slim`) is deliberately left to the
-weekly adapter rebuild, not to Renovate. Release assets are not sha256-pinned:
-Renovate cannot bump a checksum, so a pin there would fail every bump until it was
-edited by hand.
+adding a tool needs no new manager. OpenCode's v2 releases are visible to the
+`github-releases` datasource, so `OPENCODE_VERSION` is an ordinary pin: a Renovate
+PR bumps it and the merge rebuilds the adapter. The base image
+(`node:22-bookworm-slim`) is deliberately left to the weekly adapter rebuild, not
+to Renovate. Release assets are not sha256-pinned: Renovate cannot bump a
+checksum, so a pin there would fail every bump until it was edited by hand.
 
-The plugin is the one dependency not covered by that loop: its version is pinned in
-`opencode.json` and bumped by hand, because Renovate would have to know the
-`plugins` array and the adapter is rebuilt weekly anyway.
+Both plugins are covered by Renovate: `oh-my-opencode-slim` by its `ARG` with an
+npm annotation, and `opencode-plugin-litellm` by a regex manager on the `plugins`
+array in `opencode.json`. A bump is a one-line PR; the JSON change also rebuilds
+the image, and the server fetches the version the pin names on start.
 
 The cluster consumes the result by digest. This image's pin is
 `ghcr.io/datahub-local/datahub-local-ai-opencode-adapter: main@sha256:…` in

@@ -12,7 +12,7 @@
 # ghcr.io/anomalyco/opencode image is Alpine with one Bun binary and no toolchain
 # at all, so it cannot render a release or run a test.
 #
-# Every version below is an ARG with a `# renovate:` line. core/renovate.json reads
+# Every version below is an ARG with a `# renovate:` line. renovate.json reads
 # the annotation and the ARG that follows it, so a bump is a one-line PR here and a
 # digest PR in core. Do not pin a release-asset sha256: Renovate cannot update it,
 # and every bump would break the build until someone edited it by hand.
@@ -23,11 +23,8 @@ FROM node:22-bookworm-slim
 # is Debian. `sst/opencode` moved to `anomalyco/opencode`; the tags are unchanged.
 # v2 is the current release line; `opencode` is still the executable and
 # `opencode serve` is still the server, but the config and API are v2.
-#
-# Not Renovate-managed: GitHub keeps v1 as the repository's "latest" release, so
-# github-releases cannot see the v2 line. publish-images.yaml resolves the newest
-# v2 tag and passes it as this build argument; the default is for local builds.
-ARG OPENCODE_VERSION=2.2.5
+# renovate: datasource=github-releases depName=anomalyco/opencode
+ARG OPENCODE_VERSION=2.5.1
 # renovate: datasource=github-releases depName=helm/helm
 ARG HELM_VERSION=4.3.2
 # renovate: datasource=github-releases depName=helmfile/helmfile
@@ -44,6 +41,8 @@ ARG GH_VERSION=2.103.3
 ARG UV_VERSION=0.13.12
 # renovate: datasource=npm depName=@fission-ai/openspec
 ARG OPENSPEC_VERSION=1.16.0
+# renovate: datasource=npm depName=oh-my-opencode-slim
+ARG OH_MY_OPENCODE_SLIM_VERSION=3.0.9
 
 # node:22-bookworm-slim carries node and npm for the platform's own scripts. The
 # rest are Debian's own builds; they are not version-pinned here because the base
@@ -106,6 +105,15 @@ RUN case "$TARGETARCH" in \
 RUN npm install -g "@fission-ai/openspec@${OPENSPEC_VERSION}" \
     && rm -rf /root/.npm
 
+# oh-my-opencode-slim is the orchestration layer inside OpenCode. It is installed at
+# a fixed prefix and loaded by absolute path, not fetched at startup: the agents it
+# registers and the prompts it sends are versioned code, so they move with the image
+# digest. The npm annotation above lets Renovate bump it like the other pins.
+RUN mkdir -p /opt/opencode/plugins \
+    && npm install --prefix /opt/opencode/plugins "oh-my-opencode-slim@${OH_MY_OPENCODE_SLIM_VERSION}" \
+    && rm -rf /root/.npm \
+    && chmod -R a+rX /opt/opencode/plugins
+
 # The base image ships Python 3.11; datahub-local-ai-mcp requires 3.13. uv owns one
 # managed interpreter under /opt so both projects resolve from the same place and
 # nothing is downloaded at container start.
@@ -123,6 +131,12 @@ RUN mkdir -p /etc/opencode /opt/opencode \
     && chmod 0755 /etc/opencode /opt/opencode
 
 COPY --chmod=0644 opencode.json /etc/opencode/opencode.json
+COPY --chmod=0644 oh-my-opencode-slim.json /etc/opencode/oh-my-opencode-slim.json
+# The plugin looks for its own config under OPENCODE_CONFIG_DIR, so the variable is
+# what makes the baked file visible. It also makes /etc/opencode the host's config
+# directory, which replaces ~/.config/opencode for global AGENTS.md discovery; that
+# is why opencode.json names the state-volume notes file in `instructions`.
+ENV OPENCODE_CONFIG_DIR=/etc/opencode
 COPY --chmod=0644 AGENTS.md /opt/opencode/AGENTS.md
 # No --chmod here: COPY applies it to the directory too, which leaves every skill
 # directory mode 0644 and untraversable. Source modes are already 0755/0644.
@@ -150,13 +164,17 @@ ENV HOME=/opt/data
 WORKDIR /workspace
 RUN set -eux; \
     opencode --version; \
-    jq -e '.plugins | index("opencode-plugin-litellm@1.8.1")' /etc/opencode/opencode.json; \
+    jq -e '[.plugins[] | select(startswith("opencode-plugin-litellm@"))] | length == 1' /etc/opencode/opencode.json; \
     jq -e '.skills.paths | index("/opt/opencode/skills")' /etc/opencode/opencode.json; \
     jq -e '.mcp.servers.k8s' /etc/opencode/opencode.json; \
     jq -e '.mcp.servers.n8n.headers.Authorization' /etc/opencode/opencode.json; \
     jq -e '.model == "{env:OPENCODE_MODEL}"' /etc/opencode/opencode.json; \
     jq -e '.agents.reviewer.model == "{env:OPENCODE_REVIEW_MODEL}"' /etc/opencode/opencode.json; \
     jq -e '.agents.reviewer.mode == "subagent"' /etc/opencode/opencode.json; \
+    jq -e '.plugins | index("/opt/opencode/plugins/node_modules/oh-my-opencode-slim")' /etc/opencode/opencode.json; \
+    jq -e '.agents.oracle.model == "{env:OPENCODE_REVIEW_MODEL}"' /etc/opencode/oh-my-opencode-slim.json; \
+    test "$(node -e "process.stdout.write(require('/opt/opencode/plugins/node_modules/oh-my-opencode-slim/package.json').version)")" = "$OH_MY_OPENCODE_SLIM_VERSION"; \
+    node --input-type=module -e "const m = (await import('/opt/opencode/plugins/node_modules/oh-my-opencode-slim/dist/index.js')).default; if (typeof m.setup !== 'function') process.exit(1)"; \
     test "$(git config --get credential.helper)" = /usr/local/bin/git-credential-opencode; \
     test "$(GITHUB_TOKEN=build-token git-credential-opencode get | sed -n 's/^password=//p')" = build-token; \
     node --check /usr/local/bin/opencode-minter.mjs; \

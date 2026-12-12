@@ -3,13 +3,15 @@
   "model": "{env:OPENCODE_MODEL}",
   "update": "disable",
   "plugins": [
-    "opencode-plugin-litellm@1.8.1"
+    "opencode-plugin-litellm@1.8.1",
+    "/opt/opencode/plugins/node_modules/oh-my-opencode-slim"
   ],
   "enabled_providers": [
     "litellm"
   ],
   "instructions": [
-    "/opt/opencode/AGENTS.md"
+    "/opt/opencode/AGENTS.md",
+    "/opt/data/.config/opencode/AGENTS.md"
   ],
   "skills": {
     "paths": [

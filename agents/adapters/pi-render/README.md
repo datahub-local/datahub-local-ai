@@ -36,7 +36,7 @@ the adapter contract on top.
 | Change                                              | Why                                                                                                   |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `jq`                                                | the adapter contract builds the result payload with it; the Debian base does not carry it             |
-| `@earendil-works/pi-coding-agent@1.4.0`              | the agent loop, pinned and installed with lifecycle scripts disabled, exactly as upstream installs it |
+| `@earendil-works/pi-coding-agent` | the agent loop, pinned in the Dockerfile and installed with lifecycle scripts disabled, exactly as upstream installs it |
 | the engine moved to `/opt/hyperframes`              | so the prompt and the entrypoint do not depend on the base image's `WORKDIR`                          |
 | `prompts/authoring.md` at `/opt/pi-render/prompts/` | the instruction is a file, read at run time, not inlined in shell                                     |
 | `--no-tools` **dropped**                            | so the agent can write the composition and run the engine                                             |
@@ -54,8 +54,9 @@ tool nothing uses is a surface to keep patched for no reason.
 **The two version pins are maintained by Renovate, not by hand.** The engine is pinned
 once, in `package.json` (`hyperframes`, with `@hyperframes/shader-transitions` on the
 same release); nothing else reads that pin at build time. The agent loop is
-pinned in the Dockerfile (`@earendil-works/pi-coding-agent@1.4.0`) and is extracted
-there by a `customManagers` regex in the root `renovate.json`. All three are grouped
+pinned in the Dockerfile and is extracted there by a `customManagers` regex in the root
+`renovate.json`; the writer adapter's copy of the same package carries the npm
+annotation, so one PR keeps both images on one Pi version. All three are grouped
 into one `pi-render toolchain` PR, so the engine and the loop cannot move
 apart. That extraction needs the Dockerfile to stop being ignored, so `renovate.json`
 also disables the built-in `dockerfile` manager: a Dockerfile edit does not start

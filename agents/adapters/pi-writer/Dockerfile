@@ -28,6 +28,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Pi, installed exactly as the upstream adapter installs it: the pinned package,
 # lifecycle scripts disabled. It is pure JS — verified to install and run on this
 # image's Debian/glibc, not only on Alpine.
+# renovate: datasource=npm depName=@earendil-works/pi-coding-agent
 ARG PI_VERSION=1.4.0
 RUN npm install --global --ignore-scripts --no-audit --no-fund \
     "@earendil-works/pi-coding-agent@${PI_VERSION}"

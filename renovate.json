@@ -23,15 +23,24 @@
     },
     {
       "customType": "regex",
-      "description": "The OpenCode adapter pins its npm CLIs with the same annotation, under the npm datasource",
-      "managerFilePatterns": ["/(^|/)agents/adapters/opencode/Dockerfile$/"],
+      "description": "Any Dockerfile ARG that carries a `# renovate:` npm annotation: the adapters pin the libraries they install this way",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
       "matchStrings": ["# renovate: datasource=npm depName=(?<depName>\\S+)\\s+ARG \\w+=(?<currentValue>\\S+)"],
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "The OpenCode adapter's plugins array pins npm packages as `name@version`, and the server loads exactly those versions",
+      "managerFilePatterns": ["/(^|/)agents/adapters/opencode/opencode\\.json$/"],
+      "matchStrings": [
+        "\"(?<depName>(?:@[a-z0-9][\\w.-]*/)?[a-z0-9][\\w.-]*)@(?<currentValue>\\d+\\.\\d+\\.\\d+(?:-[\\w.-]+)?)\""
+      ],
       "datasourceTemplate": "npm"
     }
   ],
   "packageRules": [
     {
-      "description": "Dockerfiles are read only by the custom manager above: the engine version is pinned once in package.json, and base-image and apt churn is not wanted here.",
+      "description": "Dockerfiles are read only by the custom managers above: the engine version is pinned once in package.json, and base-image and apt churn is not wanted here.",
       "matchManagers": ["dockerfile"],
       "enabled": false
     },

@@ -148,6 +148,125 @@ evidence.
 
 ---
 
+## The control plane moved to 0.13.1 (2026-12-12)
+
+core's `values/_version.yaml` names `sympozium/sympozium` at `0.13.1`, from
+`0.13.0`. The gate that stopped the `0.11.3` attempt first: the chart is
+published, and every image the chart points at answers `200` on the ghcr
+manifest API at both tag shapes — `controller`, `apiserver`, `webhook`,
+`web-proxy`, `channel-slack`, `skill-memory`. Both shapes matter: the chart
+renders `v<appVersion>` (`sympozium.imageTag`), while `SYMPOZIUM_IMAGE_TAG`,
+which the controller stamps on every pod it spawns, carries the bare
+`0.13.1`.
+
+The render diff (`helmfile template --selector
+name=datahub-local-core-automation-sympozium` at both pins) is exactly the
+release's object set: the `helm.sh/chart` labels, the three control-plane image
+tags, one new NetworkPolicy, and the pre-delete RBAC split. No `NATS_CHANNEL_*`
+env and no `channel-password` in the NATS config, because core keeps
+`nats.auth.enabled: false`.
+
+- **`sympozium-nats-allow-ingress` is the first ingress policy NATS has had.**
+  It admits the whole `automation` namespace on 4222 and 8222, and pods labelled
+  `sympozium.ai/component` in {agent-run, agent-server, channel, web-proxy} on
+  4222 from any namespace. Checked before landing: NATS reported three
+  connections, the only named one
+  `automation/homelab-responder-homelab-oracle-channel-slack-…` and the other
+  two the control plane; no `ServiceMonitor`, `PodMonitor` or `PrometheusRule`
+  names NATS, so narrowing 8222 to the namespace breaks no scrape. This one is
+  chart-rendered, so unlike the egress policies in core's
+  `sympozium_upstream_fixes.yaml` it is not a workaround and must not be
+  restated there.
+- **The pre-delete hook's power was narrowed**: the ClusterRole keeps the CR
+  finalizer pass (`--all-namespaces` is why it is still cluster-scoped) and the
+  controller scale-down moved to a namespaced Role with
+  `resourceNames: [sympozium-controller-manager]`. Chart-internal.
+- **The NATS channel account is inert here.** `0.13.1` wires a subject-scoped
+  `sympozium-channel` user when `nats.auth.enabled` or a `channel-password` key
+  exists; core sets auth off, so nothing renders. Enabling it is a later,
+  deliberate change: it restarts NATS on its RWO PVC and needs the key added to
+  the existing Secret first.
+- **`cleanup` on `agentConfigs` defaults to `delete`** — what every run already
+  does — and carries no CRD `default:`, so no new drift. `endOfOptions` on
+  `sidecar.tools[]` defaults `true`, and no live SkillPack declares
+  `sidecar.tools` (`tools: null` on all ten), so no object gains it. The
+  `Ensemble` and `Agent` CRD default lists are byte-identical to `0.13.0`'s.
+- **The run timeout now starts after OTel init and the memory pre-flight**
+  (#725). `runTimeout: 30m` buys ~6-8s more model time than it used to; a run log
+  showing the start later than the pod's creation is this, not a stall.
+- **mcpbridge now dispatches requests written before its watcher starts**
+  (#691) — the class of race that made a whole server's tools absent with
+  `MCPServer.status.ready: true`. Core's `nats`/`mcp-k8s` workarounds stay
+  because they are about wrong ports and labels, not this race.
+
+### `MAX_TOOL_OUTPUT_BYTES` is 64 kB, and it is what the bump was for
+
+`0.13.1` makes the runner's per-tool cap configurable (#697). It defaults to
+8,000 bytes and applies to MCP results, `read_file`, `execute_command` and
+SkillPack sidecar results; anything larger is cut and a hint appended. Every
+persona here reads a table, so an 8 kB cut is a second call to page or re-narrow,
+and each call is a whole LLM round trip with the prompt resent — the spend
+`MAX_TOOL_ITERATIONS: "100"` was absorbing.
+
+All three ensembles state `MAX_TOOL_OUTPUT_BYTES: "64000"` in `defaults.env`,
+quoted for the same reason as the iteration cap. 64 kB rather than upstream's
+32 kB example because a wide PromQL matrix still overflows 32 kB, and it sits
+well inside the hosted model's window. What it does not lift: `fetch_url`'s own
+50 kB cap, the MCP bridge's separate response-body limit, and the fact that every
+returned byte stays in the context for the rest of the loop. It was verified to
+reach runs the way `MAX_TOOL_ITERATIONS` does — an ensemble `defaults.env` lands
+in `AgentRun.spec.env` (seen on `homelab-reviewer-renovate-reviewer-schedule-34`).
+
+### A model key must name the origin it may be sent to (2026-12-12)
+
+`0.13.x` refuses an unpinned key anywhere but the provider's public endpoint
+(`internal/modelkey/origin.go`, present since `0.12`). The run's provider here is
+`openrouter`, whose
+public origin is `https://openrouter.ai`, while the `baseURL` is the in-cluster
+LiteLLM gateway — so a Secret with no `sympozium.ai/model-key-origin` fails every
+run with `OriginNotAllowedError` before the key is sent at all. The annotation is
+`scheme://host[:port]`, lowercase, **no path**: the `endpoint` key in the same
+Secret carries `…:4000/v1`, and copying that value fails the comparison.
+
+The controller writes the pin on a key's first use, which is why all five live
+Secrets carry it — and that is exactly the write a rebuild loses. The Secrets
+come from ExternalSecrets in `datahub-local-secrets` with
+`creationPolicy: Owner`, so any recreate (the ExternalSecret deleted, the Secret
+deleted, a restore) yields an unpinned Secret and every run then fails until a
+person annotates it. The pin is therefore declared in the ExternalSecret
+template — `release/templates/externalsecret.yaml` renders a per-entry
+`annotations:` map and the five per-owner entries in
+`release/values/default.yaml.gotmpl` set it — so a rebuilt Secret is born
+pinned. The shared `litellm-auth-credentials` is deliberately not annotated: no
+Sympozium Agent names it.
+
+Check after any secrets sync: `kubectl -n automation get secret
+litellm-auth-credentials-<owner> -o jsonpath='{.metadata.annotations}'` must
+carry both `model-key-origin` and `model-key-owner`. ESO templates only the
+origin, and it merges that into the target rather than replacing the map
+(`setMetadata` in `externalsecret_controller_template.go`, v2.15.0, deletes only
+keys it previously managed), so the controller-written owner annotation
+survives a refresh — read from the source, not yet observed on a live refresh.
+
+A `baseURL` change in this chart needs the pin changed in the secrets repo with
+it: a mismatch is `OriginMismatchError` on every run, which is loud but is the
+fleet down until the two are reconciled.
+
+### Still open after this bump
+
+- **The bound channel sidecar runs `channel-slack:0.12.2`, not the pinned tag.**
+  The controller stamps that image when it creates the Deployment and does not
+  rewrite it on a control-plane bump, so the Discord nil-guard and the
+  core-NATS switch only land on a recreate. Acceptable while NATS auth is off
+  (`reply` delivers through the sidecar's own Slack API call); check with
+  `kubectl -n automation get deploy -l app.kubernetes.io/name=channel-slack -o
+  custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image`
+  and delete the Deployment when a sidecar fix is actually wanted.
+- **`[UNVERIFIED]` at the time of writing:** the live apply, the NATS policy
+  under a real rollout, a probe run carrying the 64 kB env, and the hook still
+  firing after the timeout move. The repo-side evidence is the render diff; the
+  cluster has not been synced yet.
+
 ## The control plane moved to 0.11.2 (2026-10-07)
 
 core's `values/_version.yaml` names `sympozium/sympozium` at `0.11.2`. It landed

@@ -377,8 +377,20 @@ rather than copying the outcomes, since the constraints will change.
   `endpoint-warden` used 48 of 50 one run and failed on 50 the next. Both
   ensembles set it to `"100"` in `defaults:`, quoted because the CRD types `env`
   as `map[string]string` and the webhook decodes strictly. The real limit is the
-  65536 context every accumulated tool result must fit inside, so raising this is
-  headroom, not permission to sweep wider.
+  context every accumulated tool result must fit inside — the gateway's window
+  now, see the README — so raising this is headroom, not permission to sweep
+  wider.
+- **The tool-output cap is a round-trip budget, not a prompt allowance.**
+  `MAX_TOOL_OUTPUT_BYTES: "64000"` in every ensemble's `defaults.env`. The
+  runner caps MCP results, `read_file`, `execute_command` and SkillPack sidecar
+  results at 8,000 bytes by default and appends a truncation hint past the cut,
+  so a PromQL table or a `k8s_resources_list` listing over 8 kB cost a second
+  call to page or re-narrow — a full LLM round trip with the prompt resent, which
+  is what `MAX_TOOL_ITERATIONS` was raised to absorb. The cap became
+  configurable in `0.13.1` and every ensemble sets it on 2026-12-12. It bounds one
+  result, not the run: `fetch_url` keeps its own 50 kB cap, the MCP bridge's
+  response-body limit is a separate knob, the hint is still appended beyond the
+  limit, and every returned byte stays in the window for the rest of the loop.
 - **A cumulative counter is not a state, and the suffix will not tell you
   which is which.** `db-steward`'s prompt called
   `cnpg_pg_stat_archiver_failed_count` "the most important number you look at"
@@ -466,6 +478,23 @@ rather than copying the outcomes, since the constraints will change.
   Apply once and probe with a hand-applied `AgentRun`. Prompts name the tools to
   call in order and end with a required section layout and a "no report, no run"
   rule.
+- **A model key is pinned to one origin, and the pin must be declared where the
+  Secret is built.** Since `0.12` an unpinned key goes only to the provider's
+  public endpoint, and `provider: openrouter`'s is `https://openrouter.ai` while
+  our `baseURL` is the in-cluster LiteLLM gateway — so a per-owner Secret
+  without `sympozium.ai/model-key-origin` answers `OriginNotAllowedError` on
+  every run before the key is sent. The value is `scheme://host[:port]`,
+  lowercase, with no path; `endpoint` in the same Secret carries `…/v1` and
+  copying it fails the pin. The controller writes the pin on first use, so the
+  annotation has to be declared in `datahub-local-secrets`' ExternalSecret
+  template instead: those Secrets are `creationPolicy: Owner`, and a recreate
+  that lost a runtime-written pin would take the whole fleet down until
+  somebody annotated five Secrets by hand. Also check that the owner
+  annotation (`sympozium.ai/model-key-owner`) survives an ESO refresh: ESO
+  merges its templated annotations into the target and deletes only keys it
+  previously managed. Changing a persona's `baseURL` therefore means changing
+  the pin in the secrets repo in the same change, or every run stops on
+  `OriginMismatchError`.
 - **`policyRef: permissive` is deliberate.** `restrictive` and
   `network-isolated` both set `networkPolicy.denyAll` with no `allowedEgress`,
   which would cut agents off from Ollama *and* every MCP server; `restrictive`

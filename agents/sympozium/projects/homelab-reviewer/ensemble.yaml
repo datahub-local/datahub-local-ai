@@ -21,3 +21,4 @@ defaults:
   runTimeout: 45m
   env:
     MAX_TOOL_ITERATIONS: "100"
+    MAX_TOOL_OUTPUT_BYTES: "64000"

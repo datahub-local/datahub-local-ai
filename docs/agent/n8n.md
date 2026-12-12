@@ -1313,6 +1313,19 @@ the aspect and edit turns, `FINDINGS` for the edit and `PROBLEM` on its retry. T
 `executeWorkflowTrigger` is why the public API cannot start it — a verification run goes
 through a temporary `webhook → executeWorkflow` probe, as every live check here has.
 
+**The board issue follows the entry, and publishing closes it.** A row the curator imported
+carries `ENTRY_ID=gh-<n>` and the issue's own `LINK`, and the lane mirrors its pipeline state onto
+that issue's Project `Status` through one helper sub-workflow, `GitHub Board Status`:
+`IN_PROGRESS` → In Progress, `WAITING_APPROVAL` → Code Review, `PUBLISHED` → Done, `ERROR` and a
+blocked publish → Blocked, `CANCELLED` → Backlog. The helper resolves the project, the `Status`
+field and the option ids from the issue's own project item, so no project id is copied into a
+workflow; it takes the pipeline state from the entry and skips a row whose `ENTRY_ID` is not
+`gh-<n>`, because a hand-added row has no card. On publication it also comments the published URL
+and closes the issue. A board write that fails is posted to Slack and does not stop the article:
+the sheet is the lane's record and the card is a side record. `notify_assets_blocked` ends at
+`board_status_blocked`, so a blocked publish reads Blocked on the board while the sheet stays
+`IN_PROGRESS`.
+
 **An outline gates the draft.** Before any draft, an **outline turn** runs: `TASK=outline` proposes two or three candidate indexes
 (shape, one-line outcome, ordered sections with a one-line job each) from the entry's
 fields and the row's source seed — same session, `--no-tools`, no lookups — and a
@@ -2061,8 +2074,10 @@ is `resource: repository, operation: getIssues` with the label and state under
 connect and never run. An imported row is `ENTRY_ID: gh-<number>`, the title as `TOPIC`, the body
 as `DESCRIPTION`, the URL as `LINK`, and the `board_intake.json` defaults — no model is
 consulted, because a board idea is a person's decision. Dedupe is `ENTRY_ID` and `LINK`, so an
-issue is imported once and **the board is never written to**: no label, comment or close. A
-pull request returned by the same read is dropped by its own marker.
+issue is imported once and **the intake never writes to the board**: no label, comment or close
+from this workflow. The article lane moves the card and closes a published issue, which is a
+different workflow with its own contract. A pull request returned by the same read is dropped by
+its own marker.
 
 **The 7-day ceiling is the row's own clock.** `cancel_after_days` in `curator_config.json`
 (`datasets/`) cancels any row still `QUEUE`, `IN_PROGRESS` or `WAITING_APPROVAL` whose

@@ -45,7 +45,7 @@ its description and its URL as its link, its status SHALL be queued, and it SHAL
 stable identifier of the issue so a later run recognises it. An issue the queue already
 carries, matched by that identifier or by its link, MUST NOT be appended again. The read
 SHALL be read-only: no issue SHALL be labelled, commented on, closed or otherwise written
-to. A pull request returned by the issue read MUST NOT be imported.
+to by the intake. A pull request returned by the issue read MUST NOT be imported.
 
 #### Scenario: A new issue is imported
 
@@ -59,10 +59,10 @@ to. A pull request returned by the issue read MUST NOT be imported.
   its status
 - **THEN** no row is appended for it
 
-#### Scenario: The board is not written to
+#### Scenario: The intake does not write to the board
 
-- **WHEN** the board is read
-- **THEN** no issue is labelled, commented on, or closed
+- **WHEN** the intake reads the board
+- **THEN** it labels, comments on and closes no issue
 
 #### Scenario: A pull request is not an article idea
 

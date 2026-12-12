@@ -421,6 +421,40 @@ The system SHALL commit the article and all of its approved assets to the `alvsa
 - **THEN** the system re-reads the branch and retries once without force-pushing
 - **AND** a second rejection is surfaced as a commit error, not retried indefinitely
 
+### Requirement: The board issue follows the entry
+
+An entry imported from the board SHALL be identified by its issue, and the lane SHALL mirror its pipeline state onto that issue's Project status: In Progress while the lane is working, Code Review while a human review is pending, Done on publication, Blocked on a failure or a blocked publish, and Backlog when the entry is cancelled. On publication the lane SHALL comment the published URL and close the issue.
+
+An entry that is not a board issue MUST be left alone, and a board write that fails SHALL be reported and MUST NOT fail the article.
+
+#### Scenario: A published entry closes its issue
+
+- **WHEN** the article and its assets are committed
+- **THEN** the issue's card reads Done
+- **AND** the issue carries a comment with the published URL
+- **AND** the issue is closed
+
+#### Scenario: The card follows the review gates
+
+- **WHEN** the lane is working an entry or waiting for a human review
+- **THEN** the card reads In Progress or Code Review respectively
+
+#### Scenario: A terminal failure is visible on the board
+
+- **WHEN** the lane ends an entry as failed, cancelled or blocked from publishing
+- **THEN** the card reads Blocked or Backlog respectively
+
+#### Scenario: A hand-added row has no card
+
+- **WHEN** an entry was not imported from the board
+- **THEN** the lane writes nothing to any project
+
+#### Scenario: A board write fails
+
+- **WHEN** the board status, comment or close cannot be written
+- **THEN** the failure is reported to Slack
+- **AND** the article run continues
+
 ### Requirement: The hero asset is framed for a screen
 
 The article's hero asset SHALL be produced at a landscape frame suited to reading on a screen. The frame SHALL come from the asset type's own declaration rather than from a value fixed in the workflow, and it SHALL reach both the image request and the prompt that directs the model, so the composition and the generated frame agree. Types bound to a platform feed keep that platform's frame.

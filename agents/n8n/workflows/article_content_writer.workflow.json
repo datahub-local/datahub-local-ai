@@ -1,7 +1,7 @@
 {
   "active": true,
   "activeVersion": {
-    "versionId": "3243746c-e2d4-4bc9-9181-05c06e0e9358",
+    "versionId": "d82e73b6-2a42-4473-a451-c5c80007faf2",
     "workflowId": "sKsjxDDW40TATaS6",
     "nodes": [
       {
@@ -467,7 +467,7 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          1792,
+          2016,
           192
         ],
         "parameters": {
@@ -550,7 +550,7 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          2016,
+          2240,
           192
         ],
         "parameters": {
@@ -587,7 +587,7 @@
         "maxTries": 3,
         "onError": "continueRegularOutput",
         "position": [
-          2240,
+          2464,
           384
         ],
         "parameters": {
@@ -603,7 +603,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          2464,
+          2688,
           192
         ],
         "parameters": {
@@ -617,7 +617,7 @@
         "typeVersion": 1.3,
         "onError": "continueErrorOutput",
         "position": [
-          4480,
+          4704,
           0
         ],
         "parameters": {
@@ -843,7 +843,7 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          4704,
+          4928,
           0
         ],
         "parameters": {
@@ -877,7 +877,7 @@
         "type": "n8n-nodes-base.stopAndError",
         "typeVersion": 1,
         "position": [
-          5600,
+          6048,
           192
         ],
         "parameters": {
@@ -890,7 +890,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          5152,
+          5376,
           0
         ],
         "parameters": {
@@ -903,7 +903,7 @@
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1.1,
         "position": [
-          5376,
+          5600,
           0
         ],
         "parameters": {
@@ -1006,7 +1006,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          5600,
+          5824,
           0
         ],
         "parameters": {
@@ -1020,8 +1020,8 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          5824,
-          192
+          6048,
+          0
         ],
         "parameters": {
           "resource": "file",
@@ -1046,7 +1046,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          6048,
+          6272,
           192
         ],
         "parameters": {
@@ -1329,7 +1329,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          6272,
+          6720,
           192
         ],
         "parameters": {
@@ -1364,7 +1364,7 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          6496,
+          6944,
           192
         ],
         "parameters": {
@@ -1429,7 +1429,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          6720,
+          7168,
           0
         ],
         "parameters": {
@@ -1697,7 +1697,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          6720,
+          7168,
           192
         ],
         "parameters": {
@@ -1781,7 +1781,7 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          6944,
+          7392,
           192
         ],
         "parameters": {
@@ -1844,7 +1844,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          7168,
+          7616,
           384
         ],
         "parameters": {
@@ -2111,7 +2111,7 @@
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1.1,
         "position": [
-          7392,
+          8064,
           384
         ],
         "parameters": {
@@ -2240,7 +2240,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          7616,
+          8288,
           192
         ],
         "parameters": {
@@ -2269,7 +2269,7 @@
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1.1,
         "position": [
-          7616,
+          8288,
           0
         ],
         "parameters": {
@@ -2295,7 +2295,7 @@
         "type": "n8n-nodes-base.executeWorkflow",
         "typeVersion": 1.3,
         "position": [
-          8736,
+          9408,
           192
         ],
         "parameters": {
@@ -2414,7 +2414,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          8960,
+          9632,
           192
         ],
         "parameters": {
@@ -2427,7 +2427,7 @@
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1.1,
         "position": [
-          9184,
+          9856,
           192
         ],
         "parameters": {
@@ -2568,7 +2568,7 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          9408,
+          10080,
           192
         ],
         "parameters": {
@@ -2603,7 +2603,7 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          9632,
+          10304,
           192
         ],
         "parameters": {
@@ -2637,7 +2637,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          9856,
+          10528,
           192
         ],
         "parameters": {
@@ -2650,7 +2650,7 @@
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "position": [
-          9856,
+          10528,
           384
         ],
         "parameters": {
@@ -2670,7 +2670,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          10080,
+          10752,
           384
         ],
         "parameters": {
@@ -2685,7 +2685,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          10304,
+          10976,
           384
         ],
         "parameters": {
@@ -2707,7 +2707,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          10528,
+          11200,
           192
         ],
         "parameters": {
@@ -2732,7 +2732,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          10752,
+          11648,
           192
         ],
         "parameters": {
@@ -2767,7 +2767,7 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          10976,
+          11872,
           192
         ],
         "parameters": {
@@ -2830,7 +2830,7 @@
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1.1,
         "position": [
-          11200,
+          12096,
           192
         ],
         "parameters": {
@@ -2966,7 +2966,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          11200,
+          12096,
           384
         ],
         "parameters": {
@@ -3072,7 +3072,7 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          11424,
+          12320,
           384
         ],
         "parameters": {
@@ -3133,7 +3133,7 @@
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1.1,
         "position": [
-          11648,
+          12544,
           384
         ],
         "parameters": {
@@ -3267,7 +3267,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          11872,
+          12768,
           384
         ],
         "parameters": {
@@ -3296,7 +3296,7 @@
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1.1,
         "position": [
-          11424,
+          12320,
           192
         ],
         "parameters": {
@@ -3322,7 +3322,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          11648,
+          12544,
           192
         ],
         "parameters": {
@@ -3335,7 +3335,7 @@
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1.1,
         "position": [
-          12096,
+          12992,
           0
         ],
         "parameters": {
@@ -3361,8 +3361,8 @@
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1.1,
         "position": [
-          12320,
-          192
+          13216,
+          0
         ],
         "parameters": {
           "operation": "get",
@@ -3389,7 +3389,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          12544,
+          13440,
           192
         ],
         "parameters": {
@@ -3422,7 +3422,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          12768,
+          13664,
           192
         ],
         "parameters": {
@@ -3435,7 +3435,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          12992,
+          13888,
           192
         ],
         "parameters": {
@@ -3448,7 +3448,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          13440,
+          14336,
           192
         ],
         "parameters": {
@@ -3461,7 +3461,7 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          13664,
+          14560,
           192
         ],
         "parameters": {
@@ -3496,7 +3496,7 @@
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.4,
         "position": [
-          13888,
+          14784,
           192
         ],
         "parameters": {
@@ -3516,7 +3516,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          14112,
+          15008,
           192
         ],
         "parameters": {
@@ -3531,7 +3531,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          14336,
+          15232,
           192
         ],
         "parameters": {
@@ -3552,7 +3552,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          14560,
+          15456,
           192
         ],
         "parameters": {
@@ -3567,7 +3567,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          15456,
+          16352,
           192
         ],
         "parameters": {
@@ -3837,7 +3837,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          15680,
+          16800,
           192
         ],
         "parameters": {
@@ -3850,7 +3850,7 @@
         "type": "n8n-nodes-base.dataTable",
         "typeVersion": 1.1,
         "position": [
-          15904,
+          17024,
           192
         ],
         "parameters": {
@@ -3985,7 +3985,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          16128,
+          17248,
           192
         ],
         "parameters": {
@@ -4014,7 +4014,7 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          11872,
+          12768,
           192
         ],
         "parameters": {
@@ -4050,7 +4050,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          12096,
+          12992,
           192
         ],
         "parameters": {
@@ -4079,7 +4079,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          8512,
+          9184,
           192
         ],
         "parameters": {
@@ -4092,7 +4092,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          4928,
+          5152,
           192
         ],
         "parameters": {
@@ -4107,7 +4107,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          5152,
+          5376,
           192
         ],
         "parameters": {
@@ -4375,7 +4375,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          5376,
+          5824,
           192
         ],
         "parameters": {
@@ -4420,7 +4420,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          4928,
+          5152,
           0
         ],
         "parameters": {
@@ -4433,7 +4433,7 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          8288,
+          8960,
           192
         ],
         "parameters": {
@@ -4468,7 +4468,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          8064,
+          8736,
           192
         ],
         "parameters": {
@@ -4482,7 +4482,7 @@
         "typeVersion": 1.1,
         "alwaysOutputData": true,
         "position": [
-          7840,
+          8512,
           192
         ],
         "parameters": {
@@ -4508,8 +4508,8 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          6944,
-          0
+          7616,
+          192
         ],
         "parameters": {
           "jsCode": "// Every figure row belongs to the previous draft's plan. A new draft can move, drop or add a\n// slot, so they are retired before the new plan is authored; the hero keeps its approval.\n// One sentinel item when there is nothing to retire, because a node with no items stops the\n// branch and the publish path behind it.\nconst row = $('select_article_to_queue').first().json;\nconst rows = $('read_asset_rows_for_entry').all().map((i) => i.json || {});\nconst figures = rows.filter((r) => /^figure_\\d+$/.test(String(r.ASSET_TYPE || '')));\nif (!figures.length) return [{ json: { ENTRY_ID: row.ENTRY_ID, ASSET_TYPE: '__none__' } }];\nreturn figures.map((r) => ({ json: { ENTRY_ID: String(r.ENTRY_ID || row.ENTRY_ID), ASSET_TYPE: String(r.ASSET_TYPE) } }));\n"
@@ -4522,7 +4522,7 @@
         "typeVersion": 1.1,
         "alwaysOutputData": true,
         "position": [
-          7168,
+          7840,
           192
         ],
         "parameters": {
@@ -4573,7 +4573,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          7392,
+          8064,
           192
         ],
         "parameters": {
@@ -4586,7 +4586,7 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          2688,
+          2912,
           192
         ],
         "parameters": {
@@ -4621,7 +4621,7 @@
         "typeVersion": 1.3,
         "onError": "continueErrorOutput",
         "position": [
-          2912,
+          3136,
           384
         ],
         "parameters": {
@@ -4761,7 +4761,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          3136,
+          3360,
           384
         ],
         "parameters": {
@@ -4774,7 +4774,7 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          3360,
+          3584,
           384
         ],
         "parameters": {
@@ -4838,7 +4838,7 @@
         "type": "n8n-nodes-base.slack",
         "typeVersion": 2.3,
         "position": [
-          3584,
+          3808,
           384
         ],
         "parameters": {
@@ -4901,7 +4901,7 @@
         "type": "n8n-nodes-base.switch",
         "typeVersion": 3.2,
         "position": [
-          3808,
+          4032,
           384
         ],
         "parameters": {
@@ -5006,7 +5006,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          4032,
+          4256,
           192
         ],
         "parameters": {
@@ -5021,7 +5021,7 @@
         "retryOnFail": true,
         "maxTries": 3,
         "position": [
-          4256,
+          4480,
           192
         ],
         "parameters": {
@@ -5307,7 +5307,7 @@
         "type": "n8n-nodes-base.executeCommand",
         "typeVersion": 1,
         "position": [
-          13216,
+          14112,
           192
         ],
         "parameters": {
@@ -5322,7 +5322,7 @@
         "typeVersion": 2,
         "executeOnce": true,
         "position": [
-          14784,
+          15680,
           192
         ],
         "parameters": {
@@ -5335,7 +5335,7 @@
         "type": "n8n-nodes-base.executeCommand",
         "typeVersion": 1,
         "position": [
-          15008,
+          15904,
           192
         ],
         "parameters": {
@@ -5350,11 +5350,571 @@
         "typeVersion": 2,
         "executeOnce": true,
         "position": [
-          15232,
+          16128,
           192
         ],
         "parameters": {
           "jsCode": "const fs = require('fs');\nconst id = $execution.id;\nconst out = String($input.first().json.stdout || '');\nconst m = out.match(/^COMMIT_SHA=([0-9a-f]{40})$/m);\ntry {\n  fs.rmSync('/tmp/alvsanand-' + id, { recursive: true, force: true });\n  for (const f of ['/tmp/key-' + id, '/tmp/commit-msg-' + id + '.txt', '/tmp/known_hosts-' + id]) {\n    try { fs.rmSync(f, { force: true }); } catch (e) {}\n  }\n} catch (e) {}\nif (!m) throw new Error('git push did not report a commit sha: ' + out.slice(-500));\nreturn [{ json: { ...$('build_commit_files').first().json, COMMIT_SHA: m[1] } }];\n"
+        }
+      },
+      {
+        "id": "b0a4d001-0001-4001-8001-000000000001",
+        "name": "board_status_in_progress",
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.3,
+        "position": [
+          1792,
+          192
+        ],
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "RkPMwWHhsYhCOV2M",
+            "mode": "list",
+            "cachedResultName": "GitHub Board Status",
+            "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+              "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+              "STATUS": "IN_PROGRESS",
+              "PUBLISHED_URL": ""
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "LINK",
+                "displayName": "LINK",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "ENTRY_ID",
+                "displayName": "ENTRY_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "STATUS",
+                "displayName": "STATUS",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "PUBLISHED_URL",
+                "displayName": "PUBLISHED_URL",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "b0a4d001-0001-4001-8001-000000000002",
+        "name": "board_status_draft_review",
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.3,
+        "position": [
+          6496,
+          192
+        ],
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "RkPMwWHhsYhCOV2M",
+            "mode": "list",
+            "cachedResultName": "GitHub Board Status",
+            "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+              "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+              "STATUS": "WAITING_APPROVAL",
+              "PUBLISHED_URL": ""
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "LINK",
+                "displayName": "LINK",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "ENTRY_ID",
+                "displayName": "ENTRY_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "STATUS",
+                "displayName": "STATUS",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "PUBLISHED_URL",
+                "displayName": "PUBLISHED_URL",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "b0a4d001-0001-4001-8001-000000000003",
+        "name": "board_status_assets_running",
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.3,
+        "position": [
+          7392,
+          0
+        ],
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "RkPMwWHhsYhCOV2M",
+            "mode": "list",
+            "cachedResultName": "GitHub Board Status",
+            "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+              "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+              "STATUS": "IN_PROGRESS",
+              "PUBLISHED_URL": ""
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "LINK",
+                "displayName": "LINK",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "ENTRY_ID",
+                "displayName": "ENTRY_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "STATUS",
+                "displayName": "STATUS",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "PUBLISHED_URL",
+                "displayName": "PUBLISHED_URL",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "b0a4d001-0001-4001-8001-000000000004",
+        "name": "board_status_asset_review",
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.3,
+        "position": [
+          11424,
+          192
+        ],
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "RkPMwWHhsYhCOV2M",
+            "mode": "list",
+            "cachedResultName": "GitHub Board Status",
+            "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+              "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+              "STATUS": "WAITING_APPROVAL",
+              "PUBLISHED_URL": ""
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "LINK",
+                "displayName": "LINK",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "ENTRY_ID",
+                "displayName": "ENTRY_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "STATUS",
+                "displayName": "STATUS",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "PUBLISHED_URL",
+                "displayName": "PUBLISHED_URL",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "b0a4d001-0001-4001-8001-000000000005",
+        "name": "board_status_published",
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.3,
+        "position": [
+          16576,
+          192
+        ],
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "RkPMwWHhsYhCOV2M",
+            "mode": "list",
+            "cachedResultName": "GitHub Board Status",
+            "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+              "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+              "STATUS": "PUBLISHED",
+              "PUBLISHED_URL": "={{ $('build_commit_files').first().json.PUBLISHED_URL }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "LINK",
+                "displayName": "LINK",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "ENTRY_ID",
+                "displayName": "ENTRY_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "STATUS",
+                "displayName": "STATUS",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "PUBLISHED_URL",
+                "displayName": "PUBLISHED_URL",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "b0a4d001-0001-4001-8001-000000000006",
+        "name": "board_status_error",
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.3,
+        "position": [
+          5600,
+          192
+        ],
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "RkPMwWHhsYhCOV2M",
+            "mode": "list",
+            "cachedResultName": "GitHub Board Status",
+            "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+              "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+              "STATUS": "ERROR",
+              "PUBLISHED_URL": ""
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "LINK",
+                "displayName": "LINK",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "ENTRY_ID",
+                "displayName": "ENTRY_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "STATUS",
+                "displayName": "STATUS",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "PUBLISHED_URL",
+                "displayName": "PUBLISHED_URL",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "b0a4d001-0001-4001-8001-000000000007",
+        "name": "board_status_cancelled",
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.3,
+        "position": [
+          7840,
+          384
+        ],
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "RkPMwWHhsYhCOV2M",
+            "mode": "list",
+            "cachedResultName": "GitHub Board Status",
+            "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+              "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+              "STATUS": "CANCELLED",
+              "PUBLISHED_URL": ""
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "LINK",
+                "displayName": "LINK",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "ENTRY_ID",
+                "displayName": "ENTRY_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "STATUS",
+                "displayName": "STATUS",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "PUBLISHED_URL",
+                "displayName": "PUBLISHED_URL",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "b0a4d001-0001-4001-8001-000000000008",
+        "name": "board_status_blocked",
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.3,
+        "position": [
+          13216,
+          192
+        ],
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "RkPMwWHhsYhCOV2M",
+            "mode": "list",
+            "cachedResultName": "GitHub Board Status",
+            "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+              "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+              "STATUS": "BLOCKED",
+              "PUBLISHED_URL": ""
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "LINK",
+                "displayName": "LINK",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "ENTRY_ID",
+                "displayName": "ENTRY_ID",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "STATUS",
+                "displayName": "STATUS",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              },
+              {
+                "id": "PUBLISHED_URL",
+                "displayName": "PUBLISHED_URL",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {}
         }
       }
     ],
@@ -5451,7 +6011,7 @@
         "main": [
           [
             {
-              "node": "switch_phase",
+              "node": "board_status_in_progress",
               "type": "main",
               "index": 0
             }
@@ -5607,7 +6167,7 @@
         "main": [
           [
             {
-              "node": "notify_article_review",
+              "node": "board_status_draft_review",
               "type": "main",
               "index": 0
             }
@@ -5647,7 +6207,7 @@
         "main": [
           [
             {
-              "node": "figures_to_retire",
+              "node": "board_status_assets_running",
               "type": "main",
               "index": 0
             }
@@ -5687,7 +6247,7 @@
         "main": [
           [
             {
-              "node": "retire_asset_rows",
+              "node": "board_status_cancelled",
               "type": "main",
               "index": 0
             }
@@ -5826,7 +6386,7 @@
         "main": [
           [
             {
-              "node": "notify_asset_review",
+              "node": "board_status_asset_review",
               "type": "main",
               "index": 0
             }
@@ -6056,7 +6616,7 @@
         "main": [
           [
             {
-              "node": "asset_paths",
+              "node": "board_status_published",
               "type": "main",
               "index": 0
             }
@@ -6140,7 +6700,7 @@
         "main": [
           [
             {
-              "node": "notify_draft_failed",
+              "node": "board_status_error",
               "type": "main",
               "index": 0
             }
@@ -6433,6 +6993,94 @@
             }
           ]
         ]
+      },
+      "notify_assets_blocked": {
+        "main": [
+          [
+            {
+              "node": "board_status_blocked",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "board_status_in_progress": {
+        "main": [
+          [
+            {
+              "node": "switch_phase",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "board_status_draft_review": {
+        "main": [
+          [
+            {
+              "node": "notify_article_review",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "board_status_assets_running": {
+        "main": [
+          [
+            {
+              "node": "figures_to_retire",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "board_status_asset_review": {
+        "main": [
+          [
+            {
+              "node": "notify_asset_review",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "board_status_published": {
+        "main": [
+          [
+            {
+              "node": "asset_paths",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "board_status_error": {
+        "main": [
+          [
+            {
+              "node": "notify_draft_failed",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "board_status_cancelled": {
+        "main": [
+          [
+            {
+              "node": "retire_asset_rows",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
       }
     },
     "nodeGroups": [],
@@ -6440,10 +7088,20 @@
     "name": null,
     "description": null,
     "autosaved": false,
-    "createdAt": "2026-12-09T19:52:06.306Z",
-    "updatedAt": "2026-12-09T19:52:06.306Z"
+    "createdAt": "2026-12-12T20:06:18.846Z",
+    "updatedAt": "2026-12-12T20:06:18.846Z",
+    "workflowPublishHistory": [
+      {
+        "id": 1772,
+        "workflowId": "sKsjxDDW40TATaS6",
+        "versionId": "d82e73b6-2a42-4473-a451-c5c80007faf2",
+        "event": "activated",
+        "userId": "83289481-80d9-4bba-906f-8b49aff6b65d",
+        "createdAt": "2026-12-12T20:06:53.825Z"
+      }
+    ]
   },
-  "activeVersionId": "3243746c-e2d4-4bc9-9181-05c06e0e9358",
+  "activeVersionId": "d82e73b6-2a42-4473-a451-c5c80007faf2",
   "connections": {
     "click_trigger": {
       "main": [
@@ -6537,7 +7195,7 @@
       "main": [
         [
           {
-            "node": "switch_phase",
+            "node": "board_status_in_progress",
             "type": "main",
             "index": 0
           }
@@ -6693,7 +7351,7 @@
       "main": [
         [
           {
-            "node": "notify_article_review",
+            "node": "board_status_draft_review",
             "type": "main",
             "index": 0
           }
@@ -6733,7 +7391,7 @@
       "main": [
         [
           {
-            "node": "figures_to_retire",
+            "node": "board_status_assets_running",
             "type": "main",
             "index": 0
           }
@@ -6773,7 +7431,7 @@
       "main": [
         [
           {
-            "node": "retire_asset_rows",
+            "node": "board_status_cancelled",
             "type": "main",
             "index": 0
           }
@@ -6912,7 +7570,7 @@
       "main": [
         [
           {
-            "node": "notify_asset_review",
+            "node": "board_status_asset_review",
             "type": "main",
             "index": 0
           }
@@ -7142,7 +7800,7 @@
       "main": [
         [
           {
-            "node": "asset_paths",
+            "node": "board_status_published",
             "type": "main",
             "index": 0
           }
@@ -7226,7 +7884,7 @@
       "main": [
         [
           {
-            "node": "notify_draft_failed",
+            "node": "board_status_error",
             "type": "main",
             "index": 0
           }
@@ -7519,9 +8177,98 @@
           }
         ]
       ]
+    },
+    "notify_assets_blocked": {
+      "main": [
+        [
+          {
+            "node": "board_status_blocked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "board_status_in_progress": {
+      "main": [
+        [
+          {
+            "node": "switch_phase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "board_status_draft_review": {
+      "main": [
+        [
+          {
+            "node": "notify_article_review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "board_status_assets_running": {
+      "main": [
+        [
+          {
+            "node": "figures_to_retire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "board_status_asset_review": {
+      "main": [
+        [
+          {
+            "node": "notify_asset_review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "board_status_published": {
+      "main": [
+        [
+          {
+            "node": "asset_paths",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "board_status_error": {
+      "main": [
+        [
+          {
+            "node": "notify_draft_failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "board_status_cancelled": {
+      "main": [
+        [
+          {
+            "node": "retire_asset_rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "createdAt": "2026-10-16T03:27:31.927Z",
+  "description": null,
   "id": "sKsjxDDW40TATaS6",
   "isArchived": false,
   "meta": null,
@@ -7991,7 +8738,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        1792,
+        2016,
         192
       ],
       "parameters": {
@@ -8074,7 +8821,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2016,
+        2240,
         192
       ],
       "parameters": {
@@ -8111,7 +8858,7 @@
       "maxTries": 3,
       "onError": "continueRegularOutput",
       "position": [
-        2240,
+        2464,
         384
       ],
       "parameters": {
@@ -8127,7 +8874,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2464,
+        2688,
         192
       ],
       "parameters": {
@@ -8141,7 +8888,7 @@
       "typeVersion": 1.3,
       "onError": "continueErrorOutput",
       "position": [
-        4480,
+        4704,
         0
       ],
       "parameters": {
@@ -8367,7 +9114,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4704,
+        4928,
         0
       ],
       "parameters": {
@@ -8401,7 +9148,7 @@
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
       "position": [
-        5600,
+        6048,
         192
       ],
       "parameters": {
@@ -8414,7 +9161,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5152,
+        5376,
         0
       ],
       "parameters": {
@@ -8427,7 +9174,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        5376,
+        5600,
         0
       ],
       "parameters": {
@@ -8530,7 +9277,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5600,
+        5824,
         0
       ],
       "parameters": {
@@ -8544,8 +9291,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        5824,
-        192
+        6048,
+        0
       ],
       "parameters": {
         "resource": "file",
@@ -8570,7 +9317,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        6048,
+        6272,
         192
       ],
       "parameters": {
@@ -8853,7 +9600,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        6272,
+        6720,
         192
       ],
       "parameters": {
@@ -8888,7 +9635,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        6496,
+        6944,
         192
       ],
       "parameters": {
@@ -8953,7 +9700,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        6720,
+        7168,
         0
       ],
       "parameters": {
@@ -9221,7 +9968,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        6720,
+        7168,
         192
       ],
       "parameters": {
@@ -9305,7 +10052,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        6944,
+        7392,
         192
       ],
       "parameters": {
@@ -9368,7 +10115,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        7168,
+        7616,
         384
       ],
       "parameters": {
@@ -9635,7 +10382,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        7392,
+        8064,
         384
       ],
       "parameters": {
@@ -9764,7 +10511,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        7616,
+        8288,
         192
       ],
       "parameters": {
@@ -9793,7 +10540,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        7616,
+        8288,
         0
       ],
       "parameters": {
@@ -9819,7 +10566,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        8736,
+        9408,
         192
       ],
       "parameters": {
@@ -9938,7 +10685,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        8960,
+        9632,
         192
       ],
       "parameters": {
@@ -9951,7 +10698,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        9184,
+        9856,
         192
       ],
       "parameters": {
@@ -10092,7 +10839,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        9408,
+        10080,
         192
       ],
       "parameters": {
@@ -10127,7 +10874,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        9632,
+        10304,
         192
       ],
       "parameters": {
@@ -10161,7 +10908,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        9856,
+        10528,
         192
       ],
       "parameters": {
@@ -10174,7 +10921,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        9856,
+        10528,
         384
       ],
       "parameters": {
@@ -10194,7 +10941,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        10080,
+        10752,
         384
       ],
       "parameters": {
@@ -10209,7 +10956,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        10304,
+        10976,
         384
       ],
       "parameters": {
@@ -10231,7 +10978,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        10528,
+        11200,
         192
       ],
       "parameters": {
@@ -10256,7 +11003,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        10752,
+        11648,
         192
       ],
       "parameters": {
@@ -10291,7 +11038,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        10976,
+        11872,
         192
       ],
       "parameters": {
@@ -10354,7 +11101,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        11200,
+        12096,
         192
       ],
       "parameters": {
@@ -10490,7 +11237,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        11200,
+        12096,
         384
       ],
       "parameters": {
@@ -10596,7 +11343,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        11424,
+        12320,
         384
       ],
       "parameters": {
@@ -10657,7 +11404,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        11648,
+        12544,
         384
       ],
       "parameters": {
@@ -10791,7 +11538,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        11872,
+        12768,
         384
       ],
       "parameters": {
@@ -10820,7 +11567,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        11424,
+        12320,
         192
       ],
       "parameters": {
@@ -10846,7 +11593,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        11648,
+        12544,
         192
       ],
       "parameters": {
@@ -10859,7 +11606,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        12096,
+        12992,
         0
       ],
       "parameters": {
@@ -10885,8 +11632,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        12320,
-        192
+        13216,
+        0
       ],
       "parameters": {
         "operation": "get",
@@ -10913,7 +11660,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        12544,
+        13440,
         192
       ],
       "parameters": {
@@ -10946,7 +11693,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        12768,
+        13664,
         192
       ],
       "parameters": {
@@ -10959,7 +11706,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        12992,
+        13888,
         192
       ],
       "parameters": {
@@ -10972,7 +11719,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        13440,
+        14336,
         192
       ],
       "parameters": {
@@ -10985,7 +11732,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        13664,
+        14560,
         192
       ],
       "parameters": {
@@ -11020,7 +11767,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        13888,
+        14784,
         192
       ],
       "parameters": {
@@ -11040,7 +11787,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        14112,
+        15008,
         192
       ],
       "parameters": {
@@ -11055,7 +11802,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        14336,
+        15232,
         192
       ],
       "parameters": {
@@ -11076,7 +11823,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        14560,
+        15456,
         192
       ],
       "parameters": {
@@ -11091,7 +11838,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        15456,
+        16352,
         192
       ],
       "parameters": {
@@ -11361,7 +12108,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        15680,
+        16800,
         192
       ],
       "parameters": {
@@ -11374,7 +12121,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        15904,
+        17024,
         192
       ],
       "parameters": {
@@ -11509,7 +12256,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        16128,
+        17248,
         192
       ],
       "parameters": {
@@ -11538,7 +12285,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        11872,
+        12768,
         192
       ],
       "parameters": {
@@ -11574,7 +12321,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        12096,
+        12992,
         192
       ],
       "parameters": {
@@ -11603,7 +12350,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        8512,
+        9184,
         192
       ],
       "parameters": {
@@ -11616,7 +12363,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4928,
+        5152,
         192
       ],
       "parameters": {
@@ -11631,7 +12378,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        5152,
+        5376,
         192
       ],
       "parameters": {
@@ -11899,7 +12646,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        5376,
+        5824,
         192
       ],
       "parameters": {
@@ -11944,7 +12691,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4928,
+        5152,
         0
       ],
       "parameters": {
@@ -11957,7 +12704,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        8288,
+        8960,
         192
       ],
       "parameters": {
@@ -11992,7 +12739,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        8064,
+        8736,
         192
       ],
       "parameters": {
@@ -12006,7 +12753,7 @@
       "typeVersion": 1.1,
       "alwaysOutputData": true,
       "position": [
-        7840,
+        8512,
         192
       ],
       "parameters": {
@@ -12032,8 +12779,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6944,
-        0
+        7616,
+        192
       ],
       "parameters": {
         "jsCode": "// Every figure row belongs to the previous draft's plan. A new draft can move, drop or add a\n// slot, so they are retired before the new plan is authored; the hero keeps its approval.\n// One sentinel item when there is nothing to retire, because a node with no items stops the\n// branch and the publish path behind it.\nconst row = $('select_article_to_queue').first().json;\nconst rows = $('read_asset_rows_for_entry').all().map((i) => i.json || {});\nconst figures = rows.filter((r) => /^figure_\\d+$/.test(String(r.ASSET_TYPE || '')));\nif (!figures.length) return [{ json: { ENTRY_ID: row.ENTRY_ID, ASSET_TYPE: '__none__' } }];\nreturn figures.map((r) => ({ json: { ENTRY_ID: String(r.ENTRY_ID || row.ENTRY_ID), ASSET_TYPE: String(r.ASSET_TYPE) } }));\n"
@@ -12046,7 +12793,7 @@
       "typeVersion": 1.1,
       "alwaysOutputData": true,
       "position": [
-        7168,
+        7840,
         192
       ],
       "parameters": {
@@ -12097,7 +12844,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        7392,
+        8064,
         192
       ],
       "parameters": {
@@ -12110,7 +12857,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2688,
+        2912,
         192
       ],
       "parameters": {
@@ -12145,7 +12892,7 @@
       "typeVersion": 1.3,
       "onError": "continueErrorOutput",
       "position": [
-        2912,
+        3136,
         384
       ],
       "parameters": {
@@ -12285,7 +13032,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3136,
+        3360,
         384
       ],
       "parameters": {
@@ -12298,7 +13045,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        3360,
+        3584,
         384
       ],
       "parameters": {
@@ -12362,7 +13109,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        3584,
+        3808,
         384
       ],
       "parameters": {
@@ -12425,7 +13172,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        3808,
+        4032,
         384
       ],
       "parameters": {
@@ -12530,7 +13277,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4032,
+        4256,
         192
       ],
       "parameters": {
@@ -12545,7 +13292,7 @@
       "retryOnFail": true,
       "maxTries": 3,
       "position": [
-        4256,
+        4480,
         192
       ],
       "parameters": {
@@ -12831,7 +13578,7 @@
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
       "position": [
-        13216,
+        14112,
         192
       ],
       "parameters": {
@@ -12846,7 +13593,7 @@
       "typeVersion": 2,
       "executeOnce": true,
       "position": [
-        14784,
+        15680,
         192
       ],
       "parameters": {
@@ -12859,7 +13606,7 @@
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
       "position": [
-        15008,
+        15904,
         192
       ],
       "parameters": {
@@ -12874,14 +13621,581 @@
       "typeVersion": 2,
       "executeOnce": true,
       "position": [
-        15232,
+        16128,
         192
       ],
       "parameters": {
         "jsCode": "const fs = require('fs');\nconst id = $execution.id;\nconst out = String($input.first().json.stdout || '');\nconst m = out.match(/^COMMIT_SHA=([0-9a-f]{40})$/m);\ntry {\n  fs.rmSync('/tmp/alvsanand-' + id, { recursive: true, force: true });\n  for (const f of ['/tmp/key-' + id, '/tmp/commit-msg-' + id + '.txt', '/tmp/known_hosts-' + id]) {\n    try { fs.rmSync(f, { force: true }); } catch (e) {}\n  }\n} catch (e) {}\nif (!m) throw new Error('git push did not report a commit sha: ' + out.slice(-500));\nreturn [{ json: { ...$('build_commit_files').first().json, COMMIT_SHA: m[1] } }];\n"
       }
+    },
+    {
+      "id": "b0a4d001-0001-4001-8001-000000000001",
+      "name": "board_status_in_progress",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1792,
+        192
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "RkPMwWHhsYhCOV2M",
+          "mode": "list",
+          "cachedResultName": "GitHub Board Status",
+          "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+            "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+            "STATUS": "IN_PROGRESS",
+            "PUBLISHED_URL": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "LINK",
+              "displayName": "LINK",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ENTRY_ID",
+              "displayName": "ENTRY_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "STATUS",
+              "displayName": "STATUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "PUBLISHED_URL",
+              "displayName": "PUBLISHED_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b0a4d001-0001-4001-8001-000000000002",
+      "name": "board_status_draft_review",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        6496,
+        192
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "RkPMwWHhsYhCOV2M",
+          "mode": "list",
+          "cachedResultName": "GitHub Board Status",
+          "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+            "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+            "STATUS": "WAITING_APPROVAL",
+            "PUBLISHED_URL": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "LINK",
+              "displayName": "LINK",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ENTRY_ID",
+              "displayName": "ENTRY_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "STATUS",
+              "displayName": "STATUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "PUBLISHED_URL",
+              "displayName": "PUBLISHED_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b0a4d001-0001-4001-8001-000000000003",
+      "name": "board_status_assets_running",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        7392,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "RkPMwWHhsYhCOV2M",
+          "mode": "list",
+          "cachedResultName": "GitHub Board Status",
+          "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+            "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+            "STATUS": "IN_PROGRESS",
+            "PUBLISHED_URL": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "LINK",
+              "displayName": "LINK",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ENTRY_ID",
+              "displayName": "ENTRY_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "STATUS",
+              "displayName": "STATUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "PUBLISHED_URL",
+              "displayName": "PUBLISHED_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b0a4d001-0001-4001-8001-000000000004",
+      "name": "board_status_asset_review",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        11424,
+        192
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "RkPMwWHhsYhCOV2M",
+          "mode": "list",
+          "cachedResultName": "GitHub Board Status",
+          "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+            "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+            "STATUS": "WAITING_APPROVAL",
+            "PUBLISHED_URL": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "LINK",
+              "displayName": "LINK",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ENTRY_ID",
+              "displayName": "ENTRY_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "STATUS",
+              "displayName": "STATUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "PUBLISHED_URL",
+              "displayName": "PUBLISHED_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b0a4d001-0001-4001-8001-000000000005",
+      "name": "board_status_published",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        16576,
+        192
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "RkPMwWHhsYhCOV2M",
+          "mode": "list",
+          "cachedResultName": "GitHub Board Status",
+          "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+            "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+            "STATUS": "PUBLISHED",
+            "PUBLISHED_URL": "={{ $('build_commit_files').first().json.PUBLISHED_URL }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "LINK",
+              "displayName": "LINK",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ENTRY_ID",
+              "displayName": "ENTRY_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "STATUS",
+              "displayName": "STATUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "PUBLISHED_URL",
+              "displayName": "PUBLISHED_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b0a4d001-0001-4001-8001-000000000006",
+      "name": "board_status_error",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        5600,
+        192
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "RkPMwWHhsYhCOV2M",
+          "mode": "list",
+          "cachedResultName": "GitHub Board Status",
+          "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+            "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+            "STATUS": "ERROR",
+            "PUBLISHED_URL": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "LINK",
+              "displayName": "LINK",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ENTRY_ID",
+              "displayName": "ENTRY_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "STATUS",
+              "displayName": "STATUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "PUBLISHED_URL",
+              "displayName": "PUBLISHED_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b0a4d001-0001-4001-8001-000000000007",
+      "name": "board_status_cancelled",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        7840,
+        384
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "RkPMwWHhsYhCOV2M",
+          "mode": "list",
+          "cachedResultName": "GitHub Board Status",
+          "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+            "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+            "STATUS": "CANCELLED",
+            "PUBLISHED_URL": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "LINK",
+              "displayName": "LINK",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ENTRY_ID",
+              "displayName": "ENTRY_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "STATUS",
+              "displayName": "STATUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "PUBLISHED_URL",
+              "displayName": "PUBLISHED_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b0a4d001-0001-4001-8001-000000000008",
+      "name": "board_status_blocked",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        13216,
+        192
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "RkPMwWHhsYhCOV2M",
+          "mode": "list",
+          "cachedResultName": "GitHub Board Status",
+          "cachedResultUrl": "/workflow/RkPMwWHhsYhCOV2M"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "LINK": "={{ $('select_article_to_queue').first().json.LINK }}",
+            "ENTRY_ID": "={{ $('select_article_to_queue').first().json.ENTRY_ID }}",
+            "STATUS": "BLOCKED",
+            "PUBLISHED_URL": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "LINK",
+              "displayName": "LINK",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ENTRY_ID",
+              "displayName": "ENTRY_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "STATUS",
+              "displayName": "STATUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "PUBLISHED_URL",
+              "displayName": "PUBLISHED_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      }
     }
   ],
+  "parentFolder": {
+    "id": "Gha7tyr1jd6DhAe5",
+    "name": "AI",
+    "parentFolderId": null,
+    "createdAt": "2025-05-21T17:48:44.176Z",
+    "updatedAt": "2026-04-28T13:50:49.708Z"
+  },
   "pinData": {},
   "settings": {
     "executionTimeout": 3600,
@@ -12897,10 +14211,22 @@
       "role": "workflow:owner",
       "workflowId": "sKsjxDDW40TATaS6",
       "projectId": "zcGU09G6dy4Oah3l",
+      "project": {
+        "id": "zcGU09G6dy4Oah3l",
+        "name": "no name <admin@example.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "83289481-80d9-4bba-906f-8b49aff6b65d",
+        "createdAt": "2025-05-10T07:47:06.870Z",
+        "updatedAt": "2025-05-10T07:47:20.397Z"
+      },
       "createdAt": "2026-10-16T03:27:31.927Z",
       "updatedAt": "2026-10-16T03:27:31.927Z"
     }
   ],
+  "sourceWorkflowId": null,
   "staticData": {
     "node:schedule_trigger": {
       "recurrenceRules": [
@@ -12913,6 +14239,7 @@
   },
   "tags": [],
   "triggerCount": 2,
-  "updatedAt": "2026-12-09T19:52:06.221Z",
-  "versionId": "3243746c-e2d4-4bc9-9181-05c06e0e9358"
+  "updatedAt": "2026-12-12T20:06:18.839Z",
+  "versionCounter": 77,
+  "versionId": "d82e73b6-2a42-4473-a451-c5c80007faf2"
 }

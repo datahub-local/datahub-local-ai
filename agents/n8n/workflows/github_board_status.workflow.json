@@ -1,0 +1,1089 @@
+{
+  "active": true,
+  "activeVersion": {
+    "versionId": "f9aa2f4a-a12c-40fa-980f-47e579b07d10",
+    "workflowId": "RkPMwWHhsYhCOV2M",
+    "nodes": [
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000001",
+        "name": "main_trigger",
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "LINK"
+              },
+              {
+                "name": "ENTRY_ID"
+              },
+              {
+                "name": "STATUS"
+              },
+              {
+                "name": "PUBLISHED_URL"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000002",
+        "name": "parse_target",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "onError": "continueErrorOutput",
+        "position": [
+          224,
+          0
+        ],
+        "parameters": {
+          "jsCode": "// Board sync follows only rows the curator imported from the GitHub board: ENTRY_ID is gh-<issue>.\n// A hand-added row is skipped, and a board row whose LINK is another issue is refused rather than\n// moving a card that is not this article's.\nconst input = $input.first().json;\nconst entry = String(input.ENTRY_ID || '').trim();\nconst link = String(input.LINK || '').trim();\nconst status = String(input.STATUS || '').trim().toUpperCase();\nconst BOARD = {\n  QUEUE: 'Ready',\n  IN_PROGRESS: 'In Progress',\n  WAITING_APPROVAL: 'Code Review',\n  PUBLISHED: 'Done',\n  ERROR: 'Blocked',\n  BLOCKED: 'Blocked',\n  CANCELLED: 'Backlog',\n};\nconst entryMatch = /^gh-(\\d+)$/.exec(entry);\nif (!entryMatch) {\n  console.log('board sync skipped: ENTRY_ID ' + (entry || '(blank)') + ' is not a board issue');\n  return [{ json: { SKIP: true } }];\n}\nconst urlMatch = /^https?:\\/\\/github\\.com\\/([^/]+)\\/([^/]+)\\/issues\\/(\\d+)(?:[/?#].*)?$/.exec(link);\nif (!urlMatch || urlMatch[3] !== entryMatch[1]) {\n  throw new Error('board row ' + entry + ' links to ' + (link || '(blank)') + ', not its own issue');\n}\nconst boardStatus = BOARD[status];\nif (!boardStatus) {\n  throw new Error('no board status for pipeline status ' + (status || '(blank)') + '; known: ' + Object.keys(BOARD).join(', '));\n}\nconst QUERY = `query($owner:String!, $repo:String!, $number:Int!) {\n  repository(owner:$owner, name:$repo) {\n    issue(number:$number) {\n      id\n      url\n      state\n      projectItems(first:20) {\n        nodes {\n          id\n          project {\n            id\n            number\n            title\n            field(name:\"Status\") {\n              ... on ProjectV2SingleSelectField { id name options { id name } }\n            }\n          }\n        }\n      }\n    }\n  }\n}`;\nreturn [{ json: {\n  SKIP: false,\n  QUERY,\n  OWNER: urlMatch[1],\n  REPO: urlMatch[2],\n  NUMBER: Number(urlMatch[3]),\n  ENTRY_ID: entry,\n  PIPELINE_STATUS: status,\n  BOARD_STATUS: boardStatus,\n  PUBLISHED_URL: String(input.PUBLISHED_URL || '').trim(),\n} }];"
+        }
+      },
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000003",
+        "name": "if_target",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          448,
+          0
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "skip",
+                "leftValue": "={{ $json.SKIP }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "looseTypeValidation": true,
+          "options": {}
+        }
+      },
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000004",
+        "name": "skip_result",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          672,
+          0
+        ],
+        "parameters": {
+          "jsCode": "return [{ json: { SYNC: 'skipped' } }];"
+        }
+      },
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000005",
+        "name": "query_issue",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 3000,
+        "onError": "continueErrorOutput",
+        "position": [
+          672,
+          192
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.github.com/graphql",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "githubAppApi",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ query: $json.QUERY, variables: { owner: $json.OWNER, repo: $json.REPO, number: $json.NUMBER } }) }}",
+          "options": {
+            "timeout": 30000
+          }
+        },
+        "credentials": {
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
+          }
+        }
+      },
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000006",
+        "name": "parse_item",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "onError": "continueErrorOutput",
+        "position": [
+          896,
+          192
+        ],
+        "parameters": {
+          "jsCode": "// The issue's own project item supplies the project, its Status field and the option ids, so no\n// board id is copied into the workflow. A renamed option or a missing card is named, not guessed.\nconst t = $('parse_target').first().json;\nconst body = $input.first().json;\nif (Array.isArray(body.errors) && body.errors.length) {\n  throw new Error('GitHub GraphQL: ' + body.errors.map((e) => e.message || JSON.stringify(e)).join('; '));\n}\nconst issue = body.data && body.data.repository && body.data.repository.issue;\nif (!issue) throw new Error('GitHub returned no issue for ' + t.OWNER + '/' + t.REPO + '#' + t.NUMBER);\nconst items = (issue.projectItems && issue.projectItems.nodes) || [];\nconst item = items.find((i) => i.project && i.project.field);\nif (!item) {\n  throw new Error(t.OWNER + '/' + t.REPO + '#' + t.NUMBER + ' is not on a project board with a Status field');\n}\nconst options = (item.project.field.options || []);\nconst option = options.find((o) => String(o.name).toLowerCase() === t.BOARD_STATUS.toLowerCase());\nif (!option) {\n  throw new Error('the board has no Status option ' + JSON.stringify(t.BOARD_STATUS) + ' (has: ' + options.map((o) => o.name).join(', ') + ')');\n}\nconst SET_MUTATION = `mutation($project:ID!, $item:ID!, $field:ID!, $option:String!) {\n  updateProjectV2ItemFieldValue(input:{projectId:$project, itemId:$item, fieldId:$field, value:{singleSelectOptionId:$option}}) {\n    projectV2Item { id }\n  }\n}`;\nconst CLOSE_MUTATION = `mutation($issue:ID!, $body:String!) {\n  addComment(input:{subjectId:$issue, body:$body}) { commentEdge { node { id } } }\n  closeIssue(input:{issueId:$issue, stateReason:COMPLETED}) { issue { id state } }\n}`;\nconst published = t.PIPELINE_STATUS === 'PUBLISHED';\nreturn [{ json: {\n  ISSUE_ID: issue.id,\n  ISSUE_URL: issue.url,\n  ITEM_ID: item.id,\n  PROJECT_ID: item.project.id,\n  FIELD_ID: item.project.field.id,\n  OPTION_ID: option.id,\n  BOARD_STATUS: t.BOARD_STATUS,\n  PIPELINE_STATUS: t.PIPELINE_STATUS,\n  CLOSE: published,\n  COMMENT: published ? 'Published: ' + (t.PUBLISHED_URL || issue.url) : '',\n  SET_MUTATION,\n  CLOSE_MUTATION,\n} }];"
+        }
+      },
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000007",
+        "name": "set_status",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 3000,
+        "onError": "continueErrorOutput",
+        "position": [
+          1120,
+          192
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.github.com/graphql",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "githubAppApi",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ query: $json.SET_MUTATION, variables: { project: $json.PROJECT_ID, item: $json.ITEM_ID, field: $json.FIELD_ID, option: $json.OPTION_ID } }) }}",
+          "options": {
+            "timeout": 30000
+          }
+        },
+        "credentials": {
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
+          }
+        }
+      },
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000008",
+        "name": "check_status",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "onError": "continueErrorOutput",
+        "position": [
+          1344,
+          384
+        ],
+        "parameters": {
+          "jsCode": "// GraphQL answers 200 with an errors array, which the HTTP node treats as success. Fail here so a\n// card that did not move is reported instead of recorded as updated.\nconst body = $input.first().json;\nif (Array.isArray(body.errors) && body.errors.length) {\n  throw new Error('GitHub GraphQL: ' + body.errors.map((e) => e.message || JSON.stringify(e)).join('; '));\n}\nreturn [{ json: { ...$('parse_item').first().json } }];"
+        }
+      },
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000009",
+        "name": "if_close",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1568,
+          384
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "close",
+                "leftValue": "={{ $('parse_item').first().json.CLOSE }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "looseTypeValidation": true,
+          "options": {}
+        }
+      },
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000010",
+        "name": "close_issue",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "retryOnFail": true,
+        "maxTries": 3,
+        "waitBetweenTries": 3000,
+        "onError": "continueErrorOutput",
+        "position": [
+          1792,
+          576
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.github.com/graphql",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "githubAppApi",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ query: $json.CLOSE_MUTATION, variables: { issue: $json.ISSUE_ID, body: $json.COMMENT } }) }}",
+          "options": {
+            "timeout": 30000
+          }
+        },
+        "credentials": {
+          "githubAppApi": {
+            "id": "HzwMtI3yonumEeXD",
+            "name": "GitHub App (coder)"
+          }
+        }
+      },
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000011",
+        "name": "set_result",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "onError": "continueErrorOutput",
+        "position": [
+          2016,
+          384
+        ],
+        "parameters": {
+          "jsCode": "// The close is a second mutation; a GraphQL error there is a 200 as well, and the card already\n// moved, so the close failure is reported and the card status stays as written.\nif ($('close_issue').isExecuted) {\n  const body = $('close_issue').first().json;\n  if (Array.isArray(body.errors) && body.errors.length) {\n    throw new Error('GitHub GraphQL: ' + body.errors.map((e) => e.message || JSON.stringify(e)).join('; '));\n  }\n}\nconst r = $('parse_item').first().json;\nreturn [{ json: {\n  SYNC: 'updated',\n  ISSUE: r.ISSUE_URL,\n  BOARD_STATUS: r.BOARD_STATUS,\n  CLOSED: $('close_issue').isExecuted,\n} }];"
+        }
+      },
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000012",
+        "name": "report_failure",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2240,
+          0
+        ],
+        "parameters": {
+          "jsCode": "// Every expected failure lands here as data instead of failing the sub-workflow: the article run\n// must keep going, and this Slack line is how a card that did not move is seen.\nconst trigger = $('main_trigger').first().json;\nconst raw = $json.error;\nconst message = typeof raw === 'string'\n  ? raw\n  : (raw && (raw.message || raw.description)) || $json.message || 'unknown error';\nreturn [{ json: {\n  LINK: String(trigger.LINK || ''),\n  ENTRY_ID: String(trigger.ENTRY_ID || ''),\n  STATUS: String(trigger.STATUS || ''),\n  MESSAGE: String(message),\n} }];"
+        }
+      },
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000013",
+        "name": "failure_result",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2464,
+          0
+        ],
+        "parameters": {
+          "jsCode": "return [{ json: { ...$json, SYNC: 'failed', MESSAGE: String($json.MESSAGE || 'unknown error') } }];"
+        }
+      },
+      {
+        "id": "9b7d3c10-0000-4000-8000-000000000014",
+        "name": "notify_sync_failed",
+        "type": "n8n-nodes-base.slack",
+        "typeVersion": 2.3,
+        "position": [
+          2688,
+          0
+        ],
+        "parameters": {
+          "select": "channel",
+          "channelId": {
+            "__rl": true,
+            "value": "C08RQNXQV3P",
+            "mode": "list",
+            "cachedResultName": "workflows"
+          },
+          "text": "=Board sync failed for {{ $json.ENTRY_ID || 'an article row' }} ({{ $json.LINK || 'no link' }}, {{ $json.STATUS }}): {{ $json.MESSAGE }}. The article run continues; the card was not moved.",
+          "otherOptions": {
+            "includeLinkToWorkflow": true
+          }
+        },
+        "credentials": {
+          "slackApi": {
+            "id": "DszMmPE7WwOjHQjz",
+            "name": "Slack account"
+          }
+        },
+        "webhookId": "b265e80f-8e78-442d-ba1e-db743f6de2c8"
+      }
+    ],
+    "connections": {
+      "main_trigger": {
+        "main": [
+          [
+            {
+              "node": "parse_target",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "parse_target": {
+        "main": [
+          [
+            {
+              "node": "if_target",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "report_failure",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "if_target": {
+        "main": [
+          [
+            {
+              "node": "skip_result",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "query_issue",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "query_issue": {
+        "main": [
+          [
+            {
+              "node": "parse_item",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "report_failure",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "parse_item": {
+        "main": [
+          [
+            {
+              "node": "set_status",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "report_failure",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "set_status": {
+        "main": [
+          [
+            {
+              "node": "check_status",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "report_failure",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "check_status": {
+        "main": [
+          [
+            {
+              "node": "if_close",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "report_failure",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "if_close": {
+        "main": [
+          [
+            {
+              "node": "close_issue",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "set_result",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "close_issue": {
+        "main": [
+          [
+            {
+              "node": "set_result",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "report_failure",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "set_result": {
+        "main": [
+          [],
+          [
+            {
+              "node": "report_failure",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "report_failure": {
+        "main": [
+          [
+            {
+              "node": "failure_result",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "failure_result": {
+        "main": [
+          [
+            {
+              "node": "notify_sync_failed",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "nodeGroups": [],
+    "authors": "no name",
+    "name": null,
+    "description": null,
+    "autosaved": false,
+    "createdAt": "2026-12-12T20:05:42.899Z",
+    "updatedAt": "2026-12-12T20:05:42.899Z",
+    "workflowPublishHistory": [
+      {
+        "id": 1770,
+        "workflowId": "RkPMwWHhsYhCOV2M",
+        "versionId": "f9aa2f4a-a12c-40fa-980f-47e579b07d10",
+        "event": "activated",
+        "userId": "83289481-80d9-4bba-906f-8b49aff6b65d",
+        "createdAt": "2026-12-12T20:06:26.131Z"
+      }
+    ]
+  },
+  "activeVersionId": "f9aa2f4a-a12c-40fa-980f-47e579b07d10",
+  "connections": {
+    "main_trigger": {
+      "main": [
+        [
+          {
+            "node": "parse_target",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parse_target": {
+      "main": [
+        [
+          {
+            "node": "if_target",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "report_failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if_target": {
+      "main": [
+        [
+          {
+            "node": "skip_result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "query_issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "query_issue": {
+      "main": [
+        [
+          {
+            "node": "parse_item",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "report_failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parse_item": {
+      "main": [
+        [
+          {
+            "node": "set_status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "report_failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set_status": {
+      "main": [
+        [
+          {
+            "node": "check_status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "report_failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_status": {
+      "main": [
+        [
+          {
+            "node": "if_close",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "report_failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if_close": {
+      "main": [
+        [
+          {
+            "node": "close_issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "set_result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "close_issue": {
+      "main": [
+        [
+          {
+            "node": "set_result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "report_failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set_result": {
+      "main": [
+        [],
+        [
+          {
+            "node": "report_failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "report_failure": {
+      "main": [
+        [
+          {
+            "node": "failure_result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "failure_result": {
+      "main": [
+        [
+          {
+            "node": "notify_sync_failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "createdAt": "2026-12-12T20:05:42.899Z",
+  "description": null,
+  "id": "RkPMwWHhsYhCOV2M",
+  "isArchived": false,
+  "meta": null,
+  "name": "GitHub Board Status",
+  "nodeGroups": [],
+  "nodes": [
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000001",
+      "name": "main_trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "LINK"
+            },
+            {
+              "name": "ENTRY_ID"
+            },
+            {
+              "name": "STATUS"
+            },
+            {
+              "name": "PUBLISHED_URL"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000002",
+      "name": "parse_target",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "onError": "continueErrorOutput",
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Board sync follows only rows the curator imported from the GitHub board: ENTRY_ID is gh-<issue>.\n// A hand-added row is skipped, and a board row whose LINK is another issue is refused rather than\n// moving a card that is not this article's.\nconst input = $input.first().json;\nconst entry = String(input.ENTRY_ID || '').trim();\nconst link = String(input.LINK || '').trim();\nconst status = String(input.STATUS || '').trim().toUpperCase();\nconst BOARD = {\n  QUEUE: 'Ready',\n  IN_PROGRESS: 'In Progress',\n  WAITING_APPROVAL: 'Code Review',\n  PUBLISHED: 'Done',\n  ERROR: 'Blocked',\n  BLOCKED: 'Blocked',\n  CANCELLED: 'Backlog',\n};\nconst entryMatch = /^gh-(\\d+)$/.exec(entry);\nif (!entryMatch) {\n  console.log('board sync skipped: ENTRY_ID ' + (entry || '(blank)') + ' is not a board issue');\n  return [{ json: { SKIP: true } }];\n}\nconst urlMatch = /^https?:\\/\\/github\\.com\\/([^/]+)\\/([^/]+)\\/issues\\/(\\d+)(?:[/?#].*)?$/.exec(link);\nif (!urlMatch || urlMatch[3] !== entryMatch[1]) {\n  throw new Error('board row ' + entry + ' links to ' + (link || '(blank)') + ', not its own issue');\n}\nconst boardStatus = BOARD[status];\nif (!boardStatus) {\n  throw new Error('no board status for pipeline status ' + (status || '(blank)') + '; known: ' + Object.keys(BOARD).join(', '));\n}\nconst QUERY = `query($owner:String!, $repo:String!, $number:Int!) {\n  repository(owner:$owner, name:$repo) {\n    issue(number:$number) {\n      id\n      url\n      state\n      projectItems(first:20) {\n        nodes {\n          id\n          project {\n            id\n            number\n            title\n            field(name:\"Status\") {\n              ... on ProjectV2SingleSelectField { id name options { id name } }\n            }\n          }\n        }\n      }\n    }\n  }\n}`;\nreturn [{ json: {\n  SKIP: false,\n  QUERY,\n  OWNER: urlMatch[1],\n  REPO: urlMatch[2],\n  NUMBER: Number(urlMatch[3]),\n  ENTRY_ID: entry,\n  PIPELINE_STATUS: status,\n  BOARD_STATUS: boardStatus,\n  PUBLISHED_URL: String(input.PUBLISHED_URL || '').trim(),\n} }];"
+      }
+    },
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000003",
+      "name": "if_target",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "skip",
+              "leftValue": "={{ $json.SKIP }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000004",
+      "name": "skip_result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { SYNC: 'skipped' } }];"
+      }
+    },
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000005",
+      "name": "query_issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/graphql",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubAppApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: $json.QUERY, variables: { owner: $json.OWNER, repo: $json.REPO, number: $json.NUMBER } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
+        }
+      }
+    },
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000006",
+      "name": "parse_item",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "onError": "continueErrorOutput",
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "jsCode": "// The issue's own project item supplies the project, its Status field and the option ids, so no\n// board id is copied into the workflow. A renamed option or a missing card is named, not guessed.\nconst t = $('parse_target').first().json;\nconst body = $input.first().json;\nif (Array.isArray(body.errors) && body.errors.length) {\n  throw new Error('GitHub GraphQL: ' + body.errors.map((e) => e.message || JSON.stringify(e)).join('; '));\n}\nconst issue = body.data && body.data.repository && body.data.repository.issue;\nif (!issue) throw new Error('GitHub returned no issue for ' + t.OWNER + '/' + t.REPO + '#' + t.NUMBER);\nconst items = (issue.projectItems && issue.projectItems.nodes) || [];\nconst item = items.find((i) => i.project && i.project.field);\nif (!item) {\n  throw new Error(t.OWNER + '/' + t.REPO + '#' + t.NUMBER + ' is not on a project board with a Status field');\n}\nconst options = (item.project.field.options || []);\nconst option = options.find((o) => String(o.name).toLowerCase() === t.BOARD_STATUS.toLowerCase());\nif (!option) {\n  throw new Error('the board has no Status option ' + JSON.stringify(t.BOARD_STATUS) + ' (has: ' + options.map((o) => o.name).join(', ') + ')');\n}\nconst SET_MUTATION = `mutation($project:ID!, $item:ID!, $field:ID!, $option:String!) {\n  updateProjectV2ItemFieldValue(input:{projectId:$project, itemId:$item, fieldId:$field, value:{singleSelectOptionId:$option}}) {\n    projectV2Item { id }\n  }\n}`;\nconst CLOSE_MUTATION = `mutation($issue:ID!, $body:String!) {\n  addComment(input:{subjectId:$issue, body:$body}) { commentEdge { node { id } } }\n  closeIssue(input:{issueId:$issue, stateReason:COMPLETED}) { issue { id state } }\n}`;\nconst published = t.PIPELINE_STATUS === 'PUBLISHED';\nreturn [{ json: {\n  ISSUE_ID: issue.id,\n  ISSUE_URL: issue.url,\n  ITEM_ID: item.id,\n  PROJECT_ID: item.project.id,\n  FIELD_ID: item.project.field.id,\n  OPTION_ID: option.id,\n  BOARD_STATUS: t.BOARD_STATUS,\n  PIPELINE_STATUS: t.PIPELINE_STATUS,\n  CLOSE: published,\n  COMMENT: published ? 'Published: ' + (t.PUBLISHED_URL || issue.url) : '',\n  SET_MUTATION,\n  CLOSE_MUTATION,\n} }];"
+      }
+    },
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000007",
+      "name": "set_status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "position": [
+        1120,
+        192
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/graphql",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubAppApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: $json.SET_MUTATION, variables: { project: $json.PROJECT_ID, item: $json.ITEM_ID, field: $json.FIELD_ID, option: $json.OPTION_ID } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
+        }
+      }
+    },
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000008",
+      "name": "check_status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "onError": "continueErrorOutput",
+      "position": [
+        1344,
+        384
+      ],
+      "parameters": {
+        "jsCode": "// GraphQL answers 200 with an errors array, which the HTTP node treats as success. Fail here so a\n// card that did not move is reported instead of recorded as updated.\nconst body = $input.first().json;\nif (Array.isArray(body.errors) && body.errors.length) {\n  throw new Error('GitHub GraphQL: ' + body.errors.map((e) => e.message || JSON.stringify(e)).join('; '));\n}\nreturn [{ json: { ...$('parse_item').first().json } }];"
+      }
+    },
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000009",
+      "name": "if_close",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        384
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "close",
+              "leftValue": "={{ $('parse_item').first().json.CLOSE }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000010",
+      "name": "close_issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "position": [
+        1792,
+        576
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/graphql",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubAppApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: $json.CLOSE_MUTATION, variables: { issue: $json.ISSUE_ID, body: $json.COMMENT } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "githubAppApi": {
+          "id": "HzwMtI3yonumEeXD",
+          "name": "GitHub App (coder)"
+        }
+      }
+    },
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000011",
+      "name": "set_result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "onError": "continueErrorOutput",
+      "position": [
+        2016,
+        384
+      ],
+      "parameters": {
+        "jsCode": "// The close is a second mutation; a GraphQL error there is a 200 as well, and the card already\n// moved, so the close failure is reported and the card status stays as written.\nif ($('close_issue').isExecuted) {\n  const body = $('close_issue').first().json;\n  if (Array.isArray(body.errors) && body.errors.length) {\n    throw new Error('GitHub GraphQL: ' + body.errors.map((e) => e.message || JSON.stringify(e)).join('; '));\n  }\n}\nconst r = $('parse_item').first().json;\nreturn [{ json: {\n  SYNC: 'updated',\n  ISSUE: r.ISSUE_URL,\n  BOARD_STATUS: r.BOARD_STATUS,\n  CLOSED: $('close_issue').isExecuted,\n} }];"
+      }
+    },
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000012",
+      "name": "report_failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Every expected failure lands here as data instead of failing the sub-workflow: the article run\n// must keep going, and this Slack line is how a card that did not move is seen.\nconst trigger = $('main_trigger').first().json;\nconst raw = $json.error;\nconst message = typeof raw === 'string'\n  ? raw\n  : (raw && (raw.message || raw.description)) || $json.message || 'unknown error';\nreturn [{ json: {\n  LINK: String(trigger.LINK || ''),\n  ENTRY_ID: String(trigger.ENTRY_ID || ''),\n  STATUS: String(trigger.STATUS || ''),\n  MESSAGE: String(message),\n} }];"
+      }
+    },
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000013",
+      "name": "failure_result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { ...$json, SYNC: 'failed', MESSAGE: String($json.MESSAGE || 'unknown error') } }];"
+      }
+    },
+    {
+      "id": "9b7d3c10-0000-4000-8000-000000000014",
+      "name": "notify_sync_failed",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2688,
+        0
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C08RQNXQV3P",
+          "mode": "list",
+          "cachedResultName": "workflows"
+        },
+        "text": "=Board sync failed for {{ $json.ENTRY_ID || 'an article row' }} ({{ $json.LINK || 'no link' }}, {{ $json.STATUS }}): {{ $json.MESSAGE }}. The article run continues; the card was not moved.",
+        "otherOptions": {
+          "includeLinkToWorkflow": true
+        }
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "DszMmPE7WwOjHQjz",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "b265e80f-8e78-442d-ba1e-db743f6de2c8"
+    }
+  ],
+  "parentFolder": null,
+  "pinData": null,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "RkPMwWHhsYhCOV2M",
+      "projectId": "zcGU09G6dy4Oah3l",
+      "project": {
+        "id": "zcGU09G6dy4Oah3l",
+        "name": "no name <admin@example.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "83289481-80d9-4bba-906f-8b49aff6b65d",
+        "createdAt": "2025-05-10T07:47:06.870Z",
+        "updatedAt": "2025-05-10T07:47:20.397Z"
+      },
+      "createdAt": "2026-12-12T20:05:42.899Z",
+      "updatedAt": "2026-12-12T20:05:42.899Z"
+    }
+  ],
+  "sourceWorkflowId": null,
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-12-12T20:05:42.899Z",
+  "versionCounter": 1,
+  "versionId": "f9aa2f4a-a12c-40fa-980f-47e579b07d10"
+}

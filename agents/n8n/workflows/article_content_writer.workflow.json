@@ -7089,17 +7089,7 @@
     "description": null,
     "autosaved": false,
     "createdAt": "2026-12-12T20:06:18.846Z",
-    "updatedAt": "2026-12-12T20:06:18.846Z",
-    "workflowPublishHistory": [
-      {
-        "id": 1772,
-        "workflowId": "sKsjxDDW40TATaS6",
-        "versionId": "d82e73b6-2a42-4473-a451-c5c80007faf2",
-        "event": "activated",
-        "userId": "83289481-80d9-4bba-906f-8b49aff6b65d",
-        "createdAt": "2026-12-12T20:06:53.825Z"
-      }
-    ]
+    "updatedAt": "2026-12-12T20:06:18.846Z"
   },
   "activeVersionId": "d82e73b6-2a42-4473-a451-c5c80007faf2",
   "connections": {
@@ -8268,7 +8258,6 @@
     }
   },
   "createdAt": "2026-10-16T03:27:31.927Z",
-  "description": null,
   "id": "sKsjxDDW40TATaS6",
   "isArchived": false,
   "meta": null,
@@ -14189,13 +14178,6 @@
       }
     }
   ],
-  "parentFolder": {
-    "id": "Gha7tyr1jd6DhAe5",
-    "name": "AI",
-    "parentFolderId": null,
-    "createdAt": "2025-05-21T17:48:44.176Z",
-    "updatedAt": "2026-04-28T13:50:49.708Z"
-  },
   "pinData": {},
   "settings": {
     "executionTimeout": 3600,
@@ -14211,22 +14193,10 @@
       "role": "workflow:owner",
       "workflowId": "sKsjxDDW40TATaS6",
       "projectId": "zcGU09G6dy4Oah3l",
-      "project": {
-        "id": "zcGU09G6dy4Oah3l",
-        "name": "no name <admin@example.com>",
-        "type": "personal",
-        "icon": null,
-        "description": null,
-        "customTelemetryTags": [],
-        "creatorId": "83289481-80d9-4bba-906f-8b49aff6b65d",
-        "createdAt": "2025-05-10T07:47:06.870Z",
-        "updatedAt": "2025-05-10T07:47:20.397Z"
-      },
       "createdAt": "2026-10-16T03:27:31.927Z",
       "updatedAt": "2026-10-16T03:27:31.927Z"
     }
   ],
-  "sourceWorkflowId": null,
   "staticData": {
     "node:schedule_trigger": {
       "recurrenceRules": [
@@ -14240,6 +14210,5 @@
   "tags": [],
   "triggerCount": 2,
   "updatedAt": "2026-12-12T20:06:18.839Z",
-  "versionCounter": 77,
   "versionId": "d82e73b6-2a42-4473-a451-c5c80007faf2"
 }

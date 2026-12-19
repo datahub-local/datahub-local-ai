@@ -9358,7 +9358,6 @@
   "settings": {
     "executionOrder": "v1",
     "callerPolicy": "workflowsFromSameOwner",
-    "executionTimeout": 3600,
     "errorWorkflow": "yOLSrRQsp4rv1Wjv",
     "timeSavedMode": "fixed",
     "binaryMode": "separate",
@@ -9391,6 +9390,6 @@
   },
   "tags": [],
   "triggerCount": 1,
-  "updatedAt": "2026-12-09T21:34:16.996Z",
+  "updatedAt": "2026-12-18T17:44:05.213Z",
   "versionId": "5d344694-b6e4-40ef-8c8e-1e1e4e881996"
 }

@@ -26,7 +26,7 @@ FROM node:22-bookworm-slim
 # renovate: datasource=github-releases depName=anomalyco/opencode
 ARG OPENCODE_VERSION=2.5.1
 # renovate: datasource=github-releases depName=helm/helm
-ARG HELM_VERSION=4.3.2
+ARG HELM_VERSION=4.3.3
 # renovate: datasource=github-releases depName=helmfile/helmfile
 ARG HELMFILE_VERSION=1.8.6
 # renovate: datasource=github-releases depName=kubernetes/kubernetes

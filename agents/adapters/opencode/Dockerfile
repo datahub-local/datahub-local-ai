@@ -38,7 +38,7 @@ ARG YQ_VERSION=4.54.1
 # renovate: datasource=github-releases depName=cli/cli
 ARG GH_VERSION=2.103.3
 # renovate: datasource=github-releases depName=astral-sh/uv
-ARG UV_VERSION=0.13.12
+ARG UV_VERSION=0.14.0
 # renovate: datasource=npm depName=@fission-ai/openspec
 ARG OPENSPEC_VERSION=1.16.0
 # renovate: datasource=npm depName=oh-my-opencode-slim

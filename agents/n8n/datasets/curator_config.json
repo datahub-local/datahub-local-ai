@@ -44,10 +44,10 @@
   },
   "personal_lookback_days": 120,
 
-  "_comment_balance": "The mix is an intent, not an accident of publishing frequency. min_person_share_pool reserves that share of max_candidates for reference people before the category quotas are filled, so a good person post is not crowded out by vendors that publish more often. min_person_share_backlog is reported against the queue and warns when the admitted mix falls short; it does not force an admission the judge rejected. Both are shares of the Miniflux-derived candidates, so Hacker News candidates (kind community) neither count for nor against the target.",
+  "_comment_balance": "The mix is an intent, not an accident of publishing frequency. min_person_share_pool reserves that share of max_candidates for reference people before the category quotas are filled, so a good person post is not crowded out by vendors that publish more often. min_person_share_backlog is reported against the queue and warns when the admitted mix falls short; it does not force an admission the judge rejected. Both are shares of the Miniflux-derived candidates, so Hacker News candidates (kind community) neither count for nor against the target. Both are 0 while the lane is own-blog-only (no reference-people candidates are fetched).",
   "balance": {
-    "min_person_share_pool": 0.35,
-    "min_person_share_backlog": 0.35
+    "min_person_share_pool": 0,
+    "min_person_share_backlog": 0
   },
 
   "_comment_max_entries_per_category": "Per-category Miniflux fetch cap. Two runs in a row truncated at 690/800 and 695/769, so one category was overflowing 600. The cost of raising it is one larger Miniflux response, not more LLM tokens - max_candidates and judge_n are what bound the spend.",
@@ -115,7 +115,7 @@
   "sources": {
     "hn_top": {
       "_comment": "min_points is the entire filter - the crowd already did the triage. Raise it if the front page starts crowding out the feeds; lower it to widen the net on thin days.",
-      "enabled": true,
+      "enabled": false,
       "min_points": 80,
       "limit": 40
     }
@@ -136,10 +136,12 @@
   },
 
   "_comment_category_weights_default": "default is 0.0, not 0.8: with only two categories wanted, anything that is neither excluded nor one of the two is something new in Miniflux that nobody has decided about yet. A weight of 0 gives it zero pool slots instead of quietly letting it compete, and the `quota -> filled` line in the digest shows it arriving so you can weight it deliberately.",
-  "_comment_exclude_categories": "Dropped before anything is spent on them - Miniflux is never even asked for these categories, so they cost nothing at all. News is world news (NY Times, BBC, CNN, Al Jazeera, Guardian, NPR, DW); it can never become a technical LinkedIn post. Tech is The Verge / TechCrunch / Engadget / Wired - consumer tech that rarely supports a post for technical peers. DevOps is the third: the post lane is Data/AI only. Tech used to carry weight 0.65 instead, which was not enough: unfilled quota from other categories redistributes by weight, so Tech took 14 of 60 pool slots on one run against a quota of 9, and the judge blocked most of them. Excluding it outright is the honest version.",
+  "_comment_exclude_categories": "Dropped before anything is spent on them - Miniflux is never even asked for these categories, so they cost nothing at all. News is world news (NY Times, BBC, CNN, Al Jazeera, Guardian, NPR, DW); it can never become a technical LinkedIn post. Tech is The Verge / TechCrunch / Engadget / Wired - consumer tech that rarely supports a post for technical peers. DevOps is the third: the post lane is Data/AI only. Tech used to carry weight 0.65 instead, which was not enough: unfilled quota from other categories redistributes by weight, so Tech took 14 of 60 pool slots on one run against a quota of 9, and the judge blocked most of them. Excluding it outright is the honest version. 2026-12-24: Data and AI are excluded too and sources.hn_top.enabled is false - the post lane is own-blog-only now (only the Personal category is fetched). Remove Data and AI from this list and re-enable hn_top to bring external articles back.",
   "exclude_categories": [
     "News",
     "Tech",
+    "Data",
+    "AI",
     "DevOps"
   ],
 

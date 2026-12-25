@@ -422,9 +422,10 @@ One workflow turns a source text into visual assets, driven by the type registry
 branch in the graph — but the file reaches the run through `download_registry`, i.e.
 `DownloadTemplate` reading `BACKUP_GITHUB_REPO_*` on `main`, so a type is live only once it is
 pushed: an applied enum without the pushed dataset answers `unknown asset type: <id>` (measured
-2026-11-17, run 16947). Fifteen types: `image` (authored by the Gemini image model, png),
+2026-11-17, run 16947). Sixteen types: `image` (authored by the Gemini image model, png),
 `image_wide` (the same raster at 16:9), `animation` (authored by the composer agent, mp4),
 `animation_linkedin` (authored by the composer agent, gif, inside LinkedIn's GIF cap),
+`poster_gif` (authored by the composer agent, gif, pinned to `poster`),
 `animation_linkedin_video` (authored by the composer agent, mp4, at the feed's 4:5 aspect),
 `tiles` (authored by the composer agent, a looping tiled pattern drawn by a seeded walk, mp4
 at the feed's aspect; a pattern is not a sequence, so it declares no per-scene floor),

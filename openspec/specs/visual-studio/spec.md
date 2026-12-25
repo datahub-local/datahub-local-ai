@@ -709,5 +709,4 @@ caller's `FORCE`, so the composer cannot fall back to `poster` or `launch` for i
 #### Scenario: The card reads at link-preview width
 - **WHEN** the still is viewed at 600 px wide
 - **THEN** the headline remains legible
-- **AND** a still that adds poster furniture or leaves the frame half empty is a finding
-  the review can name
+- **AND** it fills the frame rather than leaving it half empty

@@ -25,7 +25,7 @@ mp4 at 16:9), `sketch_svg` (the same drawing as a self-contained animated SVG at
 section brief it was given), `deck` (authored by the composer agent, a self-contained HTML
 presentation that the same run also renders to mp4), `launch_card` (authored by the
 composer agent, a still png at the announcement frame) and `og_image` (authored by the
-composer agent, a still png at 1.91:1 pinned to the `og_image` form).
+composer agent, a still png at 1200x630 pinned to the `og_image` form).
 
 A type MUST NOT require a frozen final frame: an animated type's declared budget SHALL
 NOT mandate a hold during which nothing moves. A type whose shape is a continuous pattern
@@ -86,7 +86,8 @@ The set of asset types to produce SHALL be declared by the caller in the `ASSET_
 The workflow SHALL expose the same parameter contract on every trigger — a sub-workflow
 call, an HTTP API webhook and a form — taking `CONTENT` (the source text, required),
 `ASSET_TYPES`, `FEEDBACK`, `FORCE` and `STYLE`, and MAY also take `SCENES`,
-`EXTRA_PROMPT` and `SESSION_ID`. `FORCE` SHALL be one of `auto`, `diagram`, `story`,
+`EXTRA_PROMPT` and `SESSION_ID`, plus `TITLE` and `URL` for an `og_image` (the article
+title and the article URL or blog domain). `FORCE` SHALL be one of `auto`, `diagram`, `story`,
 `data`, `poster`, `code`, `chart`, `timeline`, `quote`, `ui`, `manga`, `retro`,
 `launch`, `sketch`, `tiles` or `og_image`, and `STYLE` SHALL name a brand scheme. `SCENES` SHALL be an optional positive
 integer requesting a sequence, and when it is blank the composer's own storyboard SHALL
@@ -684,18 +685,33 @@ needs several figures requests the type several times with different section bri
 ### Requirement: An og_image is a link-preview card
 
 The registry SHALL declare an `og_image` type: authored by the composer agent, a static
-`png` at 1.91:1, pinned to the `og_image` form. The form SHALL be a link-preview card with
-one headline centred on the canvas and sized to fill the frame, at most one supporting
-line, legible at 600 px wide, and none of the poster or launch furniture: no Source line,
-no date, no footer and no chips. The type's pinned form MUST be honoured ahead of a
-caller's `FORCE`, so the composer cannot fall back to `poster` or `launch` for it.
+`png` at 1200x630 (aspect `1200:630`), pinned to the `og_image` form. The form SHALL be a
+link-preview card for an article: the caller's article title SHALL be the main text,
+centred on the canvas and sized to fill the frame, with at most one supporting line and one
+small line carrying the caller's article URL or blog domain (alvsanand.com); the text
+SHALL be legible at 600 px wide and the card SHALL carry none of the poster or launch
+furniture: no Source line, no date, no footer and no chips. The studio SHALL take `TITLE`
+and `URL` (the article URL or blog domain) from the caller and MUST refuse an `og_image`
+request missing either field, naming the missing field. The type's pinned form MUST be
+honoured ahead of a caller's `FORCE`, so the composer cannot fall back to `poster` or
+`launch` for it.
 
 #### Scenario: The link-preview card carries only its headline and one supporting line
-- **WHEN** a request asks for `og_image`
-- **THEN** the rendered still is a png over a 1200x630-class frame at 1.91:1
-- **AND** its headline is centred and sized to fill the frame
-- **AND** it carries at most one supporting line, with no Source line, no date, no footer
-  and no chips
+- **WHEN** a request asks for `og_image` with `TITLE` and `URL`
+- **THEN** the rendered still is a 1200x630 png
+- **AND** its main text is the caller's article title, centred and sized to fill the frame
+- **AND** it carries at most one supporting line and one small line for the article URL
+  or blog domain, with no Source line, no date, no footer and no chips
+
+#### Scenario: The main text is the article title, not the take
+- **WHEN** an `og_image` request carries both `TAKE` and `TITLE`
+- **THEN** the card's main text is `TITLE`
+- **AND** the take is not drawn as the headline
+
+#### Scenario: A missing title or URL fails by name
+- **WHEN** an `og_image` request carries no `TITLE` or no `URL`
+- **THEN** the request fails naming the missing field
+- **AND** no card is rendered
 
 #### Scenario: A forced og_image is honoured
 - **WHEN** a request sets `FORCE=og_image`
@@ -708,5 +724,5 @@ caller's `FORCE`, so the composer cannot fall back to `poster` or `launch` for i
 
 #### Scenario: The card reads at link-preview width
 - **WHEN** the still is viewed at 600 px wide
-- **THEN** the headline remains legible
+- **THEN** the article title remains legible
 - **AND** it fills the frame rather than leaving it half empty

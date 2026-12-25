@@ -438,7 +438,7 @@ scene), `sketch_svg` (the same drawing as a self-contained animated SVG at 16:9)
 agent, a self-contained HTML
 presentation that the same run also renders to mp4), `launch_card` (authored by the
 composer agent, a still png at the announcement frame) and `og_image` (authored by the
-composer agent, a still png at 1.91:1 for a link preview). A type declares its `brandKind`
+composer agent, a still png at 1200x630 for a link preview). A type declares its `brandKind`
 (`diagrammatic` or `photographic`), its output format and the frame the composer is briefed
 to produce, and it may declare the `form` it means — the studio honours a type's form ahead
 of the caller's `FORCE`, because choosing the type is choosing its shape (`svg_wide` is the
@@ -858,7 +858,7 @@ installed LinkedIn node cannot take either; the timed equivalent is already `SCE
 animated type.
 
 **An `og_image` is a link-preview card, not a poster.** `og_image` is the composer's still
-png at 1.91:1, viewport 1200 (1200x628), and it pins the `og_image` form so the composer
+png at 1200x630 (aspect `1200:630`, viewport 1200), and it pins the `og_image` form so the composer
 cannot substitute `poster` or `launch`: the caller's article title is the main text,
 centred on the canvas and sized to fill the frame, with at most one supporting line and one
 small line carrying the caller's article URL or blog domain (alvsanand.com); legible at
@@ -1741,6 +1741,27 @@ one idea, labels legible at 80% of the text column, no code text as imagery. `vi
 states the page rule: the lead is the one moving asset, a section figure is still. Row 4
 (2026-11-19) is the case: its section restated the thesis, so the lead and the figure converged on
 one picture.
+
+**Every article commits a 1200x630 link-preview image and its own description.** The link-preview
+image is an `og_image` meta asset, never an article marker: `select_article_to_queue` keeps
+`REQUESTED_ASSETS` to the body types the Article Creator asks markers for, but adds `og_image` to
+the pending check, and `derive_asset_plan` adds `{ SLOT: 'og_image', PLACEMENT: 'meta' }` to every
+plan. `split_pending_types` requests it from the studio with the article title in `CONTENT`,
+`TITLE`, and the article's published URL in `URL`, in its own session (`blog-<entry>-og`); it goes
+through the same Slack asset review as the hero and figures. `build_commit_files` requires exactly
+one approved `og_image` row whose content type is `image/png` or `image/jpeg`, commits it at
+`docs/img/<slug>-og_image.png`, writes front matter `description:` (the opening prose paragraph,
+with markdown and asset markers stripped, cut at a word boundary beyond 200 characters),
+`image: /img/<slug>-og_image.png` and `social: cards: false`, and never inserts the card into the
+article body. `social: cards: false` turns off mkdocs-material's generated card and its tags for the page;
+`write_repo_files` commits the site's `overrides/main.html` template (owned by the writer through
+its comment marker) and adds `theme.custom_dir: overrides` to `mkdocs.yml` when absent. That
+template emits `og:title`, `og:description`, `og:url`, `og:image` (absolute, 1200x630) and the
+Twitter summary card whenever a page carries `page.meta.image`, and refuses to overwrite a
+foreign `main.html`. mkdocs-rss-plugin reads the same front matter for the feed item's description
+and enclosure, and the post lane's `POST_MEDIA=BLOG_IMAGE` downloads the page's `og:image`, so
+own-blog LinkedIn posts ship the article's card. The site override writes are idempotent; the
+existing `overrides/main.html` must carry the marker or the run stops rather than clobbering it.
 
 **Every asset commits on its own item, and identity rides the item link.** The publish chain runs
 `plan_asset_uploads` → (`presign_asset_publish` → `asset_publish_url` → `download_asset_publish` →

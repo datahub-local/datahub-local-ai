@@ -11,7 +11,8 @@ A plan is one of two things, and the instruction above names which this turn is.
   the next, and `close` is the last thing on screen. The object below is a sequence.
 - `ambient` - one page whose parts move in place. Nothing follows anything, so no
   `transition`, no opening title scene and no closing slide; `close` is the page's last
-  line, with its Source. `scenes` keeps its name and each entry is a **part** of the page,
+  line, carrying its Source only when the form has one (`og_image` carries none). `scenes`
+  keeps its name and each entry is a **part** of the page,
   written under `part`; a `beat` is read as one. A part is a place on the page, not a step in
   a playback: no part waits for another, and no part is a title card, a numbered slide or a
   closing footer. Each part names how its own content moves - arrows that travel, a graph
@@ -63,7 +64,7 @@ A plan is one of two things, and the instruction above names which this turn is.
 ## The fields
 
 - `form` is one of `diagram`, `story`, `data`, `chart`, `code`, `timeline`, `quote`,
-  `poster`, `ui`, `manga`, `retro`, `launch`, `tiles`, `sketch` - the vocabulary file
+  `poster`, `ui`, `manga`, `retro`, `launch`, `tiles`, `sketch`, `og_image` - the vocabulary file
   defines each. Choose it from the brief's argument, not its topic.
 - `take` is the claim the plan prints first, in at most twelve words - not the topic, not
   a question, and not the opening question restated.
@@ -79,7 +80,7 @@ A plan is one of two things, and the instruction above names which this turn is.
   is how the next scene follows, in a sequence only.
 - `close` is the last thing on screen - or, in an ambient plan, the page's last line:
   `line` is the conclusion the brief argues for, and `source` is where it comes from, or
-  empty when the brief cites nobody.
+  empty when the brief cites nobody or the form forbids a Source (`og_image`).
 - `arc` is the plan read as one sentence - the question, the turn, the conclusion - or, in
   an ambient plan, how the page reads from its first line to its close.
 
@@ -100,4 +101,6 @@ A plan is one of two things, and the instruction above names which this turn is.
 - On a page, the plan shows what the prose cannot: the mechanism, the shape or the
   comparison. It does not restate a table, a list or the post's verdict as text on the page.
 - The close names the subject and settles the post's own point - its conclusion or its
-  closing question, in the post's words - attributed to the Source; it never trails off.
+  closing question, in the post's words - attributed to the Source when the form carries one;
+  it never trails off. An `og_image` plan has no Source close, no date, no footer and no chips:
+  its close is the single supporting line, if any, and the rest of the card is the headline.

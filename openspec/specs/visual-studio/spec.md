@@ -23,8 +23,9 @@ mp4 at 16:9), `sketch_svg` (the same drawing as a self-contained animated SVG at
 `figure`
 (authored by the composer agent, a self-contained static SVG at 16:9 that illustrates the
 section brief it was given), `deck` (authored by the composer agent, a self-contained HTML
-presentation that the same run also renders to mp4) and `launch_card` (authored by the
-composer agent, a still png at the announcement frame).
+presentation that the same run also renders to mp4), `launch_card` (authored by the
+composer agent, a still png at the announcement frame) and `og_image` (authored by the
+composer agent, a still png at 1.91:1 pinned to the `og_image` form).
 
 A type MUST NOT require a frozen final frame: an animated type's declared budget SHALL
 NOT mandate a hold during which nothing moves. A type whose shape is a continuous pattern
@@ -87,7 +88,7 @@ call, an HTTP API webhook and a form — taking `CONTENT` (the source text, requ
 `ASSET_TYPES`, `FEEDBACK`, `FORCE` and `STYLE`, and MAY also take `SCENES`,
 `EXTRA_PROMPT` and `SESSION_ID`. `FORCE` SHALL be one of `auto`, `diagram`, `story`,
 `data`, `poster`, `code`, `chart`, `timeline`, `quote`, `ui`, `manga`, `retro`,
-`launch`, `sketch` or `tiles`, and `STYLE` SHALL name a brand scheme. `SCENES` SHALL be an optional positive
+`launch`, `sketch`, `tiles` or `og_image`, and `STYLE` SHALL name a brand scheme. `SCENES` SHALL be an optional positive
 integer requesting a sequence, and when it is blank the composer's own storyboard SHALL
 decide the scene count. `EXTRA_PROMPT` SHALL be optional free text appended to the brief
 after the content and the rules. `SESSION_ID` SHALL be an optional session identifier:
@@ -679,3 +680,33 @@ needs several figures requests the type several times with different section bri
 
 - **WHEN** a figure is rendered inside the text column
 - **THEN** its labels and single idea remain legible at that width
+
+### Requirement: An og_image is a link-preview card
+
+The registry SHALL declare an `og_image` type: authored by the composer agent, a static
+`png` at 1.91:1, pinned to the `og_image` form. The form SHALL be a link-preview card with
+one headline centred on the canvas and sized to fill the frame, at most one supporting
+line, legible at 600 px wide, and none of the poster or launch furniture: no Source line,
+no date, no footer and no chips. The type's pinned form MUST be honoured ahead of a
+caller's `FORCE`, so the composer cannot fall back to `poster` or `launch` for it.
+
+#### Scenario: The link-preview card carries only its headline and one supporting line
+- **WHEN** a request asks for `og_image`
+- **THEN** the rendered still is a png over a 1200x630-class frame at 1.91:1
+- **AND** its headline is centred and sized to fill the frame
+- **AND** it carries at most one supporting line, with no Source line, no date, no footer
+  and no chips
+
+#### Scenario: A forced og_image is honoured
+- **WHEN** a request sets `FORCE=og_image`
+- **THEN** the authored asset is the link-preview card
+
+#### Scenario: The pinned form cannot be substituted
+- **WHEN** an `og_image` request also carries `FORCE=poster` or `FORCE=launch`
+- **THEN** the authored asset still uses the `og_image` form
+- **AND** the requested pin is not silently used
+
+#### Scenario: The card reads at link-preview width
+- **WHEN** the still is viewed at 600 px wide
+- **THEN** the headline remains legible
+- **AND** it fills the frame rather than leaving it half empty

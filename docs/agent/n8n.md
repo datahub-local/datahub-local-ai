@@ -422,7 +422,7 @@ One workflow turns a source text into visual assets, driven by the type registry
 branch in the graph — but the file reaches the run through `download_registry`, i.e.
 `DownloadTemplate` reading `BACKUP_GITHUB_REPO_*` on `main`, so a type is live only once it is
 pushed: an applied enum without the pushed dataset answers `unknown asset type: <id>` (measured
-2026-11-17, run 16947). Fourteen types: `image` (authored by the Gemini image model, png),
+2026-11-17, run 16947). Fifteen types: `image` (authored by the Gemini image model, png),
 `image_wide` (the same raster at 16:9), `animation` (authored by the composer agent, mp4),
 `animation_linkedin` (authored by the composer agent, gif, inside LinkedIn's GIF cap),
 `animation_linkedin_video` (authored by the composer agent, mp4, at the feed's 4:5 aspect),
@@ -435,8 +435,9 @@ strokes draw themselves on, mp4 at 16:9; one drawing, so no per-scene floor and 
 scene), `sketch_svg` (the same drawing as a self-contained animated SVG at 16:9), `figure`
 (the composer's static SVG at 16:9 for one section brief), `deck` (authored by the composer
 agent, a self-contained HTML
-presentation that the same run also renders to mp4) and `launch_card` (authored by the
-composer agent, a still png at the announcement frame). A type declares its `brandKind`
+presentation that the same run also renders to mp4), `launch_card` (authored by the
+composer agent, a still png at the announcement frame) and `og_image` (authored by the
+composer agent, a still png at 1.91:1 for a link preview). A type declares its `brandKind`
 (`diagrammatic` or `photographic`), its output format and the frame the composer is briefed
 to produce, and it may declare the `form` it means — the studio honours a type's form ahead
 of the caller's `FORCE`, because choosing the type is choosing its shape (`svg_wide` is the
@@ -741,7 +742,7 @@ standalone, fidelity). `parse_plan_choice` records `PLAN_OPTIONS` and `PLAN_CHOI
 to `build_author_brief` and `execute_author` without the single-plan revision loop.
 
 The form stage is skipped for a type that declares its form (`svg_wide` → `diagram`,
-`poster_gif` → `poster`, `tiles*` → `tiles`, `figure` → `diagram`, `sketch*` → `sketch`)
+`poster_gif` → `poster`, `tiles*` → `tiles`, `figure` → `diagram`, `sketch*` → `sketch`, `og_image` → `og_image`)
 and for a pinned `FORCE`, but both still buy storyboards: `if_needs_form`'s false branch
 goes to `if_plan_options_start`, true on a first authoring turn with a fixed form (`FORM`
 non-empty or `FORCE` not `auto`), which starts `build_plans_brief` with that form. The
@@ -855,6 +856,14 @@ authoring path the composer cannot take (it writes HTML, not a PDF) and a publis
 installed LinkedIn node cannot take either; the timed equivalent is already `SCENES` on an
 animated type.
 
+**An `og_image` is a link-preview card, not a poster.** `og_image` is the composer's still
+png at 1.91:1, viewport 1200 (1200x628), and it pins the `og_image` form so the composer
+cannot substitute `poster` or `launch`: one headline centred on the canvas and sized to fill
+the frame, at most one supporting line, legible at 600 px wide, with no Source line, no date,
+no footer and no chips. The still brief's plan line names no card parts: the form vocabulary
+owns them, and `og_image` is a form the pi-render adapter's `PLAN_FORMS` must carry before
+the plan-options stage can read a plan for it; that half ships with the adapter image.
+
 **Arrows are composed, not computed.** An arrow is geometry the composer writes like any
 other element: it places the line and the head in the document it authors, and the critic's
 arrow item is what checks them. There is no `connectors.json`, no staged connector helper and
@@ -956,14 +965,15 @@ than `PI_RENDER_SESSION_TTL_DAYS` (default 7, matching the prune window below; `
 on startup and throttled after each turn, never the session in flight.
 `openspec/changes/add-visual-studio-iteration/` is the record.
 
-**FORCE and STYLE.** `FORCE` is `auto | diagram | story | data | poster | code | chart | timeline | quote | ui | manga | retro | launch | tiles | sketch`;
+**FORCE and STYLE.** `FORCE` is `auto | diagram | story | data | poster | code | chart | timeline | quote | ui | manga | retro | launch | tiles | sketch | og_image`;
 `auto` lets the composer choose the form, anything else pins it, and a forced form is honoured or
 reported, never silently replaced. The vocabulary is one committed file, `prompts/visual_forms.md`,
 fetched by the studio (into the brief) and by the curator (into the judge prompt as `{{ FORMS }}`),
 so the judge that overrides a hook's default and the composer that builds it read the same
-definitions — but the **enum** is duplicated into the graph, so adding a form is a registry *and*
-graph change, not a prompt push: `normalize_input`'s `const FORCES` and the curator's `parse_judge`
-and `parse_judge_backfill` `const FORMS` must carry the new name. Nothing offline asserts that any
+definitions, but the **enum** is duplicated into the graph and the adapter, so adding a form is a
+registry, graph and adapter change, not a prompt push: `normalize_input`'s `const FORCES`,
+`notify_form_options`/`parse_form_submission`'s `const VOCAB` and the pi-render adapter's
+`PLAN_FORMS` must carry the new name. Nothing offline asserts that any
 more (the tests that did were removed with the rest on 2026-11-07), so a missed copy is caught only
 at run time — where it is at least loud: `normalize_input` refuses a `FORCE` its enum lacks, naming
 the value. `STYLE` names a brand scheme (`dark | light`). `FORCE`

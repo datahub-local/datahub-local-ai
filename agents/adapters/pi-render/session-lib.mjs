@@ -162,6 +162,7 @@ export const PLAN_FORMS = [
   "launch",
   "tiles",
   "sketch",
+  "og_image",
 ];
 
 // A plan is one of two things, and the caller names which: a `sequence` of scenes, or one
@@ -273,7 +274,7 @@ export function planInstruction({ format, isIteration, mode = "sequence" } = {})
     ? "one page whose parts move in place, its own content animating - arrows travelling, a graph drawing, a mechanism cycling - with no transition and a close that is the page's last line"
     : "scenes that play in order, each carrying a transition, and a close that is the last thing on screen";
   const ideaLine = ambient
-    ? "One idea per part: name the question the page answers, the conclusion its last line settles, and the Source the brief cites."
+    ? "One idea per part: name the question the page answers, the conclusion its last line settles, and the Source the brief cites when the form carries one."
     : "One idea per scene: name the intro question the first scene asks, the conclusion the close settles, and the Source the brief cites.";
   const takeLine = ambient
     ? "State the post's take in `take`, one line of at most twelve words: the claim the page prints first."

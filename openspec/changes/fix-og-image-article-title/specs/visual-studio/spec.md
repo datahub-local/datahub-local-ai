@@ -1,0 +1,98 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Every trigger speaks one contract
+
+The workflow SHALL expose the same parameter contract on every trigger — a sub-workflow
+call, an HTTP API webhook and a form — taking `CONTENT` (the source text, required),
+`ASSET_TYPES`, `FEEDBACK`, `FORCE` and `STYLE`, and MAY also take `SCENES`,
+`EXTRA_PROMPT` and `SESSION_ID`, plus `TITLE` and `URL` for an `og_image` (the article
+title and the article URL or blog domain). `FORCE` SHALL be one of `auto`, `diagram`, `story`,
+`data`, `poster`, `code`, `chart`, `timeline`, `quote`, `ui`, `manga`, `retro`,
+`launch`, `sketch`, `tiles` or `og_image`, and `STYLE` SHALL name a brand scheme. `SCENES` SHALL be an optional positive
+integer requesting a sequence, and when it is blank the composer's own storyboard SHALL
+decide the scene count. `EXTRA_PROMPT` SHALL be optional free text appended to the brief
+after the content and the rules. `SESSION_ID` SHALL be an optional session identifier:
+when it is present the run SHALL continue that session, and when it is blank the run SHALL
+use an identifier scoped to the run so the request is isolated. The workflow MUST NOT read
+caller state from a table or sheet to decide what to produce; everything it needs arrives
+on the trigger.
+
+`image` is not a form: it is the raster authoring medium, selected by the requested
+asset type, and a still is the fallback when the composer fails.
+
+#### Scenario: Same contract on every surface
+- **WHEN** the same parameters arrive via the API webhook, the form or a sub-workflow call
+- **THEN** the same asset set is produced
+
+#### Scenario: Missing content
+- **WHEN** a request arrives without `CONTENT`
+- **THEN** the request fails naming the missing parameter
+
+#### Scenario: An unknown force fails loudly
+- **WHEN** a request carries a `FORCE` outside the enum
+- **THEN** the request fails naming the value
+- **AND** no asset is produced
+
+#### Scenario: An extra prompt is passed through
+- **WHEN** a request carries `EXTRA_PROMPT`
+- **THEN** the brief given to the composer ends with it verbatim
+- **AND** a request without it produces a brief with no empty section
+
+#### Scenario: A session is continued
+- **WHEN** a request carries a `SESSION_ID`
+- **THEN** the run addresses its artifact under that identifier and continues that session
+
+#### Scenario: A run without a session id is isolated
+- **WHEN** a request carries no `SESSION_ID`
+- **THEN** the run uses an identifier scoped to that run
+
+#### Scenario: A pinned form needs no free text
+- **WHEN** a request pins a form through `FORCE` and carries no `EXTRA_PROMPT`
+- **THEN** the brief is shaped by that form and its definition
+- **AND** free text is not the only channel by which a shape can be asked for
+
+### Requirement: An og_image is a link-preview card
+
+The registry SHALL declare an `og_image` type: authored by the composer agent, a static
+`png` at 1.91:1, pinned to the `og_image` form. The form SHALL be a link-preview card for
+an article: the caller's article title SHALL be the main text, centred on the canvas and
+sized to fill the frame, with at most one supporting line and one small line carrying the
+caller's article URL or blog domain (alvsanand.com); the text SHALL be legible at 600 px
+wide and the card SHALL carry none of the poster or launch furniture: no Source line, no
+date, no footer and no chips. The studio SHALL take `TITLE` and `URL` (the article URL
+or blog domain) from the caller and MUST refuse an `og_image` request missing either
+field, naming the missing field. The type's pinned form MUST be honoured ahead of a
+caller's `FORCE`, so the composer cannot fall back to `poster` or `launch` for it.
+
+#### Scenario: The link-preview card carries only its headline and one supporting line
+- **WHEN** a request asks for `og_image` with `TITLE` and `URL`
+- **THEN** the rendered still is a png over a 1200x630-class frame at 1.91:1
+- **AND** its main text is the caller's article title, centred and sized to fill the frame
+- **AND** it carries at most one supporting line and one small line for the article URL
+  or blog domain, with no Source line, no date, no footer and no chips
+
+#### Scenario: The main text is the article title, not the take
+- **WHEN** an `og_image` request carries both `TAKE` and `TITLE`
+- **THEN** the card's main text is `TITLE`
+- **AND** the take is not drawn as the headline
+
+#### Scenario: A missing title or URL fails by name
+- **WHEN** an `og_image` request carries no `TITLE` or no `URL`
+- **THEN** the request fails naming the missing field
+- **AND** no card is rendered
+
+#### Scenario: A forced og_image is honoured
+- **WHEN** a request sets `FORCE=og_image`
+- **THEN** the authored asset is the link-preview card
+
+#### Scenario: The pinned form cannot be substituted
+- **WHEN** an `og_image` request also carries `FORCE=poster` or `FORCE=launch`
+- **THEN** the authored asset still uses the `og_image` form
+- **AND** the requested pin is not silently used
+
+#### Scenario: The card reads at link-preview width
+- **WHEN** the still is viewed at 600 px wide
+- **THEN** the article title remains legible
+- **AND** it fills the frame rather than leaving it half empty

@@ -859,11 +859,15 @@ animated type.
 
 **An `og_image` is a link-preview card, not a poster.** `og_image` is the composer's still
 png at 1.91:1, viewport 1200 (1200x628), and it pins the `og_image` form so the composer
-cannot substitute `poster` or `launch`: one headline centred on the canvas and sized to fill
-the frame, at most one supporting line, legible at 600 px wide, with no Source line, no date,
-no footer and no chips. The still brief's plan line names no card parts: the form vocabulary
-owns them, and `og_image` is a form the pi-render adapter's `PLAN_FORMS` must carry before
-the plan-options stage can read a plan for it; that half ships with the adapter image.
+cannot substitute `poster` or `launch`: the caller's article title is the main text,
+centred on the canvas and sized to fill the frame, with at most one supporting line and one
+small line carrying the caller's article URL or blog domain (alvsanand.com); legible at
+600 px wide, with no Source line, no date, no footer and no chips. The studio takes `TITLE`
+and `URL` (the article URL or the blog domain) from the caller and refuses an `og_image`
+request that carries no `TITLE` or no `URL`, naming the missing field. The still brief's
+plan line names no card parts: the form vocabulary owns them, and `og_image` is a form the
+pi-render adapter's `PLAN_FORMS` must carry before the plan-options stage can read a plan
+for it; that half ships with the adapter image.
 
 **Arrows are composed, not computed.** An arrow is geometry the composer writes like any
 other element: it places the line and the head in the document it authors, and the critic's
@@ -943,9 +947,10 @@ show), `ASSET_TYPES` (comma-separated; blank means the registry's `default_types
 `max_types_per_request` is reported as skipped, never silently dropped), `FEEDBACK`,
 `FORCE`, `SCENES` (an optional scene count; blank leaves the count to the composer's own
 storyboard), `EXTRA_PROMPT` (optional free text appended to the brief after the
-content and the rules) and `SESSION_ID` (optional; see *A session is a thread*). The studio
-reads no caller state: everything it needs arrives on the trigger, it writes nothing to a
-DataTable, and the rendered asset goes to object storage.
+content and the rules), `SESSION_ID` (optional; see *A session is a thread*), `TITLE`
+(the article title for an `og_image`) and `URL` (the article URL or blog domain for an
+`og_image`). The studio reads no caller state: everything it needs arrives on the trigger,
+it writes nothing to a DataTable, and the rendered asset goes to object storage.
 
 **A session is a thread, and a named one is an edit.** `SESSION_ID` is durable state, not
 just an address: the adapter spawns Pi with `--session-id` against a PVC-backed transcript

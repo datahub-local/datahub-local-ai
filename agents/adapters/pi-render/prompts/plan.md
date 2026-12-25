@@ -102,5 +102,8 @@ A plan is one of two things, and the instruction above names which this turn is.
   comparison. It does not restate a table, a list or the post's verdict as text on the page.
 - The close names the subject and settles the post's own point - its conclusion or its
   closing question, in the post's words - attributed to the Source when the form carries one;
-  it never trails off. An `og_image` plan has no Source close, no date, no footer and no chips:
-  its close is the single supporting line, if any, and the rest of the card is the headline.
+  it never trails off. An `og_image` plan is for an article link-preview card, and its
+  article-title rule replaces the claim rules above: its `take` and `subject` are the
+  caller's article title as supplied (it may be longer than twelve words), its main text is
+  that title, it carries at most one supporting line, and its `close` line is the caller's
+  article URL or blog domain with an empty source; no date, no footer and no chips.

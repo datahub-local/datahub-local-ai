@@ -250,7 +250,7 @@
       "author": "agent",
       "render": "static",
       "format": "png",
-      "aspect": "1.91:1",
+      "aspect": "1200:630",
       "form": "og_image",
       "available": true,
       "budget": {

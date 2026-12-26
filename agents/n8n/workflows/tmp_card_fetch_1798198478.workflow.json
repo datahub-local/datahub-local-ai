@@ -1,0 +1,106 @@
+{
+  "active": false,
+  "activeVersion": null,
+  "activeVersionId": null,
+  "connections": {
+    "hook": {
+      "main": [
+        [
+          {
+            "node": "download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "download": {
+      "main": [
+        [
+          {
+            "node": "b64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "createdAt": "2026-12-25T11:34:38.501Z",
+  "id": "O4dfimoiheNJZvEW",
+  "isArchived": false,
+  "meta": null,
+  "name": "tmp-card-fetch-1798198478",
+  "nodeGroups": [],
+  "nodes": [
+    {
+      "id": "w1",
+      "name": "hook",
+      "webhookId": "19289366-ce88-4927-97e1-b9569d93e151",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -200,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "tmp-card-fetch-1798198478",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "h1",
+      "name": "download",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://datahub-local-core-data-garage.data.svc.cluster.local:3900/datahub-local-temp/visual-studio/20459-og_image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=GK74a98794024bf313ed887c9e%2F20261225%2Fhomelab%2Fs3%2Faws4_request&X-Amz-Date=20261225T113433Z&X-Amz-Expires=3600&X-Amz-SignedHeaders=host&X-Amz-Signature=1055cef17892de4427f1c6db8001567aa6dd4dccb4570e481165b75025ea1501",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "c1",
+      "name": "b64",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const buf = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst b64 = buf.toString('base64');\nreturn [{ json: { size: buf.length, dataUrl: 'data:image/png;base64,' + b64 } }];\n"
+      }
+    }
+  ],
+  "pinData": null,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "O4dfimoiheNJZvEW",
+      "projectId": "zcGU09G6dy4Oah3l",
+      "createdAt": "2026-12-25T11:34:38.501Z",
+      "updatedAt": "2026-12-25T11:34:38.501Z"
+    }
+  ],
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2026-12-25T11:34:47.145Z",
+  "versionId": "532be41b-79a0-4755-8855-e008f18bda5f"
+}

@@ -2121,17 +2121,17 @@ its own marker.
 `UPDATE_DATE` is older than a week — one value, read by both workflows. The clock is the last
 write any phase made, which is what makes it safe: a live run rewrites `UPDATE_DATE` every phase
 and is never a week old, while a run that died mid-claim or an approval nobody answered is. A
-board row is fresh by construction, so the ceiling cannot swallow its own import. **The two lanes
-spell it differently** — `content_queue` writes `CANCELED` (one L, its lane) and `article_queue`
-writes `CANCELLED` **and** `ARTICLE_STATUS=CANCELLED`, because `pick_candidate` resumes a stale
-claim by reading `ARTICLE_STATUS`; a single spelling in either would match nothing. The ceiling
-is deliberately shorter than every hook TTL (10–60 days), so it, not the TTL, is what actually
-retires a queued post — watch the curator digest's depth line.
+board row is fresh by construction, so the ceiling cannot swallow its own import. **Both lanes
+write `CANCELLED`** — `content_queue` sets `STATUS=CANCELLED`, and `article_queue` sets both
+`STATUS=CANCELLED` and `ARTICLE_STATUS=CANCELLED`, because `pick_candidate` resumes a stale
+claim by reading `ARTICLE_STATUS`. The ceiling is deliberately shorter than every hook TTL
+(10–60 days), so it, not the TTL, is what actually retires a queued post — watch the curator
+digest's depth line.
 
 **One pass owns a row.** `build_expire_rows` keeps the hook TTL, the per-category cap and
 displacement, and returns early on any row past the ceiling — measured on the ceiling's own clock,
 the row's `UPDATE_DATE`, not the `PUBLISHED_AT` its TTL check uses — so the two passes never write
-the same row in one run (two writes, `EXPIRED` and `CANCELED`, would otherwise race), and no row
+the same row in one run (two writes, `EXPIRED` and `CANCELLED`, would otherwise race), and no row
 escapes both (an old article rewritten recently did, in the first version). Both reads
 carry `alwaysOutputData`: n8n does not execute a zero-item node, so without it a quiet board
 would stop the chain before the ceiling ran — the same failure shape as a filter emptying a

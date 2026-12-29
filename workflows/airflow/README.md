@@ -9,43 +9,46 @@ the corresponding image (`datahub-local-ai-dbt` or `datahub-local-ai-dlt`) as a
 ```
 workflows/airflow/
   dags/
-    pi_dag.py           DAG for the pi pipeline (pure dbt compute)
-    example_db_dag.py   DAG for example_db (dlt ingest → dbt build → dlt export)
-    tasks/
-      dbt.py      DbtTaskConfig + create_dbt_task; shared pod env/resource builders
-      dlt.py      DltTaskConfig + create_dlt_task; reuses dbt builders
+    bodega_dag.py       DAG for bodega (n8n download → dlt ingest → dbt → dlt enrich)
+    finance_dag.py      DAG for finance (Enable Banking → dlt ingest → dbt → enrich → sync)
+    utils/
+      dbt.py            DbtTaskConfig + create_dbt_task; shared pod env/resource builders
+      dlt.py            DltTaskConfig + create_dlt_task; reuses dbt builders
+      n8n.py            N8nTaskConfig + create_n8n_task
+      k8s.py            shared pod configuration
   tests/
-    tasks/              unit tests for dbt and dlt
-    test_pi_dag.py      DAG structure and task arguments for pi
-    test_example_db_dag.py  DAG structure, task ordering, and arguments for example_db
+    test_bodega_dag.py  DAG structure and task arguments for bodega
+    test_finance_dag.py DAG structure and task arguments for finance
+    utils/              unit tests for dbt and dlt task helpers
   pyproject.toml        package: datahub-local-ai-airflow
 ```
 
 **DAGs are one file per pipeline** — each file is self-contained and simple to read.
-**Task utilities are organised by tool** under `tasks/` (`dbt.py` for dbt pods,
+**Task utilities are organised by tool** under `dags/utils/` (`dbt.py` for dbt pods,
 `dlt.py` for dlt pods). `dlt` reuses the shared pod builders from `dbt`.
 
 ## DAGs
 
-### `pi_dag` — `dag_id: pi`
+### `bodega_dag` — `dag_id: bodega_daily`
 
-Pure dbt compute; no ingest or export.
-
-```
-dbt_pi
-```
-
-### `example_db_dag` — `dag_id: example_db`
-
-Full medallion pipeline: CSV ingest → dbt build → Postgres export.
+Full medallion pipeline for supermarket invoices.
 
 ```
-dlt_ingest_example_db → dbt_example_db → dlt_export_example_db
+n8n_download_invoices → dlt_ingest_bodega → dbt_silver_bodega → dlt_enrich_bodega → dbt_gold_bodega
+```
+
+### `finance_dag` — `dag_id: finance_daily`
+
+Personal finance pipeline, with an optional `skip_ingest` branch that recalculates the
+layers from existing bronze data.
+
+```
+route_ingest → dlt_ingest_finance → dbt_silver_finance → dlt_enrich_finance → dbt_gold_finance → dlt_sync_sure
 ```
 
 Each task is a `KubernetesPodOperator` that invokes:
 - dbt tasks: `python -m dbt_runner --project <name> --target homelab`
-- dlt tasks: `python -m dlt_runner --pipeline <ingest|export> --project <name> --target homelab`
+- dlt tasks: `python -m dlt_runner --pipeline <pipeline> --project <name> --target homelab`
 
 ## How to use it
 
@@ -57,9 +60,9 @@ uv sync
 uv run pytest
 
 # Run a specific test file
-uv run pytest tests/tasks/test_dbt.py -v
-uv run pytest tests/test_pi_dag.py -v
-uv run pytest tests/test_example_db_dag.py -v
+uv run pytest tests/utils/test_dbt.py -v
+uv run pytest tests/test_bodega_dag.py -v
+uv run pytest tests/test_finance_dag.py -v
 
 uv run ruff check .
 ```

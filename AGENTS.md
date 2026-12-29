@@ -68,8 +68,8 @@ workflows/<tool>/
 
 `dbt`, `dlt` and `mcp` all use a `src/` layout with a `projects/` directory:
 
-- **dbt**: `src/dbt_runner/` is the only Python package; `projects/example_db/`, `projects/pi/`, `projects/bodega/` are SQL+YAML dbt projects (not Python packages).
-- **dlt**: `src/dlt_runner/` is the runner; `projects/example_db/` and `projects/bodega/` are Python pipeline packages installed via hatchling.
+- **dbt**: `src/dbt_runner/` is the only Python package; `projects/bodega/`, `projects/finance/` are SQL+YAML dbt projects (not Python packages).
+- **dlt**: `src/dlt_runner/` is the runner; `projects/bodega/` and `projects/finance/` are Python pipeline packages installed via hatchling.
 - **mcp**: no longer in this repository. The servers are in
   [`datahub-local-ai-mcp`](https://github.com/datahub-local/datahub-local-ai-mcp);
   this repo keeps only the data they mount — `agents/sympozium/config/` for
@@ -81,8 +81,8 @@ workflows/<tool>/
 | Package name          | `datahub-local-ai-<tool>`     | `datahub-local-ai-dbt`                      |
 | Python runner module  | `<tool>_runner`               | `dbt_runner`, `dlt_runner`                  |
 | Container entry point | `python -m <tool>_runner`     | `ENTRYPOINT ["python", "-m", "dbt_runner"]` |
-| Project dir           | lowercase, underscores        | `example_db`, `pi`                          |
-| Test subdirs          | per-project, mirroring source | `tests/example_db/`, `tests/pi/`            |
+| Project dir           | lowercase, underscores        | `bodega`, `finance`                         |
+| Test subdirs          | per-project, mirroring source | `tests/bodega/`, `tests/finance/`           |
 
 Two sub-projects ship Helm releases instead of Python entry points and keep their
 reviewable source under `projects/` rather than following the table above:
@@ -219,19 +219,16 @@ package is just a convenience wrapper around `dbt build`.
 uv sync --extra dev
 
 # Run project (local target — DuckDB, no external services)
-uv run python -m dbt_runner --project pi --target local
-uv run python -m dbt_runner --project example_db --target local   # needs bronze source seeded first
+uv run python -m dbt_runner --project bodega --target local
 
 # Run project (homelab target — Trino/Polaris/S3 required)
-uv run python -m dbt_runner --project example_db --target homelab
+uv run python -m dbt_runner --project finance --target homelab
 
 # Validate a project without a warehouse connection
-uv run dbt parse --project-dir projects/pi --profiles-dir projects/pi --target local
+uv run dbt parse --project-dir projects/bodega --profiles-dir projects/bodega --target local
 
-# Tests (no warehouse — project structure, model SQL, dbt parse)
-uv run pytest tests/ --ignore=tests/example_db/test_integration.py
-# DuckDB end-to-end (seeds bronze, runs dbt build, asserts medallion tables)
-uv run pytest tests/example_db/test_integration.py
+# Tests (structural, dbt parse and DuckDB integration for bodega and finance)
+uv run pytest tests/
 
 uv run ruff check .
 ```
@@ -240,10 +237,9 @@ uv run ruff check .
 
 ```bash
 uv sync --extra dev
-# Full local chain (DuckDB), shared warehouse dir with dbt:
+# Local target (DuckDB), shared warehouse dir with dbt:
 export DBT_DUCKDB_DIR=/tmp/duckdb
-uv run python -m dlt_runner --pipeline ingest --project example_db --target local
-uv run python -m dlt_runner --pipeline export --project example_db --target local
+uv run python -m dlt_runner --pipeline ingest --project bodega --target local
 uv run pytest
 uv run ruff check .
 ```
@@ -253,15 +249,15 @@ uv run ruff check .
 ```bash
 uv sync
 uv run pytest          # all tests
-uv run pytest tests/tasks/test_dlt.py  # single file
+uv run pytest tests/utils/test_dlt.py  # single file
 ```
 
 
 ## Test structure
 
-- dbt `tests/` are lightweight: project/profile structure, model SQL, and `dbt parse` — no warehouse. `tests/example_db/test_integration.py` seeds the bronze source in DuckDB, runs `dbt build` **in a subprocess** (avoids DuckDB's per-process "file already attached" conflict), and asserts the medallion tables.
-- dlt `tests/example_db/` covers the local DuckDB ingest+export integration test; `tests/test_config.py` covers `projects/example_db/config.py` helpers (cross-project, stays at the tests root).
-- airflow `tests/` import the DAGs and check the dbt/dlt task arguments, env, and ordering — `test_pi_dag.py` covers the pi DAG; `test_example_db_dag.py` covers example_db.
+- dbt `tests/` cover project/profile structure, model SQL, `dbt parse`, and DuckDB end-to-end integration tests for `bodega` and `finance` (each integration test runs `dbt build` **in a subprocess** to avoid DuckDB's per-process "file already attached" conflict).
+- dlt `tests/bodega/` and `tests/finance/` cover the pipeline packages; `tests/test_config.py` covers shared `dlt_runner.config` helpers (cross-project, stays at the tests root).
+- airflow `tests/` import the DAGs and check the dbt/dlt task arguments, env, and ordering — `test_bodega_dag.py` covers bodega; `test_finance_dag.py` covers finance.
 - MCP server tests moved with the code to `datahub-local-ai-mcp`. They need no
   cluster, and are where nine prose validators went: regexes that policed
   English in a prompt became assertions about the expression the server sends.

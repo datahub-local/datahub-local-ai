@@ -24,7 +24,7 @@ from utils import (
     build_pod_resources,
 )
 
-VALID_PIPELINES = ("ingest", "export", "enrich", "sync")
+VALID_PIPELINES = ("ingest", "enrich", "sync")
 
 
 @dataclass(frozen=True)

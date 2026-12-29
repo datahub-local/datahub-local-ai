@@ -12,7 +12,7 @@ Definitions are grouped by what they are, then by tool or platform.
 - `workflows/` holds all data workflow definitions, organized by tool or format:
   - `workflows/airflow/` is an Airflow project to orchestrate data workflows.
   - `workflows/dbt/` is a dbt Core project (Trino / DuckDB, Iceberg + Apache Polaris) for the data transformation pipelines.
-  - `workflows/dlt/` is a [dlt](https://dlthub.com) project for the ingest and reverse-ETL export pipelines that run around dbt.
+  - `workflows/dlt/` is a [dlt](https://dlthub.com) project for the ingest and enrichment pipelines that run around dbt.
   - `workflows/superset/` includes Superset dashboard definitions per project and a Helm release that deploys them as ConfigMaps.
 
 Additional directories may be added in the future to support other workflow engines or formats.

@@ -1,9 +1,9 @@
 # Deploying the session path
 
-The objects that produced `agents/render-samples/pi-authored/` — a composition
-authored and rendered by a `pi` agent in-cluster, with nobody in the loop. They are
-here rather than in a scratch directory because a session is not reproducible from the
-image alone: it needs the policy, the runtime, the agent and the session, in that order.
+The objects that let a `pi` agent author and render a composition in-cluster, with
+nobody in the loop. They are here rather than in a scratch directory because a session
+is not reproducible from the image alone: it needs the policy, the runtime, the agent
+and the session, in that order.
 
 ```
 kubectl apply -f session.yaml            # policy, runtime, agent, session
@@ -75,7 +75,7 @@ matching the docs ("the browser never receives a pod IP"). A `curl` from an unre
 pod fails even when everything is healthy. Two ways in:
 
 - **Through the Sympozium apiserver**, which is the supported route.
-- **From inside the pod**, which is how the sample was produced:
+- **From inside the pod**:
 
 ```
 POD=$(kubectl -n automation get pods -o name | grep <session-name> | head -1 | sed 's|pod/||')
@@ -88,8 +88,8 @@ fetch("http://127.0.0.1:8080/v1/chat/completions", {
 ```
 
 A turn takes minutes — the agent writes a composition, runs `lint`, reads the findings,
-corrects, runs `check`, and renders. **Do not poll it as though it had hung**; the
-sample took 237 s for authoring plus a render.
+corrects, runs `check`, and renders. **Do not poll it as though it had hung**; authoring
+plus a render took 237 s.
 
 ## What a turn produces
 

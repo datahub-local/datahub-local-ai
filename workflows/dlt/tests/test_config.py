@@ -1,28 +1,7 @@
-"""Unit tests for dlt_runner config helpers — no pipeline run required.
-
-Shared infrastructure (Trino, Polaris, DuckDB, S3) is tested against ``dlt_runner.config``.
-Pipeline-specific config (EXPORTS, Postgres DSN, export paths) is tested against ``example_db.config``.
-"""
+"""Unit tests for dlt_runner config helpers — no pipeline run required."""
 import os
 
-from example_db import config
-
 from dlt_runner import config as shared_config
-
-
-class TestCatalogMapping:
-    def test_medallion_catalogs_map_to_polaris_catalogs(self):
-        assert config.CATALOG_WAREHOUSES["bronze"] == "bronze"
-        assert config.CATALOG_WAREHOUSES["silver"] == "silver"
-        assert config.CATALOG_WAREHOUSES["gold"] == "gold"
-        assert config.CATALOG_WAREHOUSES["test"] == "test"
-
-    def test_exports_cover_silver_and_gold_tables(self):
-        assert config.EXPORTS[("silver", "example_db", "automotive_raw")] == "automotive_raw"
-        assert config.EXPORTS[("gold", "example_db", "automotive_make_price_summary")] == \
-            "automotive_make_price_summary"
-        assert config.EXPORTS[("gold", "example_db", "automotive_fuel_body_mpg_summary")] == \
-            "automotive_fuel_body_mpg_summary"
 
 
 class TestDuckdbPaths:
@@ -46,19 +25,6 @@ class TestSilverBucket:
     def test_default_silver_bucket(self, monkeypatch):
         monkeypatch.delenv("DLT_SILVER_BUCKET", raising=False)
         assert shared_config.silver_bucket() == "datahub-local-silver"
-
-
-class TestPostgresDsn:
-    def test_builds_dsn_from_jdbc_url(self, monkeypatch):
-        monkeypatch.delenv("EXAMPLE_DB_DSN", raising=False)
-        monkeypatch.setenv("EXAMPLE_DB_URL", "jdbc:postgresql://pg-host:5432/dbt")
-        monkeypatch.setenv("EXAMPLE_DB_USER", "pguser")
-        monkeypatch.setenv("EXAMPLE_DB_PASSWORD", "secret")
-        assert config.postgres_dsn() == "postgresql://pguser:secret@pg-host:5432/dbt"
-
-    def test_explicit_dsn_wins(self, monkeypatch):
-        monkeypatch.setenv("EXAMPLE_DB_DSN", "postgresql://u:p@h/db")
-        assert config.postgres_dsn() == "postgresql://u:p@h/db"
 
 
 class TestIcebergEnv:

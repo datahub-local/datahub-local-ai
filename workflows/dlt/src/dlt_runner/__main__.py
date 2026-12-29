@@ -1,4 +1,4 @@
-"""Entry point for the dlt ingest/export pipelines.
+"""Entry point for the dlt pipelines.
 
 Usage:
     python -m dlt_runner --pipeline <pipeline> --project <project> --target <homelab|local>

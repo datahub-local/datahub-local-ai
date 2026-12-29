@@ -2,8 +2,7 @@
   Cross-dialect helpers for the bodega silver models. homelab runs on Trino, local on
   DuckDB; the two engines differ in timestamp parsing, JSON extraction, and how a JSON
   array is exploded with positional ordinality. Each helper dispatches on the adapter so
-  the silver models share one body across both engines
-  (same pattern as pi/macros/generate_samples.sql).
+  the silver models share one body across both engines.
 #}
 
 {# Parse the ISO-8601 invoice timestamp string into a native timestamp. #}

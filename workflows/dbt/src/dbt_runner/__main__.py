@@ -1,11 +1,11 @@
 """Entry point that runs ``dbt build`` for a pipeline against a target.
 
 Usage:
-    python -m dbt_runner --project <example_db|pi> --target <homelab|local>
+    python -m dbt_runner --project <bodega|finance> --target <homelab|local>
                          [--select ...] [--full-refresh]
 
-dbt runs directly on Trino (``homelab``) or DuckDB (``local``) via its adapter. CSV ingest
-and the reverse-ETL export are handled by the separate ``workflows/dlt`` pipelines, not by
+dbt runs directly on Trino (``homelab``) or DuckDB (``local``) via its adapter. Source
+ingestion and enrichment are handled by the separate ``workflows/dlt`` pipelines, not by
 this runner.
 """
 
@@ -48,7 +48,7 @@ def _run_dbt(project: str, target: str, select: str | None, full_refresh: bool) 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="dbt_runner")
-    parser.add_argument("--project", required=True, choices=["example_db", "pi", "bodega", "finance"])
+    parser.add_argument("--project", required=True, choices=["bodega", "finance"])
     parser.add_argument("--target", default="homelab", choices=["homelab", "local"])
     parser.add_argument("--select", default="")
     parser.add_argument("--full-refresh", action="store_true")

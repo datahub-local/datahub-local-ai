@@ -97,9 +97,8 @@ class _RateLimitedSecondAccountProvider(_StubProvider):
 
 def _run_ingest(tmp_path, monkeypatch, provider=None):
     monkeypatch.setenv("DBT_DUCKDB_DIR", str(tmp_path))
-    # example_db's module-scoped fixture leaks DBT_DUCKDB_* into the process env
-    # without a teardown; duckdb_path() honours those paths first, so drop them
-    # and the _DIR default (this test's tmp file) is what gets loaded
+    # duckdb_path() honours explicit DBT_DUCKDB_* paths first; drop any inherited
+    # ones so the _DIR default (this test's tmp file) is what gets loaded
     for name in ("DBT_DUCKDB_PATH", "DBT_DUCKDB_SILVER_PATH", "DBT_DUCKDB_GOLD_PATH"):
         monkeypatch.delenv(name, raising=False)
     # dlt journals pipeline state under its config folder keyed by pipeline name;

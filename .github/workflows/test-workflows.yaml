@@ -78,11 +78,8 @@ jobs:
       - name: Sync dependencies
         run: uv sync --extra dev
 
-      - name: Run unit tests
-        run: uv run -- pytest tests/ --ignore=tests/example_db/test_integration.py
-
-      - name: Run integration tests (DuckDB)
-        run: uv run -- pytest tests/example_db/test_integration.py -v
+      - name: Run tests
+        run: uv run -- pytest tests/
 
       # The G3 gate. Offline - `dbt parse` needs no warehouse and no credential -
       # so renaming a column the semantic registry references fails the build

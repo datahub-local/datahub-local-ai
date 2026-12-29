@@ -1,7 +1,7 @@
 """Shared, env-driven configuration for all dlt pipelines.
 
 The two targets mirror the dbt project:
-- ``homelab`` — Iceberg tables over Apache Polaris REST + S3 (Garage); Postgres for export.
+- ``homelab`` — Iceberg tables over Apache Polaris REST + S3 (Garage).
 - ``local``   — DuckDB files (shared with the dbt local target).
 """
 
@@ -14,7 +14,6 @@ _DUCKDB_ENV = {
     "bronze": "DBT_DUCKDB_PATH",
     "silver": "DBT_DUCKDB_SILVER_PATH",
     "gold": "DBT_DUCKDB_GOLD_PATH",
-    "test": "DBT_DUCKDB_PI_PATH",
 }
 
 VALID_TARGETS = ("homelab", "local")

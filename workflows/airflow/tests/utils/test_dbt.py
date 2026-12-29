@@ -12,37 +12,37 @@ from utils.dbt import (
 
 
 def test_build_dbt_arguments_defaults():
-    task_config = DbtTaskConfig(task_id="dbt_pi", project="pi")
+    task_config = DbtTaskConfig(task_id="dbt_finance", project="finance")
 
-    assert build_dbt_arguments(task_config) == ["--project", "pi", "--target", "homelab"]
+    assert build_dbt_arguments(task_config) == ["--project", "finance", "--target", "homelab"]
 
 
 def test_build_dbt_arguments_includes_select_model():
-    task_config = DbtTaskConfig(task_id="dbt_pi", project="pi", select_model="pi_estimate")
+    task_config = DbtTaskConfig(task_id="dbt_finance", project="finance", select_model="transactions")
 
     assert build_dbt_arguments(task_config) == [
-        "--project", "pi", "--target", "homelab", "--select", "pi_estimate",
+        "--project", "finance", "--target", "homelab", "--select", "transactions",
     ]
 
 
 def test_build_dbt_arguments_full_refresh():
-    task_config = DbtTaskConfig(task_id="dbt_example_db", project="example_db", full_refresh=True)
+    task_config = DbtTaskConfig(task_id="dbt_bodega", project="bodega", full_refresh=True)
 
     assert build_dbt_arguments(task_config) == [
-        "--project", "example_db", "--target", "homelab", "--full-refresh",
+        "--project", "bodega", "--target", "homelab", "--full-refresh",
     ]
 
 
 def test_build_dbt_arguments_supports_custom_target():
-    task_config = DbtTaskConfig(task_id="dbt_pi", project="pi", target="local")
+    task_config = DbtTaskConfig(task_id="dbt_finance", project="finance", target="local")
 
-    assert build_dbt_arguments(task_config) == ["--project", "pi", "--target", "local"]
+    assert build_dbt_arguments(task_config) == ["--project", "finance", "--target", "local"]
 
 
 def test_build_dbt_env_vars_include_values_and_secrets():
     task_config = DbtTaskConfig(
-        task_id="dbt_example_db",
-        project="example_db",
+        task_id="dbt_bodega",
+        project="bodega",
         env_vars={"TRINO_HOST": "trino"},
         secret_env_vars=(
             SecretEnvVarRef(secret_name="s3-credentials", secret_key="accessKey", env_name="S3_ACCESS_KEY"),
@@ -56,7 +56,7 @@ def test_build_dbt_env_vars_include_values_and_secrets():
 
 
 def test_build_dbt_env_vars_only_explicit_refs():
-    task_config = DbtTaskConfig(task_id="dbt_example_db", project="example_db")
+    task_config = DbtTaskConfig(task_id="dbt_bodega", project="bodega")
 
     env_var_names = {env_var.name for env_var in build_dbt_env_vars(task_config)}
 
@@ -66,8 +66,8 @@ def test_build_dbt_env_vars_only_explicit_refs():
 
 def test_build_dbt_env_vars_support_configmap_with_renamed_env_var():
     task_config = DbtTaskConfig(
-        task_id="dbt_example_db",
-        project="example_db",
+        task_id="dbt_bodega",
+        project="bodega",
         configmap_env_vars=(
             ConfigMapEnvVarRef(
                 configmap_name="dbt-config", configmap_key="TRINO_PORT", env_name="TRINO_PORT"
@@ -81,7 +81,7 @@ def test_build_dbt_env_vars_support_configmap_with_renamed_env_var():
 
 
 def test_build_dbt_container_resources_use_cpu_memory():
-    task_config = DbtTaskConfig(task_id="dbt_pi", project="pi", cpu="1", memory="2G")
+    task_config = DbtTaskConfig(task_id="dbt_finance", project="finance", cpu="1", memory="2G")
 
     resources = build_dbt_container_resources(task_config)
 
@@ -91,13 +91,13 @@ def test_build_dbt_container_resources_use_cpu_memory():
 
 
 def test_build_dbt_container_resources_none_when_unset():
-    assert build_dbt_container_resources(DbtTaskConfig(task_id="dbt_pi", project="pi")) is None
+    assert build_dbt_container_resources(DbtTaskConfig(task_id="dbt_finance", project="finance")) is None
 
 
 def test_create_dbt_task_applies_arguments_and_image():
     task_config = DbtTaskConfig(
-        task_id="dbt_pi",
-        project="pi",
+        task_id="dbt_finance",
+        project="finance",
         secret_env_vars=(
             SecretEnvVarRef(secret_name="s3-credentials", secret_key="accessKey", env_name="S3_ACCESS_KEY"),
         ),
@@ -106,7 +106,7 @@ def test_create_dbt_task_applies_arguments_and_image():
     task = create_dbt_task(task_config)
     env_var_map = {env_var.name: env_var for env_var in task.env_vars}
 
-    assert task.arguments == ["--project", "pi", "--target", "homelab"]
+    assert task.arguments == ["--project", "finance", "--target", "homelab"]
     assert env_var_map["S3_ACCESS_KEY"].value_from.secret_key_ref.name == "s3-credentials"
     assert task.image_pull_policy == "Always"
     assert not task.env_from
@@ -130,7 +130,7 @@ def test_validate_task_config_does_not_require_local_project_files():
 
 
 def test_validate_task_config_rejects_invalid_target():
-    task_config = DbtTaskConfig(task_id="dbt_pi", project="pi", target="home/lab")
+    task_config = DbtTaskConfig(task_id="dbt_finance", project="finance", target="home/lab")
 
     with pytest.raises(AirflowException, match="target"):
         build_dbt_arguments(task_config)

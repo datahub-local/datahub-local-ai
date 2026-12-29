@@ -16,8 +16,7 @@ Each sub-project has its own `uv` environment. Run from the sub-project director
 
 | Path | Gate |
 | --- | --- |
-| `workflows/dbt` | `uv sync --extra dev` then `uv run pytest tests/ --ignore=tests/example_db/test_integration.py` and `uv run ruff check .` |
-| `workflows/dbt` (DuckDB end to end) | `uv run pytest tests/example_db/test_integration.py` |
+| `workflows/dbt` | `uv sync --extra dev` then `uv run pytest tests/` and `uv run ruff check .` |
 | `workflows/dlt` | `uv sync --extra dev` then `uv run pytest` and `uv run ruff check .` |
 | `workflows/airflow` | `uv sync` then `uv run pytest` |
 | `workflows/superset` | `python3 workflows/superset/scripts/build_bundles.py` (from the repository root) |

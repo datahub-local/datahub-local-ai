@@ -11,25 +11,25 @@ from utils.dlt import (
 
 
 def test_build_dlt_arguments():
-    task_config = DltTaskConfig(task_id="dlt_ingest", project="example_db", pipeline="ingest")
+    task_config = DltTaskConfig(task_id="dlt_ingest", project="bodega", pipeline="ingest")
 
     assert build_dlt_arguments(task_config) == [
-        "--pipeline", "ingest", "--project", "example_db", "--target", "homelab",
+        "--pipeline", "ingest", "--project", "bodega", "--target", "homelab",
     ]
 
 
-def test_build_dlt_arguments_export_custom_target():
+def test_build_dlt_arguments_enrich_custom_target():
     task_config = DltTaskConfig(
-        task_id="dlt_export", project="example_db", pipeline="export", target="local"
+        task_id="dlt_enrich", project="bodega", pipeline="enrich", target="local"
     )
 
     assert build_dlt_arguments(task_config) == [
-        "--pipeline", "export", "--project", "example_db", "--target", "local",
+        "--pipeline", "enrich", "--project", "bodega", "--target", "local",
     ]
 
 
 def test_invalid_pipeline_rejected():
-    task_config = DltTaskConfig(task_id="dlt_bad", project="example_db", pipeline="bogus")
+    task_config = DltTaskConfig(task_id="dlt_bad", project="bodega", pipeline="bogus")
 
     with pytest.raises(AirflowException, match="pipeline"):
         build_dlt_arguments(task_config)
@@ -37,35 +37,35 @@ def test_invalid_pipeline_rejected():
 
 def test_build_dlt_env_vars_with_secrets():
     task_config = DltTaskConfig(
-        task_id="dlt_export",
-        project="example_db",
-        pipeline="export",
-        env_vars={"EXAMPLE_DB_SCHEMA": "dbt_example_db"},
+        task_id="dlt_ingest",
+        project="bodega",
+        pipeline="ingest",
+        env_vars={"TRINO_HOST": "trino"},
         secret_env_vars=(
-            SecretEnvVarRef(secret_name="postgresql-admin-credentials", secret_key="user", env_name="EXAMPLE_DB_USER"),
+            SecretEnvVarRef(secret_name="s3-credentials", secret_key="accessKey", env_name="S3_ACCESS_KEY"),
         ),
     )
 
     env_var_map = {env_var.name: env_var for env_var in build_dlt_env_vars(task_config)}
 
-    assert env_var_map["EXAMPLE_DB_SCHEMA"].value == "dbt_example_db"
-    assert env_var_map["EXAMPLE_DB_USER"].value_from.secret_key_ref.name == "postgresql-admin-credentials"
+    assert env_var_map["TRINO_HOST"].value == "trino"
+    assert env_var_map["S3_ACCESS_KEY"].value_from.secret_key_ref.name == "s3-credentials"
 
 
 def test_create_dlt_task_uses_dlt_image():
     task = create_dlt_task(
-        DltTaskConfig(task_id="dlt_ingest", project="example_db", pipeline="ingest")
+        DltTaskConfig(task_id="dlt_ingest", project="bodega", pipeline="ingest")
     )
 
     assert task.image == DLT_IMAGE
     assert task.arguments == [
-        "--pipeline", "ingest", "--project", "example_db", "--target", "homelab",
+        "--pipeline", "ingest", "--project", "bodega", "--target", "homelab",
     ]
 
 
 def test_sync_pipeline_is_valid():
     # spec 005 gate 9: VALID_PIPELINES includes the budget-app push
-    task_config = DltTaskConfig(task_id="dlt_sync", project="example_db", pipeline="sync")
+    task_config = DltTaskConfig(task_id="dlt_sync", project="finance", pipeline="sync")
     assert build_dlt_arguments(task_config) == [
-        "--pipeline", "sync", "--project", "example_db", "--target", task_config.target,
+        "--pipeline", "sync", "--project", "finance", "--target", task_config.target,
     ]

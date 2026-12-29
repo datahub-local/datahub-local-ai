@@ -1,50 +1,47 @@
 # dlt Pipelines
 
-[dlt](https://dlthub.com) ingest/export pipelines for `datahub-local-ai`. Handles the
-data movement *around* dbt — loading source data into bronze and exporting dbt-built tables.
+[dlt](https://dlthub.com) pipelines for `datahub-local-ai`. Handles the
+data movement *around* dbt — loading source data into bronze, enriching silver tables, and
+pushing curated data downstream.
 
-- **ingest** — loads the automotive CSV into `bronze.example_db.automotive_source`, which dbt reads as a source.
-- **export** — reverse-ETLs the dbt-built silver/gold tables to Postgres (homelab) or a DuckDB file (local).
-
-Only `example_db` has ingest/export; `pi` is pure dbt compute.
+- **ingest** — loads source data into the bronze catalog, which dbt reads as sources.
+- **enrich** — calls the LLM gateway to categorise newly seen descriptions or payees in silver.
+- **sync** — pushes curated `finance` transactions to Sure.
 
 ## Contents
 
 ```
 workflows/dlt/
-  dlt_runner/         entry point: python -m dlt_runner --pipeline <ingest|export> --project <name> --target <env>
+  src/dlt_runner/     entry point: python -m dlt_runner --pipeline <pipeline> --project <name> --target <env>
     __main__.py       CLI argument parsing and pipeline dispatch
-  example_db/         automotive dataset pipeline
-    config.py         env-driven config (catalog→warehouse map, DuckDB paths, DSNs)
-    ingest.py         CSV → bronze medallion layer
-    export.py         silver/gold → Postgres or DuckDB export file
-  finance/            personal banking pipeline (spec 005; Enable Banking provider)
-    config.py         env-driven config (Enable Banking accounts, FINANCE_* windows)
-    onboard.py        onboarding CLI (consent flow → accounts.json fragment)
-    providers/        `BankDataProvider` protocol + EnableBanking adapter
+  projects/
+    bodega/           supermarket invoice pipeline (Kafka → bronze, enrich → silver)
+    finance/          personal banking pipeline (spec 005; Enable Banking provider)
+      onboard.py      onboarding CLI (consent flow → accounts.json fragment)
+      providers/      `BankDataProvider` protocol + EnableBanking adapter
   tests/
-    example_db/       integration test (local DuckDB ingest + export end-to-end)
+    bodega/           ingest and enrich unit tests
     finance/          adapter + onboarding unit tests (synthetic fixtures, mock transport)
-    test_config.py    config unit tests
+    test_config.py    shared config unit tests
   Dockerfile
   pyproject.toml      package: datahub-local-ai-dlt
 ```
 
-## Pipelines
+## Projects
 
-| Pipeline     | Ingest source                      | Export destination            | Notes                            |
-| ------------ | ---------------------------------- | ----------------------------- | -------------------------------- |
-| `example_db` | Automotive CSV (URL or local file) | Postgres / DuckDB export file | Only pipeline with ingest+export |
+| Project   | Pipelines            | Description                                                                  |
+| --------- | -------------------- | ---------------------------------------------------------------------------- |
+| `bodega`  | ingest, enrich       | Supermarket invoices from Kafka into bronze; LLM categorisation into silver  |
+| `finance` | ingest, enrich, sync | Personal banking from Enable Banking; enrichment; push to Sure              |
 
 ## Targets
 
-| Target              | Ingest destination                            | Export destination | Staging                |
-| ------------------- | --------------------------------------------- | ------------------ | ---------------------- |
-| `homelab` (default) | Iceberg via Apache Polaris REST + S3 (Garage) | Postgres           | Parquet in temp bucket |
-| `local`             | `bronze.duckdb` (same file dbt reads)         | `export.duckdb`    | —                      |
+| Target              | Storage                                       | Staging                |
+| ------------------- | --------------------------------------------- | ---------------------- |
+| `homelab` (default) | Iceberg via Apache Polaris REST + S3 (Garage) | Parquet in temp bucket |
+| `local`             | `bronze.duckdb` (same file dbt reads)         | —                      |
 
-The local DuckDB files are the **same files the dbt `local` target uses** (`DBT_DUCKDB_*`), so
-`dlt ingest → dbt build → dlt export` works without any external services.
+The local DuckDB files are the **same files the dbt `local` target uses** (`DBT_DUCKDB_*`).
 
 ## How to use it
 
@@ -52,15 +49,12 @@ The local DuckDB files are the **same files the dbt `local` target uses** (`DBT_
 cd workflows/dlt
 uv sync --extra dev
 
-# Full local chain — no external infra needed
-export DBT_DUCKDB_DIR=/tmp/duckdb
-uv run python -m dlt_runner --pipeline ingest  --project example_db --target local
-#   then: cd ../dbt && uv run python -m dbt_runner --project example_db --target local
-uv run python -m dlt_runner --pipeline export  --project example_db --target local
+# Run a pipeline against Homelab (Polaris / S3 required)
+uv run python -m dlt_runner --pipeline ingest --project bodega --target homelab
 
-# Homelab target — Polaris / S3 / Postgres required
-uv run python -m dlt_runner --pipeline ingest  --project example_db --target homelab
-uv run python -m dlt_runner --pipeline export  --project example_db --target homelab
+# Local target writes the medallion DuckDB files
+export DBT_DUCKDB_DIR=/tmp/duckdb
+uv run python -m dlt_runner --pipeline ingest --project finance --target local
 ```
 
 ## Tests
@@ -69,8 +63,8 @@ uv run python -m dlt_runner --pipeline export  --project example_db --target hom
 cd workflows/dlt
 uv sync --extra dev
 
-uv run pytest                           # config unit tests + local DuckDB integration
-uv run pytest tests/example_db/ -v     # integration only
+uv run pytest                              # config unit tests + project unit tests
+uv run pytest tests/bodega/ tests/finance/ -v
 uv run ruff check .
 ```
 
@@ -80,7 +74,7 @@ uv run ruff check .
 cd workflows/dlt
 docker build -t datahub-local-ai-dlt .
 docker run --rm -e DBT_DUCKDB_DIR=/data datahub-local-ai-dlt \
-  --pipeline ingest --project example_db --target local
+  --pipeline ingest --project bodega --target local
 ```
 
 ## Finance onboarding (Enable Banking)
@@ -246,15 +240,11 @@ overwritten by a re-run.
 
 | Variable                                                     | Default                                                   | Used by          |
 | ------------------------------------------------------------ | --------------------------------------------------------- | ---------------- |
-| `EXAMPLE_DB_SOURCE_URL`                                      | automotive CSV on GitHub                                  | ingest           |
 | `DLT_TEMP_BUCKET`                                            | `datahub-local-temp`                                      | ingest (homelab) |
 | `ICEBERG_CATALOG_URI`                                        | `http://datahub-local-core-data-polaris:8181/api/catalog` | ingest (homelab) |
 | `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY`            | Garage endpoint / —                                       | ingest (homelab) |
-| `TRINO_HOST` / `TRINO_PORT` / `TRINO_USER`                   | `datahub-local-core-data-trino` / `8080` / `dbt`          | export (homelab) |
-| `EXAMPLE_DB_URL` / `EXAMPLE_DB_USER` / `EXAMPLE_DB_PASSWORD` | —                                                         | export (homelab) |
-| `EXAMPLE_DB_SCHEMA`                                          | `public`                                                  | export           |
+| `TRINO_HOST` / `TRINO_PORT` / `TRINO_USER`                   | `datahub-local-core-data-trino` / `8080` / `dbt`          | pipeline (homelab) |
 | `DBT_DUCKDB_DIR` / `DBT_DUCKDB_*`                            | `/tmp/duckdb`                                             | local            |
-| `DLT_EXPORT_DUCKDB_PATH`                                     | `<dir>/export.duckdb`                                     | export (local)   |
 | `ENABLEBANKING_PRIVATE_KEY` / `ENABLEBANKING_PRIVATE_KEY_FILE` | — (PEM from app registration)                           | finance          |
 | `ENABLEBANKING_APP_ID`                                       | — (application id, the JWT `kid`)                         | finance          |
 | `ENABLEBANKING_ACCOUNTS`                                     | — (the secret's `accounts.json` JSON)                     | finance          |

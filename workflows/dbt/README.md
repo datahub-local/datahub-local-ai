@@ -1,29 +1,30 @@
 # dbt Core Pipelines
 
 dbt Core transformation pipelines for `datahub-local-ai`. Runs on **Trino** (homelab,
-Iceberg over Apache Polaris) or **DuckDB** (local). CSV ingestion and reverse-ETL export are handled
+Iceberg over Apache Polaris) or **DuckDB** (local). Source ingestion and enrichment are handled
 by the separate [`../dlt`](../dlt) pipelines, not by dbt.
 
 ## Contents
 
 ```
 workflows/dbt/
-  dbt_runner/         entry point: python -m dbt_runner --project <name> --target <env>
-  example_db/         automotive dataset pipeline (medallion: bronze/silver/gold catalogs)
-  pi/                 Monte Carlo π estimation pipeline
+  src/dbt_runner/     entry point: python -m dbt_runner --project <name> --target <env>
+  projects/
+    bodega/           supermarket invoice analytics (bronze/silver/gold medallion)
+    finance/          personal finance pipeline (incremental silver/gold models)
   tests/
-    example_db/       integration test (seeds bronze, runs dbt build, asserts tables)
-    pi/               structural / parse tests
+    bodega/           structural / parse and DuckDB integration tests
+    finance/          structural / parse and DuckDB integration tests
   Dockerfile
   pyproject.toml      package: datahub-local-ai-dbt
 ```
 
 ## Pipelines
 
-| Pipeline     | Description                                                | Targets            |
-| ------------ | ---------------------------------------------------------- | ------------------ |
-| `example_db` | Automotive dataset — bronze → silver → gold medallion      | `homelab`, `local` |
-| `pi`         | Monte Carlo π estimation (DuckDB/Trino adapter-dispatched) | `homelab`, `local` |
+| Pipeline  | Description                                                   | Targets            |
+| --------- | ------------------------------------------------------------- | ------------------ |
+| `bodega`  | Supermarket invoice analytics — bronze → silver → gold        | `homelab`, `local` |
+| `finance` | Personal finance pipeline — incremental silver → gold models  | `homelab`, `local` |
 
 ## Targets
 
@@ -41,14 +42,13 @@ cd workflows/dbt
 uv sync --extra dev
 
 # Local target — no external infra needed
-uv run python -m dbt_runner --project pi --target local
-uv run python -m dbt_runner --project example_db --target local   # seed bronze first (dlt ingest or integration test)
+uv run python -m dbt_runner --project bodega --target local
 
 # Homelab target — Trino / Polaris / S3 required
-uv run python -m dbt_runner --project example_db --target homelab
+uv run python -m dbt_runner --project finance --target homelab
 
 # Validate without a warehouse connection
-uv run dbt parse --project-dir pi --profiles-dir pi --target local
+uv run dbt parse --project-dir projects/bodega --profiles-dir projects/bodega --target local
 ```
 
 ## Incremental models (finance)
@@ -104,11 +104,8 @@ the ingest reloads every account on every run.
 cd workflows/dbt
 uv sync --extra dev
 
-# Fast structural / SQL / dbt parse tests — no warehouse
-uv run pytest tests/ --ignore=tests/example_db/test_integration.py
-
-# DuckDB end-to-end — seeds bronze, runs dbt build, asserts medallion tables
-uv run pytest tests/example_db/test_integration.py -v
+# All tests, including the DuckDB end-to-end tests for bodega and finance
+uv run pytest tests/
 
 uv run ruff check .
 ```
@@ -118,7 +115,7 @@ uv run ruff check .
 ```bash
 cd workflows/dbt
 docker build -t datahub-local-ai-dbt .
-docker run --rm datahub-local-ai-dbt --project pi --target local
+docker run --rm datahub-local-ai-dbt --project bodega --target local
 ```
 
 ## Environment variables
@@ -133,25 +130,17 @@ docker run --rm datahub-local-ai-dbt --project pi --target local
 
 ### `local` target (DuckDB)
 
-| Variable                 | Default                     | Description                      |
-| ------------------------ | --------------------------- | -------------------------------- |
-| `DBT_DUCKDB_PATH`        | `/tmp/duckdb/bronze.duckdb` | bronze catalog file (example_db) |
-| `DBT_DUCKDB_SILVER_PATH` | `/tmp/duckdb/silver.duckdb` | silver catalog file (example_db) |
-| `DBT_DUCKDB_GOLD_PATH`   | `/tmp/duckdb/gold.duckdb`   | gold catalog file (example_db)   |
-| `DBT_DUCKDB_PI_PATH`     | `/tmp/duckdb/test.duckdb`   | test catalog file (pi)           |
+| Variable                 | Default                     | Description                  |
+| ------------------------ | --------------------------- | ---------------------------- |
+| `DBT_DUCKDB_PATH`        | `/tmp/duckdb/bronze.duckdb` | bronze catalog file (shared) |
+| `DBT_DUCKDB_SILVER_PATH` | `/tmp/duckdb/silver.duckdb` | silver catalog file (shared) |
+| `DBT_DUCKDB_GOLD_PATH`   | `/tmp/duckdb/gold.duckdb`   | gold catalog file (shared)   |
 
-### `pi` pipeline extras
+## Medallion catalogs
 
-| Variable                   | Default  | Description                                         |
-| -------------------------- | -------- | --------------------------------------------------- |
-| `PI_PARTITIONS`            | `500`    | Outer grid dimension                                |
-| `PI_SAMPLES_PER_PARTITION` | `100000` | Inner grid dimension (× partitions)                 |
-| `PI_RANDOM_SEED`           | `7`      | Carried as a column (engine `random()` is unseeded) |
-
-## Medallion catalogs (example_db)
-
-Models write to three catalogs — `bronze`, `silver`, `gold`. With Trino these are real
-Iceberg catalogs backed by Apache Polaris; with DuckDB they are separate attached files.
+dlt loads `bronze`; dbt reads it as sources and builds the `silver` and `gold` models.
+With Trino these are real Iceberg catalogs backed by Apache Polaris; with DuckDB they
+are separate attached files.
 
 The Trino catalog names (`bronze`, `silver`, `gold`, `test`) map directly to Apache Polaris
 catalog names. dbt does not create catalogs — they are provisioned on the Polaris server.

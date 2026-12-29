@@ -74,8 +74,8 @@ Built and exercised on 2026-10-04, under the platform's own constraints — **UI
 | Check                                           | Result                                                                                                         |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Toolchain present as UID 1000, read-only rootfs | node, jq, chromium, ffmpeg, ffprobe, hyperframes, pi — **all found**                                           |
-| A render succeeds **offline**                   | the known-good sample rendered 1080×1350, **270 frames, 9.000 s**                                              |
-| `lint` runs as the agent's gate                 | `0 error(s), 1 warning(s)` on the sample                                                                       |
+| A render succeeds **offline**                   | a test composition rendered 1080×1350, **270 frames, 9.000 s**                                                 |
+| `lint` runs as the agent's gate                 | `0 error(s), 1 warning(s)` on the test composition                                                             |
 | The prompt file is readable by UID 1000         | `/opt/pi-render/prompts/authoring.md`, 1742 bytes                                                              |
 | Pi runs with tools available                    | `pi 0.84.4`, described as "AI coding assistant with read, bash, edit, write tools"; `--no-tools` is not passed |
 
@@ -200,7 +200,7 @@ skips auto-worker calibration to avoid memory thrash on constrained machines"*.
 `hyperframes check --samples` as optional rather than routine — that command launches
 its own Chrome and is the most memory-hungry one available.
 
-**Measured, not assumed.** The known-good sample rendered to completion under a hard
+**Measured, not assumed.** A test composition rendered to completion under a hard
 `--memory 1g --memory-swap 1g` cap with that flag:
 
 ```
@@ -232,9 +232,8 @@ enough to produce output; it does not make the run fit.
 
 **What is established:** the limit is 1Gi, it cannot be raised from any object this
 repository controls, and **six attempts produced no `out.mp4`**. The one proven render
-of the sample came from *outside* the harness contract, under our own `--memory 1g`
-cap — which is where `agents/render-samples/` was produced, and remains the reliable
-way to author a composition today.
+came from *outside* the harness contract, under our own `--memory 1g` cap — which
+remains the reliable way to author a composition today.
 
 The earlier version of this section said to raise memory on the `AgentRuntime` and
 showed a YAML block; that field is accepted and **ignored**, which is the trap — kept
@@ -424,7 +423,7 @@ reason the rule states it.
 ### Deploying it
 
 **The worked manifests are in [`deploy/`](deploy/) — start there.** It holds the
-objects that produced the sample, plus the two things a fresh session needs: the PVC
+objects that run the session path, plus the two things a fresh session needs: the PVC
 expansion it cannot render without, and the egress policy for a gateway not on
 443/8080/9473. The summary below is the shape; `deploy/README.md` is the procedure.
 

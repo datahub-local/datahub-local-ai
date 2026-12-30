@@ -643,7 +643,7 @@
       {
         "id": "b1a0c0de-0013-4a10-9a11-000000000013",
         "name": "cancel_stale_articles",
-        "notes": "Both fields: STATUS=CANCELLED takes the row out of the article lane's QUEUE, ARTICLE_STATUS=CANCELLED stops pick_candidate resuming a claimed row that never finished.",
+        "notes": "Both fields: STATUS=CANCELLED takes the row out of the article lane's QUEUE, ARTICLE_STATUS=CANCELLED stops pick_candidate resuming a claimed row that never finished. This lane spells it with two L's.",
         "type": "n8n-nodes-base.googleSheets",
         "typeVersion": 4.6,
         "retryOnFail": true,
@@ -1948,7 +1948,7 @@
     {
       "id": "b1a0c0de-0013-4a10-9a11-000000000013",
       "name": "cancel_stale_articles",
-      "notes": "Both fields: STATUS=CANCELLED takes the row out of the article lane's QUEUE, ARTICLE_STATUS=CANCELLED stops pick_candidate resuming a claimed row that never finished.",
+      "notes": "Both fields: STATUS=CANCELLED takes the row out of the article lane's QUEUE, ARTICLE_STATUS=CANCELLED stops pick_candidate resuming a claimed row that never finished. This lane spells it with two L's.",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.6,
       "retryOnFail": true,

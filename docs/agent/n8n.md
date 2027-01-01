@@ -863,7 +863,8 @@ cannot substitute `poster` or `launch`: the caller's article title is the main t
 centred on the canvas and sized to fill the frame, with at most one supporting line and one
 small line carrying the caller's article URL or blog domain (alvsanand.com); legible at
 600 px wide, with no Source line, no date, no footer and no chips; at most 3 text blocks
-and 20 words in all, with no headline other than the caller's article title. The studio
+and 20 words in all (the total includes the title), with no headline other than the
+caller's article title. The studio
 takes `TITLE` and `URL` (the article URL or the blog domain) from the caller and refuses
 an `og_image` request that carries no `TITLE` or no `URL`, naming the missing field. The
 brief for an `og_image` carries only the article title, the derived domain line, the style,

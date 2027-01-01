@@ -52,6 +52,6 @@ of one page, each written under `part`, and it carries no `transition` at all.
   supporting line, and one small line for the caller's article URL or blog domain, at most
   3 text blocks and 20 words in all, and no Source, date, footer or chips. Its plan's
   `take` and `subject` are that article title, even when it is longer than the twelve-word
-  claim limit above.
+  claim limit above; the card's 20-word total still includes the title.
 - One option may be bolder than another, but none may claim more than the source states.
   A storyboard that needs a fact the brief does not carry is not an option.

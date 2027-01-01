@@ -48,9 +48,10 @@ of one page, each written under `part`, and it carries no `transition` at all.
 - Each option is complete enough to render from: every scene carries its beat, line,
   device, motion and transition, and the close carries its Source when the form carries one.
   An ambient plan's parts carry their part, line, device and motion, and no transition. An
-  `og_image` plan uses the caller's article title as its main text, at most one supporting
-  line, and one small line for the caller's article URL or blog domain, with no Source,
-  date, footer or chips. Its plan's `take` and `subject` are that article title, even when
-  it is longer than the twelve-word claim limit above.
+  `og_image` plan uses the caller's article title as its only headline, at most one
+  supporting line, and one small line for the caller's article URL or blog domain, at most
+  3 text blocks and 20 words in all, and no Source, date, footer or chips. Its plan's
+  `take` and `subject` are that article title, even when it is longer than the twelve-word
+  claim limit above.
 - One option may be bolder than another, but none may claim more than the source states.
   A storyboard that needs a fact the brief does not carry is not an option.

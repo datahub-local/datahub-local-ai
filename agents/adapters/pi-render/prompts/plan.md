@@ -104,6 +104,7 @@ A plan is one of two things, and the instruction above names which this turn is.
   closing question, in the post's words - attributed to the Source when the form carries one;
   it never trails off. An `og_image` plan is for an article link-preview card, and its
   article-title rule replaces the claim rules above: its `take` and `subject` are the
-  caller's article title as supplied (it may be longer than twelve words), its main text is
-  that title, it carries at most one supporting line, and its `close` line is the caller's
-  article URL or blog domain with an empty source; no date, no footer and no chips.
+  caller's article title as supplied (it may be longer than twelve words), its only
+  headline is that title, it carries at most one supporting line and one small domain
+  line, at most 3 text blocks and 20 words in all, and its `close` line is the caller's
+  article URL or blog domain with an empty source; no Source, date, footer or chips.

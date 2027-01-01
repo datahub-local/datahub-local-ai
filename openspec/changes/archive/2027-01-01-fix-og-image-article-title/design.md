@@ -13,7 +13,7 @@ from the content or the take.
 
 Verified by reading the code, not inferred:
 
-1. `visual_types.json` already declares `og_image` as an agent static png at 1.91:1
+1. `visual_types.json` declares `og_image` as an agent static png at `1200:630`
    with `form: og_image`; the frame and type pin need no change.
 2. `normalize_input` reads trigger fields and returns the normalized request; it did
    not read `TITLE` or `URL`.
@@ -26,6 +26,12 @@ Verified by reading the code, not inferred:
    `prompts/plans.md` still described the old headline-only card, and the n8n
    review prompts still compared an `og_image` to a headline rather than the
    article title.
+6. The shared png branch of `build_author_brief` still prepends `req.CONTENT`, the
+   `SOURCE` block, the motion rules and the full form vocabulary, so an `og_image`
+   brief carries the whole article.
+7. The live backup sync reverted the article writer's `og_image` meta request, so
+   `execute_visual_studio` again passes no `TITLE` or `URL`; the merged spec and
+   docs still require the writer to request the card.
 
 ## Decisions
 
@@ -47,9 +53,26 @@ definition and the plan/review prompts own the shape; the brief owns the values.
 
 The form definition says the article title is the main text, centred and sized to
 fill the frame, at most one supporting line and one small line carrying the
-article URL or blog domain (alvsanand.com); no Source, date, footer or chips. The
-review prompts flag a take used as the title, missing URL/domain line, furniture,
-half-empty frame or text unreadable at 600 px.
+article URL or blog domain (alvsanand.com); at most 3 text blocks and 20 words in
+all; no Source, date, footer or chips; no headline other than the caller's title.
+The review prompts flag a take used as the title, a non-caller headline, a missing
+URL/domain line, furniture, the copy over budget, a half-empty frame or text
+unreadable at 600 px.
+
+### D4 — The og_image brief is card-only
+
+`build_author_brief` builds a dedicated `og_image` brief from the article title,
+the derived domain, style, frame, brand and reviewer feedback. It omits the
+article body (`CONTENT` and `SOURCE`), the motion rules and every form definition
+except the `og_image` entry. The Article Content Writer sends the draft title as
+`CONTENT` and `TITLE` (no article body) and the article URL in `URL`.
+
+### D5 — The copy budget is enforced by the form and the critic
+
+The form definition and the plan/composition review prompts state the hard budget:
+more than 3 text blocks or 20 words, any Source/date/footer/chips, or any headline
+other than the caller's article title is a finding. The still is rendered at
+1200x630 and checked for legibility at 600 px wide.
 
 ## Alternatives rejected
 
@@ -80,7 +103,9 @@ half-empty frame or text unreadable at 600 px.
 
 - The trigger contract exposes `TITLE` and `URL`; `og_image` requires both, uses
   the title as main text and prints the domain line; no take, Source, date, footer
-  or chips.
+  or chips, at most 3 text blocks and 20 words, no headline other than the title.
+- The `og_image` brief carries only title, derived domain, style, frame, brand and
+  reviewer feedback; the Article Content Writer requests it with `TITLE` and `URL`.
 - Prompts, docs and the OpenSpec delta describe the article-title card.
 - `openspec validate --all` passes and the pi-render tests pass.
 - `[UNVERIFIED]` Live apply of the Visual Studio graph and a live `og_image` run

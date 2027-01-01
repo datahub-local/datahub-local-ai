@@ -862,12 +862,16 @@ png at 1200x630 (aspect `1200:630`, viewport 1200), and it pins the `og_image` f
 cannot substitute `poster` or `launch`: the caller's article title is the main text,
 centred on the canvas and sized to fill the frame, with at most one supporting line and one
 small line carrying the caller's article URL or blog domain (alvsanand.com); legible at
-600 px wide, with no Source line, no date, no footer and no chips. The studio takes `TITLE`
-and `URL` (the article URL or the blog domain) from the caller and refuses an `og_image`
-request that carries no `TITLE` or no `URL`, naming the missing field. The still brief's
-plan line names no card parts: the form vocabulary owns them, and `og_image` is a form the
-pi-render adapter's `PLAN_FORMS` must carry before the plan-options stage can read a plan
-for it; that half ships with the adapter image.
+600 px wide, with no Source line, no date, no footer and no chips; at most 3 text blocks
+and 20 words in all, with no headline other than the caller's article title. The studio
+takes `TITLE` and `URL` (the article URL or the blog domain) from the caller and refuses
+an `og_image` request that carries no `TITLE` or no `URL`, naming the missing field. The
+brief for an `og_image` carries only the article title, the derived domain line, the style,
+the frame, the brand block and reviewer feedback; it carries no article body, no Source
+line, no motion rules and no other form's definition. The still brief's plan line names no
+card parts: the form vocabulary owns them, and `og_image` is a form the pi-render adapter's
+`PLAN_FORMS` must carry before the plan-options stage can read a plan for it; that half
+ships with the adapter image.
 
 **Arrows are composed, not computed.** An arrow is geometry the composer writes like any
 other element: it places the line and the head in the document it authors, and the critic's
@@ -1746,8 +1750,9 @@ one picture.
 image is an `og_image` meta asset, never an article marker: `select_article_to_queue` keeps
 `REQUESTED_ASSETS` to the body types the Article Creator asks markers for, but adds `og_image` to
 the pending check, and `derive_asset_plan` adds `{ SLOT: 'og_image', PLACEMENT: 'meta' }` to every
-plan. `split_pending_types` requests it from the studio with the article title in `CONTENT`,
-`TITLE`, and the article's published URL in `URL`, in its own session (`blog-<entry>-og`); it goes
+plan. `split_pending_types` requests it from the studio with the article title in `CONTENT`
+and `TITLE` (never the article body), and the article's published URL in `URL`, in its own
+session (`blog-<entry>-og`); it goes
 through the same Slack asset review as the hero and figures. `build_commit_files` requires exactly
 one approved `og_image` row whose content type is `image/png` or `image/jpeg`, commits it at
 `docs/img/<slug>-og_image.png`, writes front matter `description:` (the opening prose paragraph,

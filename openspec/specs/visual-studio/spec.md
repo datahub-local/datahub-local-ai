@@ -686,22 +686,51 @@ needs several figures requests the type several times with different section bri
 
 The registry SHALL declare an `og_image` type: authored by the composer agent, a static
 `png` at 1200x630 (aspect `1200:630`), pinned to the `og_image` form. The form SHALL be a
-link-preview card for an article: the caller's article title SHALL be the main text,
+link-preview card for an article: the caller's article title SHALL be the only headline,
 centred on the canvas and sized to fill the frame, with at most one supporting line and one
 small line carrying the caller's article URL or blog domain (alvsanand.com); the text
 SHALL be legible at 600 px wide and the card SHALL carry none of the poster or launch
-furniture: no Source line, no date, no footer and no chips. The studio SHALL take `TITLE`
-and `URL` (the article URL or blog domain) from the caller and MUST refuse an `og_image`
-request missing either field, naming the missing field. The type's pinned form MUST be
-honoured ahead of a caller's `FORCE`, so the composer cannot fall back to `poster` or
-`launch` for it.
+furniture: no Source line, no date, no footer and no chips. The card SHALL carry at most 3
+text blocks and 20 words in all, and no headline other than the caller's article title.
+The form definition and the critic SHALL reject more than 3 text blocks or 20 words, any
+Source, date, footer or chips, or a headline other than the caller's article title. The
+studio SHALL take `TITLE` and `URL` (the article URL or blog domain) from the caller and
+MUST refuse an `og_image` request missing either field, naming the missing field. The
+composer's brief for an `og_image` SHALL carry the caller's title, the derived domain
+line, style, frame, brand and reviewer feedback, and SHALL NOT carry the article body,
+the Source line, the motion rules or any other form's definition. The card SHALL be the
+article's link-preview image only and SHALL NOT be used as the article's lead, hero or
+main body picture; the article's body hero and figures remain its explanatory visuals,
+and the form, plan and composition critics SHALL reject a card used as the article's
+main visual. The type's pinned form
+MUST be honoured ahead of a caller's `FORCE`, so the composer cannot fall back to `poster`
+or `launch` for it.
 
 #### Scenario: The link-preview card carries only its headline and one supporting line
 - **WHEN** a request asks for `og_image` with `TITLE` and `URL`
 - **THEN** the rendered still is a 1200x630 png
-- **AND** its main text is the caller's article title, centred and sized to fill the frame
+- **AND** its only headline is the caller's article title, centred and sized to fill the
+  frame
 - **AND** it carries at most one supporting line and one small line for the article URL
   or blog domain, with no Source line, no date, no footer and no chips
+- **AND** it carries at most 3 text blocks and 20 words in all
+
+#### Scenario: The og_image brief is card-only
+- **WHEN** an `og_image` request carries the article `CONTENT` and a `SOURCE` line
+- **THEN** the composer's brief carries the title, derived domain, style, frame, brand and
+  reviewer feedback
+- **AND** it carries no article body, no Source line, no motion rules and no other form's
+  definition
+
+#### Scenario: The card over budget or with furniture is rejected
+- **WHEN** a card carries more than 3 text blocks or more than 20 words, any Source, date,
+  footer or chips, or a headline other than the caller's article title
+- **THEN** the form definition and the critic reject it as a finding
+
+#### Scenario: An og_image never stands in as the article's main picture
+- **WHEN** a card is proposed or reviewed as the article's lead, hero or main body visual
+- **THEN** the plan and composition critics reject it as a finding
+- **AND** the article's own hero and figures remain its explanatory visuals
 
 #### Scenario: The main text is the article title, not the take
 - **WHEN** an `og_image` request carries both `TAKE` and `TITLE`
@@ -712,6 +741,11 @@ honoured ahead of a caller's `FORCE`, so the composer cannot fall back to `poste
 - **WHEN** an `og_image` request carries no `TITLE` or no `URL`
 - **THEN** the request fails naming the missing field
 - **AND** no card is rendered
+
+#### Scenario: The article writer requests the card with its title and URL
+- **WHEN** the Article Content Writer requests `og_image`
+- **THEN** it passes the draft title in `TITLE` and the article URL or blog domain in `URL`
+- **AND** the studio accepts the request
 
 #### Scenario: A forced og_image is honoured
 - **WHEN** a request sets `FORCE=og_image`

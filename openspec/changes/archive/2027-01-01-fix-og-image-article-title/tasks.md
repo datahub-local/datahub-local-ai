@@ -25,11 +25,19 @@
       `visual_review_composition.md` so the critic checks article title, URL/domain
       line, absence of take/Source/date/footer/chips and 600 px legibility.
 - [x] 2.3 Update `docs/agent/n8n.md` with `TITLE`/`URL` and the article card rules.
+- [x] 2.4 State in `visual_forms.md`, `visual_review_forms.md`, the plan/plans and
+      composition review prompts and pi-render `plan.md`/`plans.md` that an `og_image`
+      is the article's link-preview card only, never its lead, hero or main body
+      picture; the article's own hero and figures carry its explanatory visuals and
+      a card used as the article's main visual is rejected.
 
 ## 3. OpenSpec
 
 - [x] 3.1 Land the `visual-studio` delta for the trigger contract and
       `An og_image is a link-preview card`; validate all specs.
+- [x] 3.2 Add the `visual-studio` rejection scenario and the `content-writer`
+      main-picture scenario: an `og_image` keeps `meta` placement only, never the
+      article's lead, hero or main body picture.
 
 ## 4. Verification and live apply
 

@@ -698,7 +698,11 @@ studio SHALL take `TITLE` and `URL` (the article URL or blog domain) from the ca
 MUST refuse an `og_image` request missing either field, naming the missing field. The
 composer's brief for an `og_image` SHALL carry the caller's title, the derived domain
 line, style, frame, brand and reviewer feedback, and SHALL NOT carry the article body,
-the Source line, the motion rules or any other form's definition. The type's pinned form
+the Source line, the motion rules or any other form's definition. The card SHALL be the
+article's link-preview image only and SHALL NOT be used as the article's lead, hero or
+main body picture; the article's body hero and figures remain its explanatory visuals,
+and the form, plan and composition critics SHALL reject a card used as the article's
+main visual. The type's pinned form
 MUST be honoured ahead of a caller's `FORCE`, so the composer cannot fall back to `poster`
 or `launch` for it.
 
@@ -722,6 +726,11 @@ or `launch` for it.
 - **WHEN** a card carries more than 3 text blocks or more than 20 words, any Source, date,
   footer or chips, or a headline other than the caller's article title
 - **THEN** the form definition and the critic reject it as a finding
+
+#### Scenario: An og_image never stands in as the article's main picture
+- **WHEN** a card is proposed or reviewed as the article's lead, hero or main body visual
+- **THEN** the plan and composition critics reject it as a finding
+- **AND** the article's own hero and figures remain its explanatory visuals
 
 #### Scenario: The main text is the article title, not the take
 - **WHEN** an `og_image` request carries both `TAKE` and `TITLE`

@@ -44,7 +44,8 @@ and the article writer requests the card with `TITLE` and `URL`.
 - `visual-studio`: the trigger contract takes `TITLE` and `URL`; an `og_image`
   renders the caller's article title as the only headline with a small URL/domain
   line, a card-only brief, at most 3 text blocks and 20 words, and no poster
-  furniture.
+  furniture; it is link-preview only and never the article's lead, hero or main
+  body picture.
 
 ## Non-goals
 

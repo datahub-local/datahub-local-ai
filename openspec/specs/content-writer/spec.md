@@ -1365,7 +1365,9 @@ same asset review path as the hero and figures.
 
 The commit MUST require exactly one approved `og_image` asset whose content type is
 `image/png` or `image/jpeg`, and MUST commit it at `docs/img/<slug>-og_image.png` without
-inserting it into the article body. The article front matter MUST carry `description`
+inserting it into the article body. The card SHALL be the article's link-preview image
+only, never its lead, hero or main body picture: the body hero and inline figures remain
+the article's explanatory visuals. The article front matter MUST carry `description`
 (derived from the article's first prose paragraph, length bounded, markdown and asset
 markers stripped), `image: /img/<slug>-og_image.png`, and `social: cards: false`. The
 site override SHALL be committed alongside the article: a writer-owned `overrides/main.html`
@@ -1382,6 +1384,14 @@ override writes MUST be idempotent and MUST stop the run rather than overwrite a
 - **AND** the publish commit includes `docs/img/<slug>-og_image.png`, front-matter
   `description`, `image` and `social: cards: false`
 - **AND** the article body carries no `og_image` marker or insertion
+
+#### Scenario: The link-preview card is never the article's main picture
+
+- **WHEN** an article's asset set is planned
+- **THEN** the body hero types carry `lead` placement and the figure slots carry `inline`
+  placement
+- **AND** `og_image` carries `meta` placement only and is never inserted into the article
+  body or used as the article's lead, hero or main body picture
 
 #### Scenario: The body marker set is unchanged
 

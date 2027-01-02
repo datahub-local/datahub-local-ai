@@ -864,7 +864,9 @@ centred on the canvas and sized to fill the frame, with at most one supporting l
 small line carrying the caller's article URL or blog domain (alvsanand.com); legible at
 600 px wide, with no Source line, no date, no footer and no chips; at most 3 text blocks
 and 20 words in all (the total includes the title), with no headline other than the
-caller's article title. The studio
+caller's article title. The card is the article's link-preview image only, never the
+article's lead, hero or main body picture: the article's body hero and section figures
+remain its explanatory visuals. The studio
 takes `TITLE` and `URL` (the article URL or the blog domain) from the caller and refuses
 an `og_image` request that carries no `TITLE` or no `URL`, naming the missing field. The
 brief for an `og_image` carries only the article title, the derived domain line, the style,
@@ -1759,7 +1761,9 @@ one approved `og_image` row whose content type is `image/png` or `image/jpeg`, c
 `docs/img/<slug>-og_image.png`, writes front matter `description:` (the opening prose paragraph,
 with markdown and asset markers stripped, cut at a word boundary beyond 200 characters),
 `image: /img/<slug>-og_image.png` and `social: cards: false`, and never inserts the card into the
-article body. `social: cards: false` turns off mkdocs-material's generated card and its tags for the page;
+article body. The card is meta/link-preview metadata only, never the article's lead, hero or
+main body picture: the body lead is the hero requested from `REQUESTED_ASSETS` and the inline
+figures remain the article's explanatory visuals. `social: cards: false` turns off mkdocs-material's generated card and its tags for the page;
 `write_repo_files` commits the site's `overrides/main.html` template (owned by the writer through
 its comment marker) and adds `theme.custom_dir: overrides` to `mkdocs.yml` when absent. That
 template emits `og:title`, `og:description`, `og:url`, `og:image` (absolute, 1200x630) and the

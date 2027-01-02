@@ -74,6 +74,18 @@ more than 3 text blocks or 20 words, any Source/date/footer/chips, or any headli
 other than the caller's article title is a finding. The still is rendered at
 1200x630 and checked for legibility at 600 px wide.
 
+### D6 — The card is link-preview only, never the article's main picture
+
+The owner clarified that the `og_image` card may be generated for link previews but
+must not be shown as the article's main picture; the article's attached pictures
+explain its content. `derive_asset_plan` already keeps body hero types on `lead`
+placement, figures on `inline` and `og_image` on `meta`, `build_commit_files` excludes
+`meta` from body insertion and requires the approved card to be `meta`, and the article
+creator's marker set never includes `og_image`, so the code cannot substitute the card
+for the article's hero or figures. The form and all plan/composition/form critics now
+also reject a card briefed or shaped as the article's lead, hero or main body visual,
+and the specs record the invariant.
+
 ## Alternatives rejected
 
 - **Use `CONTENT`/`Source` to infer the title and domain** — `CONTENT` is the post

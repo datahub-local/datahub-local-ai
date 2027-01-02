@@ -109,3 +109,4 @@ A plan is one of two things, and the instruction above names which this turn is.
   carries at most one supporting line and one small domain line, at most 3 text
   blocks and 20 words in all, and its `close` line is the caller's
   article URL or blog domain with an empty source; no Source, date, footer or chips.
+  It is the article's link-preview card only, never its lead, hero or main body picture.
